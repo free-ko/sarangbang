@@ -1,0 +1,2453 @@
+<title>사랑방 마을</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<style>
+/* 레이아웃: 1280×800 마을을 화면 너비에 맞춰 줄여 그리고, 편지·게시판 창은 화면 위에 띄운다. 한 가지 동화 같은 색으로만 그린다 */
+:root{
+  --page:#A9D49A; --ink:#2B2A33; --ink-soft:#55535E; --paper:#FFF8EE; --white:#FFFFFF;
+  --grass:#BFE0B0; --path:#EADBB8; --sand:#F1E3C2; --sea:#8FCBE0; --foam:#B8E0EE;
+  --rose:#C8405E; --rose-dark:#A8324E; --rose-soft:#F7CDD7; --heart:#E8607A; --honey:#FFD27A;
+  --sky:#CFE3FA; --mint:#D6F0E4; --lemon:#FFF1B8; --leaf:#2E9E5B; --wood:#D9A066; --bark:#9A6B45;
+  --display:'Jua','Gowun Dodum',system-ui,sans-serif;
+  --body:'Gowun Dodum',system-ui,sans-serif;
+  color-scheme:light;
+}
+body{background:var(--page);color:var(--ink);font-family:var(--body);font-size:15px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px}
+button{font-family:inherit;color:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+
+.wrap{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.stage{position:relative;width:100%;aspect-ratio:1280/800;overflow:hidden;border:3px solid var(--ink);border-radius:18px;background:var(--grass);box-shadow:0 6px 0 var(--ink);outline:none;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.stage:focus-visible{outline:3px solid var(--honey);outline-offset:4px}
+.world{position:absolute;left:0;top:0;width:1280px;height:800px;transform-origin:0 0}
+.abs{position:absolute}
+.label{position:absolute;padding:5px 14px;background:var(--paper);border:2.5px solid var(--ink);border-radius:999px;font-family:var(--display);font-size:16px;white-space:nowrap}
+
+/* 캐릭터 */
+.ent{position:absolute;left:0;top:0;width:0;height:0}
+.ent .sprite{position:absolute;left:0;bottom:-8px;transform:translateX(-50%)}
+.ent .flip.left{transform:scaleX(-1)}
+.ent .flip svg{display:block;animation:bob 1.6s ease-in-out infinite}
+.ent.walking .flip svg{animation:hop .3s ease-in-out infinite}
+.ent .tag{position:absolute;top:8px;left:0;transform:translateX(-50%);padding:2px 10px;background:var(--white);border:2px solid var(--ink);border-radius:999px;font-size:12px;white-space:nowrap}
+.ent .tag.me{background:var(--rose);color:var(--white);border-color:var(--rose);font-weight:700}
+.ent .bubble{position:absolute;left:0;bottom:calc(var(--h,60px) - 2px);transform:translateX(-50%);padding:4px 10px;background:var(--white);border:2.5px solid var(--ink);border-radius:12px 12px 12px 2px;font-family:var(--display);font-size:14px;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+
+.prompt{position:absolute;z-index:2500;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--ink);color:var(--white);border-radius:10px;font-size:14px;white-space:nowrap;animation:pop 1.2s ease-in-out infinite;pointer-events:none}
+.key{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;background:var(--white);color:var(--ink);border-radius:5px;font-size:12px;font-weight:700;box-sizing:border-box}
+
+.floaty{position:absolute;z-index:2600;pointer-events:none;font-family:var(--display);font-size:20px;color:var(--rose);white-space:nowrap;transform:translateX(-50%);animation:up 1.5s ease-out forwards}
+.floaty.h{font-size:0}
+
+/* HUD */
+.hud{position:absolute;z-index:3000}
+.card{background:var(--paper);border:2.5px solid var(--ink);border-radius:16px}
+.pill{display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border:2.5px solid var(--ink);border-radius:999px;font-size:14px;box-sizing:border-box}
+.bar{height:12px;background:var(--white);border:2px solid var(--ink);border-radius:999px;overflow:hidden}
+.bar > div{height:100%;background:var(--heart);transition:width .6s ease-out}
+.badge{position:absolute;top:-8px;right:-6px;min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:var(--honey);color:var(--ink);border:2px solid var(--ink);border-radius:999px;font-size:12px}
+.hotbar{display:flex;gap:6px;padding:8px;background:var(--paper);border:2.5px solid var(--ink);border-radius:16px;box-shadow:0 5px 0 var(--ink)}
+.slot{position:relative;width:60px;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--white);border:2.5px solid var(--ink);border-radius:12px;font-size:11px;cursor:pointer}
+.slot:hover{background:var(--rose-soft)}
+.slot .num{position:absolute;top:2px;left:5px;font-size:11px;font-weight:700}
+.quest{display:flex;align-items:center;gap:8px;font-size:13px}
+.quest .box{width:16px;height:16px;flex:none;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:2px solid var(--ink);border-radius:4px;background:var(--white)}
+.quest.done{color:var(--ink-soft)}
+.quest.done .box{background:var(--leaf)}
+.quest.done .txt{text-decoration:line-through}
+.chat{background:rgba(43,42,51,.84);color:var(--white);border:2.5px solid var(--ink);border-radius:14px;font-size:13px;line-height:1.6}
+.chat .tag-v{color:#9FD7A8}
+.chat .tag-n{color:var(--honey)}
+.chat input{flex:1;min-width:0;background:transparent;border:0;color:var(--white);font-family:inherit;font-size:13px}
+.chat input::placeholder{color:#C9C7D1}
+.chat input:focus-visible{outline:none}
+
+/* 시작 화면 */
+.start{position:absolute;inset:0;z-index:4000;display:grid;place-items:center;background:rgba(43,42,51,.55)}
+.start-card{max-width:88%;box-sizing:border-box;padding:clamp(10px,2.4vw,28px) clamp(14px,3vw,36px);background:var(--paper);border:3px solid var(--ink);border-radius:22px;box-shadow:0 8px 0 var(--ink);text-align:center;display:flex;flex-direction:column;align-items:center;gap:clamp(4px,1vw,12px)}
+.start-card h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(20px,3.6vw,40px);text-wrap:balance}
+.start-card p{margin:0;font-size:clamp(12px,1.5vw,16px);color:var(--ink-soft);text-wrap:balance}
+
+/* 버튼 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border:2.5px solid var(--ink);border-radius:14px;font-family:var(--display);font-size:17px;cursor:pointer;background:var(--white)}
+.btn.primary{background:var(--rose);color:var(--white);box-shadow:0 4px 0 var(--ink)}
+.btn.primary:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn.honey{background:var(--honey)}
+.btn.small{min-height:40px;font-size:15px;padding:0 14px}
+.chip{height:40px;padding:0 16px;background:var(--white);border:2.5px solid var(--ink);border-radius:999px;font-size:14px;cursor:pointer}
+.chip.on{background:var(--rose);color:var(--white);font-weight:700}
+.plus{padding:2px 8px;background:var(--honey);color:var(--ink);border:2px solid var(--ink);border-radius:999px;font-size:13px}
+
+/* 아래 조작 영역 */
+.below{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.note{margin:0;font-size:13px;color:var(--ink);max-width:65ch}
+.touch{display:none;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media (hover:none),(pointer:coarse),(max-width:820px){.touch{display:flex}}
+.dpad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,56px);gap:4px;touch-action:none}
+.dpad button{background:var(--paper);border:2.5px solid var(--ink);border-radius:12px;font-size:20px;touch-action:none}
+.dpad button:active{background:var(--rose-soft)}
+.quick{display:flex;flex-wrap:wrap;gap:8px;flex:1;justify-content:center;min-width:0}
+.act{width:96px;height:96px;border-radius:50%;background:var(--rose);color:var(--white);border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink);font-family:var(--display);font-size:15px;line-height:1.2;padding:8px;touch-action:none}
+
+/* 창 */
+.modal{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;padding:16px;background:rgba(43,42,51,.55);overflow:auto}
+.panel{width:min(600px,100%);max-height:calc(100vh - 32px);overflow:auto;box-sizing:border-box;padding:24px;background:var(--paper);border:3px solid var(--ink);border-radius:22px;box-shadow:0 8px 0 var(--ink);display:flex;flex-direction:column;gap:16px;animation:panelIn .22s ease-out}
+.panel.wide{width:min(1000px,100%)}
+.panel.dark{background:var(--ink);color:var(--white);align-items:center;text-align:center}
+.mhead{display:flex;align-items:center;gap:12px}
+.mhead h2{margin:0;font-family:var(--display);font-weight:400;font-size:26px;text-wrap:balance}
+.mhead p{margin:2px 0 0;font-size:14px;color:var(--ink-soft)}
+.mhead .grow{flex:1;min-width:0}
+.esc{padding:2px 8px;background:var(--ink);color:var(--white);border-radius:6px;font-size:12px;font-weight:700}
+.x{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--white);border:2.5px solid var(--ink);border-radius:12px;cursor:pointer}
+.flabel{font-size:14px;font-weight:700}
+.field{display:flex;flex-direction:column;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.lined{box-sizing:border-box;width:100%;padding:12px 16px;background:var(--white) repeating-linear-gradient(var(--white) 0 31px,var(--sand) 31px 32px);border:2.5px solid var(--ink);border-radius:14px;font-family:inherit;font-size:16px;line-height:32px;color:var(--ink);resize:vertical}
+.letter-body{white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.small{font-size:13px;color:var(--ink-soft)}
+.row-between{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.err{margin:0;font-size:13px;color:var(--rose-dark);font-weight:700}
+.reward{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--rose-soft);border:2px dashed var(--ink);border-radius:12px;font-size:14px}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.actions .btn{flex:1}
+.reply{padding:12px 14px;border:2px solid var(--ink);border-radius:4px 14px 14px 14px;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.reply .who{margin-top:4px;font-size:12px;color:var(--ink-soft)}
+.board-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.note-card{display:flex;flex-direction:column;gap:10px;min-height:170px;box-sizing:border-box;padding:14px 16px;border:2.5px solid var(--ink);border-radius:6px;box-shadow:0 4px 0 rgba(43,42,51,.35);text-align:left;cursor:pointer;transition:transform .15s}
+.note-card:hover{transform:rotate(0deg) translateY(-3px)!important}
+.note-card .txt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;line-height:1.6}
+.tagpill{align-self:flex-start;padding:3px 10px;background:var(--white);border:2px solid var(--ink);border-radius:999px;font-size:12px;font-weight:700}
+.lvtag{padding:1px 6px;background:var(--ink);color:var(--white);border-radius:6px;font-size:11px}
+.ladder{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;align-items:end}
+.rung{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border:2px solid transparent;border-radius:14px;text-align:center;font-size:12px}
+.rung.now{background:var(--rose-soft);border-color:var(--ink)}
+.rung.locked{opacity:.5}
+.rung b{font-family:var(--display);font-weight:400;font-size:14px}
+.lvstage{position:relative;width:180px;height:170px;display:grid;place-items:center}
+.lvstage .ring{position:absolute;width:140px;height:140px;border:3px solid var(--honey);border-radius:50%;animation:ring 1.8s ease-out infinite}
+.lvstage .ring.b{border-color:var(--rose-soft);animation-delay:.9s}
+.burst{position:absolute;left:50%;top:50%;animation:burst 1.8s ease-out infinite}
+.toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));z-index:6000;transform:translate(-50%,-20px);opacity:0;max-width:calc(100% - 32px);box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--ink);color:var(--white);border-radius:14px;font-size:14px;pointer-events:none;transition:opacity .25s,transform .25s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes hop{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-7px) rotate(3deg)}}
+@keyframes up{0%{transform:translate(-50%,0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translate(-50%,-80px) scale(1.05);opacity:0}}
+@keyframes wave{0%,100%{transform:translateX(0)}50%{transform:translateX(28px)}}
+@keyframes bottle{0%,100%{transform:translateY(0) rotate(-12deg)}50%{transform:translateY(-8px) rotate(10deg)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(46,158,91,.6)}100%{box-shadow:0 0 0 10px rgba(46,158,91,0)}}
+@keyframes pop{0%,100%{scale:1}50%{scale:1.06}}
+@keyframes cloud{from{transform:translateX(-220px)}to{transform:translateX(1500px)}}
+@keyframes twinkle{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:1;transform:scale(1)}}
+@keyframes ringpulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.14);opacity:.55}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.25)}30%{transform:scale(1)}45%{transform:scale(1.15)}}
+@keyframes ring{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+@keyframes burst{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}25%{opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1);opacity:0}}
+@keyframes grow{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes panelIn{from{transform:translateY(12px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+.a-wave{animation:wave 3.2s ease-in-out infinite}
+.a-bottle{animation:bottle 2.6s ease-in-out infinite}
+.a-pulse{animation:pulse 1.5s ease-out infinite}
+.a-cloud{animation:cloud 45s linear infinite}
+.a-twinkle{animation:twinkle 1.8s ease-in-out infinite}
+.a-ringpulse{animation:ringpulse 1.3s ease-in-out infinite}
+.a-bounce{animation:bounce .9s ease-in-out infinite}
+.a-beat{animation:beat 1.4s ease-in-out infinite}
+.a-grow{animation:grow 1.4s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes note{0%{transform:translate(0,0) rotate(-8deg);opacity:0}20%{opacity:1}100%{transform:translate(16px,-48px) rotate(10deg);opacity:0}}
+.a-spin{animation:spin 4s linear infinite}
+.a-note{animation:note 2.4s ease-out infinite}
+.song-card{display:flex;align-items:center;gap:18px;padding:18px;background:var(--white);border:2.5px solid var(--ink);border-radius:18px;flex-wrap:wrap}
+.song-card .info{flex:1;min-width:180px;display:flex;flex-direction:column;gap:4px}
+.song-card .title{font-family:var(--display);font-size:26px;line-height:1.2;text-wrap:balance}
+a.btn{text-decoration:none;color:inherit}
+.confirm{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;background:var(--lemon);border:2.5px solid var(--ink);border-radius:14px;font-size:14px}
+.confirm span{flex:1;min-width:180px}
+.mhud{display:none;flex-direction:column;gap:10px}
+body.compact .mhud{display:flex}
+body.compact .hud-opt{display:none}
+.mrow{display:flex;gap:10px;flex-wrap:wrap}
+.mrow > .card{flex:1 1 260px;min-width:0;box-sizing:border-box;padding:12px 14px}
+.swatch{width:44px;height:44px;border-radius:50%;border:2.5px solid var(--ink);cursor:pointer}
+.swatch.on{outline:3px solid var(--ink);outline-offset:3px}
+.fade{position:absolute;inset:0;z-index:3500;background:#14161C;opacity:0;pointer-events:none;transition:opacity .45s}
+.fade.on{opacity:1}
+.tunnel{position:absolute;overflow:hidden;background:#1E2230;border:3px solid var(--ink);border-radius:10px;box-sizing:border-box}
+.streak{position:absolute;left:0;width:140px;height:4px;border-radius:2px;background:linear-gradient(90deg,transparent,#FFD27A,transparent);animation:streak 1.3s linear infinite}
+.led{position:absolute;top:50%;left:0;white-space:nowrap;font-family:var(--display);font-size:20px;color:#FF9F43;transform:translateY(-50%);animation:marquee 12s linear infinite}
+.strap{position:absolute;top:190px;transform-origin:top center;animation:sway 2.4s ease-in-out infinite}
+.seat{position:absolute;box-sizing:border-box;border:3px solid var(--ink);border-radius:10px;background:repeating-linear-gradient(90deg,#6C8FD9 0 56px,#5A7CC4 56px 60px)}
+.floaty.bump{color:var(--ink);font-size:24px}
+.bigheart{position:absolute;z-index:2700;pointer-events:none;animation:bigheart 1.9s ease-out forwards}
+.chip.line{height:auto;min-height:44px;padding:8px 14px;text-align:left}
+.fb-row{display:flex;flex-direction:column;gap:6px;width:100%;box-sizing:border-box;padding:14px 16px;background:var(--white);border:2.5px solid var(--ink);border-radius:14px;text-align:left;cursor:pointer}
+.fb-row:hover{background:var(--paper)}
+.fb-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px}
+.fb-title{font-family:var(--display);font-size:18px;line-height:1.3;overflow-wrap:anywhere}
+.fb-first{font-size:14px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{padding:2px 8px;border:2px solid var(--ink);border-radius:999px;font-size:12px;font-weight:700}
+.hot{padding:2px 8px;background:var(--rose);color:var(--white);border-radius:6px;font-size:11px;font-weight:700}
+.fb-input{box-sizing:border-box;width:100%;height:48px;padding:0 12px;background:var(--white);border:2.5px solid var(--ink);border-radius:12px;font-family:inherit;font-size:16px;color:var(--ink)}
+.cmt{display:flex;flex-direction:column;gap:4px;padding:10px 12px;background:var(--white);border:2px solid var(--ink);border-radius:12px;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.cmt .who{font-weight:700;font-size:13px}
+.cmt.admin{background:var(--lemon)}
+.world{transition:filter 1s}
+.stage.lonely .world{filter:grayscale(.85) brightness(.82)}
+.rain{position:absolute;inset:0;z-index:3300;pointer-events:none;opacity:0;transition:opacity 1s;background:repeating-linear-gradient(100deg,transparent 0 22px,rgba(210,220,235,.5) 22px 23px);background-size:220px 220px;animation:rain .45s linear infinite}
+.stage.lonely .rain{opacity:1}
+.promise-bar{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:3200;display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);box-sizing:border-box;padding:6px 14px;background:var(--ink);color:var(--white);border:2px solid var(--honey);border-radius:999px;font-size:13px;white-space:nowrap;overflow:hidden}
+.promise-bar span{overflow:hidden;text-overflow:ellipsis}
+.room-shade{position:absolute;inset:0;z-index:2300;pointer-events:none;background:radial-gradient(circle at var(--cx) var(--cy),transparent 0 120px,rgba(20,22,28,.62) 200px);animation:panelIn .6s ease-out}
+.room-lock{position:absolute;z-index:2350;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:4px 12px;background:var(--paper);border:2.5px solid var(--ink);border-radius:999px;font-family:var(--display);font-size:14px;white-space:nowrap}
+.modal.soft{background:rgba(43,42,51,.12);place-items:end center}
+.msg{max-width:80%;padding:8px 12px;border:2px solid var(--ink);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--rose-soft);border-radius:14px 14px 2px 14px}
+.msg.you{align-self:flex-start;background:var(--white);border-radius:14px 14px 14px 2px}
+.steam{position:absolute;width:4px;height:14px;border-radius:2px;background:rgba(255,255,255,.85);animation:note 2.2s ease-out infinite}
+.cine-screen{position:absolute;left:330px;top:64px;width:560px;height:264px;box-sizing:border-box;overflow:hidden;background:#15141B;border:6px solid #2B2A33;border-radius:10px;box-shadow:0 0 0 4px #4A3B5C,0 0 60px rgba(255,236,190,.25);color:#FFF8EE;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:0 24px;text-align:center}
+.cine-film{position:absolute;inset:0;background:radial-gradient(circle at 30% 40%,#E8607A 0 14%,transparent 36%),radial-gradient(circle at 70% 60%,#6C8FD9 0 14%,transparent 36%),radial-gradient(circle at 50% 28%,#FFD27A 0 8%,transparent 26%),#2A2340;background-size:180% 180%;animation:film 5s ease-in-out infinite alternate}
+.cine-screen.paused .cine-film{animation-play-state:paused;filter:brightness(.55)}
+.cine-tag{position:absolute;left:10px;top:10px;padding:2px 8px;background:#E2574C;color:#FFFFFF;border-radius:6px;font-size:12px;font-weight:700}
+.cine-bar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(20,20,28,.72);font-size:13px;text-align:left}
+.cine-bar .grow{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.beam{position:absolute;left:330px;top:322px;width:560px;height:330px;pointer-events:none;z-index:2000;clip-path:polygon(0 0,100% 0,54% 100%,46% 100%);background:linear-gradient(to top,rgba(255,240,200,.24),rgba(255,240,200,.03));opacity:0;transition:opacity .8s}
+.beam.on{opacity:1}
+.cine-seat{position:absolute;width:44px;height:30px;box-sizing:border-box;background:#C8405E;border:2.5px solid #2B2A33;border-radius:10px 10px 4px 4px}
+.cine-seat.couple{width:100px;background:#F2A3B9}
+.travel{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.travel-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:88px;padding:12px 14px;border:2.5px solid var(--ink);border-radius:14px;box-shadow:0 4px 0 var(--ink);font-family:inherit;font-size:13px;line-height:1.45;color:var(--ink);text-align:left;cursor:pointer}
+.travel-card b{font-family:var(--display);font-weight:400;font-size:18px}
+.travel-card:not(:disabled):hover{transform:translateY(-2px)}
+.travel-card:disabled{opacity:.65;cursor:default;box-shadow:none}
+.travel-card .lvtag{position:absolute;right:10px;top:10px}
+@keyframes film{0%{background-position:0% 0%}100%{background-position:100% 100%}}
+@keyframes rain{from{background-position:0 0}to{background-position:-40px 220px}}
+@keyframes streak{from{transform:translateX(560px)}to{transform:translateX(-180px)}}
+@keyframes marquee{from{transform:translate(400px,-50%)}to{transform:translate(-620px,-50%)}}
+@keyframes sway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes rumble{0%,100%{transform:translateY(0)}50%{transform:translateY(1.5px)}}
+@keyframes bigheart{0%{transform:translate(-50%,0) scale(0);opacity:0}20%{transform:translate(-50%,-10px) scale(1.4);opacity:1}35%{transform:translate(-50%,-12px) scale(1)}100%{transform:translate(-50%,-110px) scale(1.15);opacity:0}}
+.a-rumble{animation:rumble .5s ease-in-out infinite}
+.fortune-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px;background:var(--white);border:2.5px solid var(--ink);border-radius:18px}
+.score{font-family:var(--display);font-size:44px;line-height:1;color:var(--rose-dark);font-variant-numeric:tabular-nums}
+.lucky{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.lucky > div{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:2px solid var(--ink);border-radius:14px;background:var(--white);font-size:14px}
+.lucky .k{font-size:12px;color:var(--ink-soft)}
+.lucky .v{font-family:var(--display);font-size:17px;display:flex;align-items:center;gap:8px}
+input[type=date]{height:48px;padding:0 12px;background:var(--white);border:2.5px solid var(--ink);border-radius:12px;font-family:inherit;font-size:16px;color:var(--ink)}
+a.btn.primary{color:var(--white)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition:none!important}
+}
+</style>
+
+<div class="wrap">
+  <div class="stage" id="stage" tabindex="0" aria-label="사랑방 마을. 방향키로 움직이고 Space로 장소를 열어요.">
+    <div class="world" id="world">
+      <div class="scene" id="scene-village">
+      <!-- 땅 -->
+      <div class="abs" style="left:0;right:0;top:400px;height:64px;background:var(--path)"></div>
+      <div class="abs" style="left:610px;top:270px;width:64px;height:200px;background:var(--path)"></div>
+      <div class="abs" style="left:0;right:0;bottom:170px;height:56px;background:var(--sand)"></div>
+      <div class="abs" style="left:0;right:0;bottom:0;height:176px;background:var(--sea);border-top:4px solid var(--white)"></div>
+      <div class="abs a-wave" style="left:140px;bottom:90px;width:120px;height:6px;border-radius:3px;background:var(--foam)"></div>
+      <div class="abs a-wave" style="left:520px;bottom:50px;width:160px;height:6px;border-radius:3px;background:var(--foam);animation-delay:1s"></div>
+      <div class="abs a-wave" style="left:980px;bottom:110px;width:110px;height:6px;border-radius:3px;background:var(--foam);animation-delay:2s"></div>
+      <div class="abs a-wave" style="left:760px;bottom:30px;width:90px;height:6px;border-radius:3px;background:var(--foam);animation-delay:.5s"></div>
+
+      <!-- 나무 -->
+      <svg class="abs" style="left:60px;top:150px;z-index:240" width="70" height="90" viewBox="0 0 70 90" aria-hidden="true"><rect x="30" y="55" width="10" height="30" rx="3" fill="#9A6B45" stroke="#2B2A33" stroke-width="2.5"/><circle cx="35" cy="38" r="30" fill="#7DBB6A" stroke="#2B2A33" stroke-width="2.5"/><circle cx="24" cy="30" r="6" fill="#95CC82"/></svg>
+      <svg class="abs" style="left:400px;top:110px;z-index:200" width="70" height="90" viewBox="0 0 70 90" aria-hidden="true"><rect x="30" y="55" width="10" height="30" rx="3" fill="#9A6B45" stroke="#2B2A33" stroke-width="2.5"/><circle cx="35" cy="38" r="30" fill="#7DBB6A" stroke="#2B2A33" stroke-width="2.5"/><circle cx="24" cy="30" r="6" fill="#95CC82"/></svg>
+      <svg class="abs" style="left:1160px;top:450px;z-index:540" width="70" height="90" viewBox="0 0 70 90" aria-hidden="true"><rect x="30" y="55" width="10" height="30" rx="3" fill="#9A6B45" stroke="#2B2A33" stroke-width="2.5"/><circle cx="35" cy="38" r="30" fill="#F2B6C3" stroke="#2B2A33" stroke-width="2.5"/><circle cx="24" cy="30" r="6" fill="#F7CDD7"/></svg>
+      <svg class="abs" style="left:1000px;top:440px;z-index:530" width="70" height="90" viewBox="0 0 70 90" aria-hidden="true"><rect x="30" y="55" width="10" height="30" rx="3" fill="#9A6B45" stroke="#2B2A33" stroke-width="2.5"/><circle cx="35" cy="38" r="30" fill="#F2B6C3" stroke="#2B2A33" stroke-width="2.5"/><circle cx="24" cy="30" r="6" fill="#F7CDD7"/></svg>
+
+      <!-- 구름 · 별 -->
+      <svg class="abs a-cloud" style="left:0;top:78px;opacity:.9;z-index:2900;pointer-events:none" width="120" height="50" viewBox="0 0 120 50" aria-hidden="true"><path d="M20 44 a16 16 0 0 1 4 -31 a22 22 0 0 1 40 -4 a18 18 0 0 1 32 12 a12 12 0 0 1 4 23 z" fill="#FFFFFF" stroke="#2B2A33" stroke-width="2.5" stroke-linejoin="round"/></svg>
+      <svg class="abs a-cloud" style="left:0;top:170px;opacity:.8;z-index:2900;pointer-events:none;animation-duration:62s;animation-delay:-30s" width="90" height="38" viewBox="0 0 120 50" aria-hidden="true"><path d="M20 44 a16 16 0 0 1 4 -31 a22 22 0 0 1 40 -4 a18 18 0 0 1 32 12 a12 12 0 0 1 4 23 z" fill="#FFFFFF" stroke="#2B2A33" stroke-width="2.5" stroke-linejoin="round"/></svg>
+      <svg class="abs a-twinkle" style="left:494px;top:120px;z-index:300" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="#FFD27A" stroke="#2B2A33" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      <svg class="abs a-twinkle" style="left:790px;top:150px;z-index:300;animation-delay:.6s" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="#FFD27A" stroke="#2B2A33" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      <svg class="abs a-twinkle" style="left:760px;top:84px;z-index:300;animation-delay:1.2s" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="#FFD27A" stroke="#2B2A33" stroke-width="1.5" stroke-linejoin="round"/></svg>
+
+      <!-- 사랑방 집 -->
+      <svg class="abs" style="left:512px;top:92px;z-index:282" width="260" height="190" viewBox="0 0 260 190" aria-hidden="true">
+        <rect x="34" y="78" width="192" height="106" rx="6" fill="#FFF1DC" stroke="#2B2A33" stroke-width="3"/>
+        <path d="M14 84 L130 14 L246 84 Z" fill="#C8405E" stroke="#2B2A33" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="108" y="116" width="44" height="68" rx="22" fill="#9A6B45" stroke="#2B2A33" stroke-width="3"/>
+        <rect x="54" y="106" width="36" height="32" rx="4" fill="#FFD27A" stroke="#2B2A33" stroke-width="3"/>
+        <rect x="170" y="106" width="36" height="32" rx="4" fill="#FFD27A" stroke="#2B2A33" stroke-width="3"/>
+        <path d="M130 66 s-11-7-14-13 a7 7 0 0 1 14-6 a7 7 0 0 1 14 6 c-3 6-14 13-14 13z" fill="#FFFFFF" stroke="#2B2A33" stroke-width="2.5"/>
+      </svg>
+      <div class="label" style="left:590px;top:70px;font-size:18px;z-index:283">사랑방</div>
+
+      <!-- 사랑방 주인 -->
+      <svg class="abs" style="left:470px;top:236px;z-index:292;animation:bob 1.6s ease-in-out infinite" width="44" height="56" viewBox="0 0 44 56" aria-hidden="true"><ellipse cx="22" cy="53" rx="14" ry="3" fill="#2B2A33" opacity=".15"/><rect x="9" y="28" width="26" height="22" rx="10" fill="#6C8FD9" stroke="#2B2A33" stroke-width="2.5"/><circle cx="22" cy="20" r="15" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2.5"/><circle cx="16.5" cy="20" r="2" fill="#2B2A33"/><circle cx="27.5" cy="20" r="2" fill="#2B2A33"/><ellipse cx="13" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/><ellipse cx="31" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/><path d="M6 16 Q22 -4 38 16 L36 8 Q22 -10 8 8 Z" fill="#7A5C48" stroke="#2B2A33" stroke-width="2"/></svg>
+      <div class="abs" style="left:478px;top:296px;z-index:293;padding:2px 8px;background:#FFFFFF;border:2px solid #2B2A33;border-radius:999px;font-size:12px;white-space:nowrap">사랑방 주인</div>
+      <div id="npcBubble" class="abs" style="left:300px;top:168px;z-index:2400;width:210px;padding:10px 14px;background:#FFFFFF;border:2.5px solid #2B2A33;border-radius:14px;font-size:14px;line-height:1.45">
+        <div style="font-family:var(--display);font-size:13px;color:var(--rose-dark);margin-bottom:2px">사랑방 주인</div>
+        어서 와요! 저한테 와서 Space를 누르면 사랑방 이야기를 들려줄게요.
+      </div>
+
+      <!-- 우체통 -->
+      <div class="abs a-ringpulse" style="left:182px;top:380px;width:108px;height:30px;box-sizing:border-box;border:3px dashed #F2B640;border-radius:50%;background:rgba(255,210,122,.35);z-index:1"></div>
+      <svg class="abs" style="left:196px;top:286px;z-index:398" width="80" height="112" viewBox="0 0 80 112" aria-hidden="true">
+        <rect x="34" y="56" width="12" height="52" fill="#9A6B45" stroke="#2B2A33" stroke-width="2.5"/>
+        <path d="M10 60 V30 a30 26 0 0 1 60 0 V60 Z" fill="#E2574C" stroke="#2B2A33" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="24" y="30" width="32" height="6" rx="3" fill="#2B2A33"/>
+        <rect x="66" y="14" width="4" height="26" fill="#2B2A33"/>
+        <path d="M70 14 h12 v10 h-12 z" fill="#FFD27A" stroke="#2B2A33" stroke-width="2"/>
+      </svg>
+      <div class="label" style="left:176px;top:250px;z-index:399">우체통</div>
+
+      <!-- 게시판 -->
+      <svg class="abs" style="left:820px;top:258px;z-index:394" width="160" height="136" viewBox="0 0 160 136" aria-hidden="true">
+        <rect x="22" y="70" width="10" height="62" fill="#9A6B45" stroke="#2B2A33" stroke-width="2.5"/>
+        <rect x="128" y="70" width="10" height="62" fill="#9A6B45" stroke="#2B2A33" stroke-width="2.5"/>
+        <rect x="6" y="6" width="148" height="92" rx="8" fill="#D9A066" stroke="#2B2A33" stroke-width="3"/>
+        <rect x="20" y="20" width="34" height="30" rx="3" fill="#FFF8EE" stroke="#2B2A33" stroke-width="2" transform="rotate(-4 37 35)"/>
+        <rect x="62" y="18" width="34" height="30" rx="3" fill="#F7CDD7" stroke="#2B2A33" stroke-width="2" transform="rotate(3 79 33)"/>
+        <rect x="106" y="22" width="34" height="30" rx="3" fill="#FFF1B8" stroke="#2B2A33" stroke-width="2" transform="rotate(-2 123 37)"/>
+        <rect x="38" y="56" width="34" height="30" rx="3" fill="#CFE3FA" stroke="#2B2A33" stroke-width="2" transform="rotate(2 55 71)"/>
+        <rect x="84" y="58" width="34" height="30" rx="3" fill="#FFF8EE" stroke="#2B2A33" stroke-width="2" transform="rotate(-3 101 73)"/>
+      </svg>
+      <div class="label" style="left:834px;top:218px;z-index:395">사랑방 게시판</div>
+      <div class="abs a-bounce" style="left:976px;top:244px;z-index:396;width:30px;height:30px;display:flex;align-items:center;justify-content:center;background:var(--honey);border:2.5px solid var(--ink);border-radius:50%;font-family:var(--display);font-size:18px">!</div>
+
+      <!-- 주크박스 -->
+      <svg class="abs" style="left:80px;top:448px;z-index:546" width="72" height="98" viewBox="0 0 72 98" aria-hidden="true">
+        <path d="M6 40 a30 30 0 0 1 60 0 V92 H6 Z" fill="#C8405E" stroke="#2B2A33" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M14 42 a22 22 0 0 1 44 0 V54 H14 Z" fill="#FFD27A" stroke="#2B2A33" stroke-width="2.5"/>
+        <circle cx="36" cy="44" r="7" fill="#2B2A33"/><circle cx="36" cy="44" r="2" fill="#FFD27A"/>
+        <rect x="14" y="60" width="44" height="22" rx="4" fill="#FFF8EE" stroke="#2B2A33" stroke-width="2.5"/>
+        <path d="M20 66h32M20 71h32M20 76h32" stroke="#2B2A33" stroke-width="1.5"/>
+        <rect x="4" y="90" width="64" height="6" rx="2" fill="#9A6B45" stroke="#2B2A33" stroke-width="2"/>
+      </svg>
+      <svg class="abs a-note" style="left:140px;top:452px;z-index:547" width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M6 15 V3 l8 -2 v4 l-8 2" fill="none" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/><ellipse cx="4" cy="15" rx="3.5" ry="2.8" fill="#E8607A" stroke="#2B2A33" stroke-width="1.5"/></svg>
+      <svg class="abs a-note" style="left:96px;top:444px;z-index:547;animation-delay:1.2s" width="14" height="18" viewBox="0 0 16 20" aria-hidden="true"><path d="M6 15 V3 l8 -2 v4 l-8 2" fill="none" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/><ellipse cx="4" cy="15" rx="3.5" ry="2.8" fill="#FFD27A" stroke="#2B2A33" stroke-width="1.5"/></svg>
+      <div class="label" style="left:40px;top:412px;z-index:548">사랑 노래 주크박스</div>
+
+      <!-- 사랑 점집 -->
+      <svg class="abs" style="left:720px;top:470px;z-index:556" width="92" height="88" viewBox="0 0 92 88" aria-hidden="true">
+        <path d="M8 82 L46 8 L84 82 Z" fill="#A77BD9"/>
+        <path d="M46 8 L30 82 M46 8 L62 82" stroke="#F7CDD7" stroke-width="7"/>
+        <path d="M8 82 L46 8 L84 82 Z" fill="none" stroke="#2B2A33" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M36 82 Q46 52 56 82 Z" fill="#2B2A33"/>
+        <path d="M46 0 L48 6 L54 8 L48 10 L46 16 L44 10 L38 8 L44 6 Z" fill="#FFD27A" stroke="#2B2A33" stroke-width="1.5" stroke-linejoin="round"/>
+        <rect x="72" y="78" width="14" height="6" rx="2" fill="#9A6B45" stroke="#2B2A33" stroke-width="2"/>
+        <circle cx="79" cy="70" r="9" fill="#CFE3FA" stroke="#2B2A33" stroke-width="2.5"/>
+        <circle cx="76" cy="67" r="2.5" fill="#FFFFFF"/>
+      </svg>
+      <svg class="abs a-twinkle" style="left:704px;top:488px;z-index:557;animation-delay:.4s" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="#FFD27A" stroke="#2B2A33" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      <svg class="abs a-twinkle" style="left:812px;top:500px;z-index:557;animation-delay:1s" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="#FFD27A" stroke="#2B2A33" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      <div class="label" style="left:716px;top:436px;z-index:558">사랑 점집</div>
+
+      <!-- 지하철역 -->
+      <svg class="abs" style="left:338px;top:470px;z-index:548" width="110" height="80" viewBox="0 0 110 80" aria-hidden="true">
+        <rect x="8" y="22" width="94" height="54" rx="6" fill="#55535E" stroke="#2B2A33" stroke-width="3"/>
+        <path d="M22 70 h66 M26 60 h58 M30 50 h50 M34 40 h42" stroke="#8E9AAF" stroke-width="5"/>
+        <rect x="4" y="18" width="8" height="58" rx="3" fill="#7DBB6A" stroke="#2B2A33" stroke-width="2.5"/>
+        <rect x="98" y="18" width="8" height="58" rx="3" fill="#7DBB6A" stroke="#2B2A33" stroke-width="2.5"/>
+        <rect x="24" y="0" width="62" height="24" rx="6" fill="#2E9E5B" stroke="#2B2A33" stroke-width="2.5"/>
+        <circle cx="36" cy="12" r="6.5" fill="#FFFFFF" stroke="#2B2A33" stroke-width="1.5"/>
+        <path d="M36 15 s-3-2-3.8-3.8 a1.9 1.9 0 0 1 3.8-1.4 a1.9 1.9 0 0 1 3.8 1.4 c-.8 1.8-3.8 3.8-3.8 3.8z" fill="#E8607A"/>
+        <text x="62" y="17" text-anchor="middle" font-family="Jua, sans-serif" font-size="12" fill="#FFFFFF">사랑역</text>
+      </svg>
+      <div class="label" style="left:350px;top:432px;z-index:549">지하철역</div>
+
+      <!-- 바닷가 -->
+      <svg class="abs a-bottle" style="left:340px;bottom:92px;z-index:700" width="26" height="40" viewBox="0 0 26 40" aria-hidden="true"><rect x="9" y="2" width="8" height="8" rx="2" fill="#B07A4C" stroke="#2B2A33" stroke-width="2"/><path d="M8 10 h10 v4 q6 4 6 10 v10 a4 4 0 0 1 -4 4 h-14 a4 4 0 0 1 -4 -4 v-10 q0 -6 6 -10 z" fill="#D6F0E4" stroke="#2B2A33" stroke-width="2.2"/><rect x="7" y="20" width="12" height="12" rx="2" fill="#FFF8EE" stroke="#2B2A33" stroke-width="1.5"/></svg>
+      <svg class="abs a-bottle" style="left:700px;bottom:74px;z-index:700;animation-delay:.8s" width="26" height="40" viewBox="0 0 26 40" aria-hidden="true"><rect x="9" y="2" width="8" height="8" rx="2" fill="#B07A4C" stroke="#2B2A33" stroke-width="2"/><path d="M8 10 h10 v4 q6 4 6 10 v10 a4 4 0 0 1 -4 4 h-14 a4 4 0 0 1 -4 -4 v-10 q0 -6 6 -10 z" fill="#D6F0E4" stroke="#2B2A33" stroke-width="2.2"/><rect x="7" y="20" width="12" height="12" rx="2" fill="#F7CDD7" stroke="#2B2A33" stroke-width="1.5"/></svg>
+      <svg class="abs a-bottle" style="left:870px;bottom:120px;z-index:700;animation-delay:1.6s" width="26" height="40" viewBox="0 0 26 40" aria-hidden="true"><rect x="9" y="2" width="8" height="8" rx="2" fill="#B07A4C" stroke="#2B2A33" stroke-width="2"/><path d="M8 10 h10 v4 q6 4 6 10 v10 a4 4 0 0 1 -4 4 h-14 a4 4 0 0 1 -4 -4 v-10 q0 -6 6 -10 z" fill="#D6F0E4" stroke="#2B2A33" stroke-width="2.2"/><rect x="7" y="20" width="12" height="12" rx="2" fill="#FFF8EE" stroke="#2B2A33" stroke-width="1.5"/></svg>
+      <div class="label" style="left:520px;top:642px;z-index:701">유리병 바닷가</div>
+
+      </div>
+
+      <!-- 지하철 안 -->
+      <div class="scene a-rumble" id="scene-subway" hidden>
+        <div class="abs" style="left:0;top:0;width:1280px;height:800px;background:#3A3F4E"></div>
+        <div class="abs" style="left:440px;top:104px;width:400px;height:52px;box-sizing:border-box;background:#14161C;border:3px solid #2B2A33;border-radius:10px;overflow:hidden">
+          <div class="led">왼쪽 문은 사랑방 마을역 · 오른쪽 문은 번화가역 · 내릴 역의 문 앞에서 Space를 눌러 주세요 ♥</div>
+        </div>
+        <div class="abs" style="left:40px;top:176px;width:1200px;height:510px;box-sizing:border-box;background:#E9EEF3;border:4px solid #2B2A33;border-radius:28px"></div>
+        <div class="tunnel" style="left:70px;top:196px;width:180px;height:92px"><span class="streak" style="top:22px"></span><span class="streak" style="top:60px;animation-delay:.6s"></span></div>
+        <div class="tunnel" style="left:350px;top:196px;width:240px;height:92px"><span class="streak" style="top:30px;animation-delay:.3s"></span><span class="streak" style="top:66px;animation-delay:.9s"></span></div>
+        <div class="tunnel" style="left:610px;top:196px;width:240px;height:92px"><span class="streak" style="top:18px;animation-delay:.5s"></span><span class="streak" style="top:56px;animation-delay:1.1s"></span></div>
+        <div class="tunnel" style="left:950px;top:196px;width:256px;height:92px"><span class="streak" style="top:26px;animation-delay:.2s"></span><span class="streak" style="top:62px;animation-delay:.8s"></span></div>
+        <div class="abs" style="left:262px;top:186px;width:76px;height:164px;box-sizing:border-box;display:flex;gap:3px;background:#2B2A33;border:3px solid #2B2A33;border-radius:8px">
+          <div style="flex:1;position:relative;background:#C9D3DD"><div style="position:absolute;left:6px;right:6px;top:14px;height:56px;background:#1E2230;border-radius:4px"></div></div>
+          <div style="flex:1;position:relative;background:#C9D3DD"><div style="position:absolute;left:6px;right:6px;top:14px;height:56px;background:#1E2230;border-radius:4px"></div></div>
+        </div>
+        <div class="abs" style="left:862px;top:186px;width:76px;height:164px;box-sizing:border-box;display:flex;gap:3px;background:#2B2A33;border:3px solid #2B2A33;border-radius:8px">
+          <div style="flex:1;position:relative;background:#C9D3DD"><div style="position:absolute;left:6px;right:6px;top:14px;height:56px;background:#1E2230;border-radius:4px"></div></div>
+          <div style="flex:1;position:relative;background:#C9D3DD"><div style="position:absolute;left:6px;right:6px;top:14px;height:56px;background:#1E2230;border-radius:4px"></div></div>
+        </div>
+        <div class="abs" style="left:300px;top:318px;transform:translateX(-50%);padding:2px 8px;background:var(--leaf);color:#FFFFFF;border-radius:6px;font-size:12px;font-weight:700;white-space:nowrap">사랑방 마을역</div>
+        <div class="abs" style="left:900px;top:318px;transform:translateX(-50%);padding:2px 8px;background:#6C8FD9;color:#FFFFFF;border-radius:6px;font-size:12px;font-weight:700;white-space:nowrap">번화가역</div>
+        <div class="abs" style="left:60px;top:184px;width:1160px;height:6px;background:#9AA5B1;border-radius:3px"></div>
+        <svg class="strap" style="left:110px;animation-delay:0.0s" width="16" height="34" viewBox="0 0 16 34" aria-hidden="true"><path d="M8 0 V18" stroke="#9AA5B1" stroke-width="3"/><circle cx="8" cy="25" r="6" fill="none" stroke="#F2B640" stroke-width="3"/></svg>
+        <svg class="strap" style="left:170px;animation-delay:0.3s" width="16" height="34" viewBox="0 0 16 34" aria-hidden="true"><path d="M8 0 V18" stroke="#9AA5B1" stroke-width="3"/><circle cx="8" cy="25" r="6" fill="none" stroke="#F2B640" stroke-width="3"/></svg>
+        <svg class="strap" style="left:230px;animation-delay:0.6s" width="16" height="34" viewBox="0 0 16 34" aria-hidden="true"><path d="M8 0 V18" stroke="#9AA5B1" stroke-width="3"/><circle cx="8" cy="25" r="6" fill="none" stroke="#F2B640" stroke-width="3"/></svg>
+        <svg class="strap" style="left:390px;animation-delay:0.9s" width="16" height="34" viewBox="0 0 16 34" aria-hidden="true"><path d="M8 0 V18" stroke="#9AA5B1" stroke-width="3"/><circle cx="8" cy="25" r="6" fill="none" stroke="#F2B640" stroke-width="3"/></svg>
+        <svg class="strap" style="left:470px;animation-delay:0.0s" width="16" height="34" viewBox="0 0 16 34" aria-hidden="true"><path d="M8 0 V18" stroke="#9AA5B1" stroke-width="3"/><circle cx="8" cy="25" r="6" fill="none" stroke="#F2B640" stroke-width="3"/></svg>
+        <svg class="strap" style="left:550px;animation-delay:0.3s" width="16" height="34" viewBox="0 0 16 34" aria-hidden="true"><path d="M8 0 V18" stroke="#9AA5B1" stroke-width="3"/><circle cx="8" cy="25" r="6" fill="none" stroke="#F2B640" stroke-width="3"/></svg>
+        <svg class="strap" style="left:650px;animation-delay:0.6s" width="16" height="34" viewBox="0 0 16 34" aria-hidden="true"><path d="M8 0 V18" stroke="#9AA5B1" stroke-width="3"/><circle cx="8" cy="25" r="6" fill="none" stroke="#F2B640" stroke-width="3"/></svg>
+        <svg class="strap" style="left:730px;animation-delay:0.9s" width="16" height="34" viewBox="0 0 16 34" aria-hidden="true"><path d="M8 0 V18" stroke="#9AA5B1" stroke-width="3"/><circle cx="8" cy="25" r="6" fill="none" stroke="#F2B640" stroke-width="3"/></svg>
+        <svg class="strap" style="left:810px;animation-delay:0.0s" width="16" height="34" viewBox="0 0 16 34" aria-hidden="true"><path d="M8 0 V18" stroke="#9AA5B1" stroke-width="3"/><circle cx="8" cy="25" r="6" fill="none" stroke="#F2B640" stroke-width="3"/></svg>
+        <svg class="strap" style="left:990px;animation-delay:0.3s" width="16" height="34" viewBox="0 0 16 34" aria-hidden="true"><path d="M8 0 V18" stroke="#9AA5B1" stroke-width="3"/><circle cx="8" cy="25" r="6" fill="none" stroke="#F2B640" stroke-width="3"/></svg>
+        <svg class="strap" style="left:1070px;animation-delay:0.6s" width="16" height="34" viewBox="0 0 16 34" aria-hidden="true"><path d="M8 0 V18" stroke="#9AA5B1" stroke-width="3"/><circle cx="8" cy="25" r="6" fill="none" stroke="#F2B640" stroke-width="3"/></svg>
+        <svg class="strap" style="left:1150px;animation-delay:0.9s" width="16" height="34" viewBox="0 0 16 34" aria-hidden="true"><path d="M8 0 V18" stroke="#9AA5B1" stroke-width="3"/><circle cx="8" cy="25" r="6" fill="none" stroke="#F2B640" stroke-width="3"/></svg>
+        <div class="seat" style="left:70px;top:296px;width:180px;height:50px"></div>
+        <div class="seat" style="left:350px;top:296px;width:500px;height:50px"></div>
+        <div class="seat" style="left:950px;top:296px;width:256px;height:50px;background:repeating-linear-gradient(90deg,#F2B6C3 0 56px,#E8A0B0 56px 60px)"></div>
+        <div class="abs" style="left:44px;top:346px;width:1192px;height:226px;background:#D5DCE3 repeating-linear-gradient(90deg,transparent 0 79px,#C7CFD8 79px 80px)"></div>
+        <div class="seat" style="left:70px;top:574px;width:490px;height:50px"></div>
+        <div class="seat" style="left:620px;top:574px;width:586px;height:50px"></div>
+        <div class="tunnel" style="left:100px;top:630px;width:440px;height:40px"><span class="streak" style="top:16px;animation-delay:.4s"></span></div>
+        <div class="tunnel" style="left:640px;top:630px;width:540px;height:40px"><span class="streak" style="top:16px;animation-delay:1s"></span></div>
+        <div class="abs" style="left:444px;top:300px;width:16px;height:172px;box-sizing:border-box;background:linear-gradient(90deg,#F2B640,#FFE08A,#F2B640);border:2.5px solid #2B2A33;border-radius:8px;z-index:470"></div>
+        <div class="abs" style="left:744px;top:300px;width:16px;height:172px;box-sizing:border-box;background:linear-gradient(90deg,#F2B640,#FFE08A,#F2B640);border:2.5px solid #2B2A33;border-radius:8px;z-index:470"></div>
+      </div>
+
+      <!-- 번화가 -->
+      <div class="scene" id="scene-street" hidden>
+        <div class="abs" style="left:0;top:0;width:1280px;height:340px;background:linear-gradient(#6C5B9E,#E7A6B8)"></div>
+        <svg class="abs a-twinkle" style="left:470px;top:110px" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="#FFD27A" stroke="#2B2A33" stroke-width="1.5"/></svg>
+        <svg class="abs a-twinkle" style="left:690px;top:84px;animation-delay:.7s" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="#FFD27A" stroke="#2B2A33" stroke-width="1.5"/></svg>
+        <svg class="abs a-twinkle" style="left:930px;top:130px;animation-delay:1.3s" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="#FFD27A" stroke="#2B2A33" stroke-width="1.5"/></svg>
+        <div class="abs" style="left:0;top:330px;width:1280px;height:340px;background:repeating-linear-gradient(90deg,transparent 0 78px,rgba(43,42,51,.06) 78px 80px),repeating-linear-gradient(0deg,#EADFCF 0 38px,#DCCDB8 38px 40px)"></div>
+        <div class="abs" style="left:0;top:326px;width:1280px;height:16px;box-sizing:border-box;background:#B9A68F;border-top:3px solid #2B2A33;border-bottom:3px solid #2B2A33"></div>
+        <div class="abs" style="left:0;top:668px;width:1280px;height:132px;box-sizing:border-box;background:var(--grass);border-top:3px solid #2B2A33"></div>
+        <svg class="abs" style="left:340px;top:262px;z-index:340" width="110" height="80" viewBox="0 0 110 80" aria-hidden="true">
+          <rect x="8" y="22" width="94" height="54" rx="6" fill="#55535E" stroke="#2B2A33" stroke-width="3"/>
+          <path d="M22 70 h66 M26 60 h58 M30 50 h50 M34 40 h42" stroke="#8E9AAF" stroke-width="5"/>
+          <rect x="4" y="18" width="8" height="58" rx="3" fill="#6C8FD9" stroke="#2B2A33" stroke-width="2.5"/>
+          <rect x="98" y="18" width="8" height="58" rx="3" fill="#6C8FD9" stroke="#2B2A33" stroke-width="2.5"/>
+          <rect x="18" y="0" width="74" height="24" rx="6" fill="#3F63B5" stroke="#2B2A33" stroke-width="2.5"/>
+          <text x="55" y="17" text-anchor="middle" font-family="Jua, sans-serif" font-size="12" fill="#FFFFFF">번화가역</text>
+        </svg>
+        <svg class="abs" style="left:515px;top:205px;z-index:340" width="140" height="135" viewBox="0 0 112 108" aria-hidden="true">
+          <rect x="8" y="34" width="96" height="70" rx="6" fill="#FFF1DC" stroke="#2B2A33" stroke-width="3"/>
+          <path d="M2 42 L14 18 H98 L110 42 Z" fill="#7DBB6A"/>
+          <path d="M30 18 L26 42 M50 18 L48 42 M66 18 L68 42 M86 18 L90 42" stroke="#FFFFFF" stroke-width="6"/>
+          <path d="M2 42 L14 18 H98 L110 42 Z" fill="none" stroke="#2B2A33" stroke-width="3" stroke-linejoin="round"/>
+          <rect x="16" y="54" width="22" height="22" rx="3" fill="#CFE3FA" stroke="#2B2A33" stroke-width="2.5"/>
+          <rect x="74" y="54" width="22" height="22" rx="3" fill="#CFE3FA" stroke="#2B2A33" stroke-width="2.5"/>
+          <rect x="43" y="60" width="26" height="44" rx="3" fill="#9A6B45" stroke="#2B2A33" stroke-width="2.5"/>
+          <rect x="26" y="0" width="60" height="18" rx="5" fill="#2B2A33"/>
+          <text x="56" y="13" text-anchor="middle" font-family="Jua, sans-serif" font-size="11" fill="#FFD27A">사랑방 카페</text>
+        </svg>
+        <svg class="abs" style="left:710px;top:195px;z-index:340" width="160" height="145" viewBox="0 0 130 118" aria-hidden="true">
+          <rect x="8" y="30" width="114" height="84" rx="6" fill="#4A3B5C" stroke="#2B2A33" stroke-width="3"/>
+          <rect x="2" y="2" width="126" height="30" rx="6" fill="#2B2A33"/>
+          <circle cx="12" cy="17" r="3" fill="#FFD27A"/><circle cx="118" cy="17" r="3" fill="#FFD27A"/>
+          <text x="65" y="23" text-anchor="middle" font-family="Jua, sans-serif" font-size="15" fill="#FFD27A">사랑방 영화관</text>
+          <rect x="18" y="44" width="30" height="38" rx="3" fill="#F7CDD7" stroke="#2B2A33" stroke-width="2.5"/>
+          <path d="M33 54 s-5-3-6.5-6 a3.2 3.2 0 0 1 6.5-2.6 a3.2 3.2 0 0 1 6.5 2.6 c-1.5 3-6.5 6-6.5 6z" fill="#E8607A"/>
+          <path d="M23 66h20M23 72h14" stroke="#2B2A33" stroke-width="2"/>
+          <rect x="82" y="44" width="30" height="38" rx="3" fill="#CFE3FA" stroke="#2B2A33" stroke-width="2.5"/>
+          <path d="M92 54 l10 6 l-10 6 z" fill="#2B2A33"/>
+          <rect x="50" y="62" width="30" height="52" rx="3" fill="#C8405E" stroke="#2B2A33" stroke-width="2.5"/>
+          <path d="M65 62 v52" stroke="#2B2A33" stroke-width="2"/>
+        </svg>
+        <svg class="abs" style="left:905px;top:262px;z-index:340" width="110" height="80" viewBox="0 0 110 80" aria-hidden="true">
+          <rect x="4" y="30" width="102" height="46" rx="4" fill="none" stroke="#2B2A33" stroke-width="2.5" stroke-dasharray="6 5"/>
+          <path d="M10 76 V44 M30 76 V44 M50 76 V44 M70 76 V44 M90 76 V44" stroke="#C9A06B" stroke-width="5"/>
+          <path d="M6 52 h98 M6 66 h98" stroke="#C9A06B" stroke-width="4"/>
+          <rect x="22" y="2" width="66" height="30" rx="4" fill="#FFF8EE" stroke="#2B2A33" stroke-width="2.5"/>
+          <text x="55" y="22" text-anchor="middle" font-family="Jua, sans-serif" font-size="12" fill="#2B2A33">곧 문 열어요</text>
+        </svg>
+        <svg class="abs" style="left:468px;top:196px;z-index:346" width="28" height="152" viewBox="0 0 28 152" aria-hidden="true"><rect x="11" y="26" width="6" height="122" fill="#55535E" stroke="#2B2A33" stroke-width="2"/><rect x="6" y="144" width="16" height="6" rx="2" fill="#2B2A33"/><circle cx="14" cy="16" r="12" fill="#FFE08A" stroke="#2B2A33" stroke-width="2.5"/><circle cx="14" cy="16" r="20" fill="#FFE08A" opacity=".25"/></svg><svg class="abs" style="left:670px;top:196px;z-index:346" width="28" height="152" viewBox="0 0 28 152" aria-hidden="true"><rect x="11" y="26" width="6" height="122" fill="#55535E" stroke="#2B2A33" stroke-width="2"/><rect x="6" y="144" width="16" height="6" rx="2" fill="#2B2A33"/><circle cx="14" cy="16" r="12" fill="#FFE08A" stroke="#2B2A33" stroke-width="2.5"/><circle cx="14" cy="16" r="20" fill="#FFE08A" opacity=".25"/></svg><svg class="abs" style="left:874px;top:196px;z-index:346" width="28" height="152" viewBox="0 0 28 152" aria-hidden="true"><rect x="11" y="26" width="6" height="122" fill="#55535E" stroke="#2B2A33" stroke-width="2"/><rect x="6" y="144" width="16" height="6" rx="2" fill="#2B2A33"/><circle cx="14" cy="16" r="12" fill="#FFE08A" stroke="#2B2A33" stroke-width="2.5"/><circle cx="14" cy="16" r="20" fill="#FFE08A" opacity=".25"/></svg>
+        <svg class="abs" style="left:570px;top:466px;z-index:540" width="140" height="80" viewBox="0 0 140 80" aria-hidden="true">
+          <ellipse cx="70" cy="56" rx="66" ry="22" fill="#8FCBE0" stroke="#2B2A33" stroke-width="3"/>
+          <ellipse cx="70" cy="52" rx="52" ry="14" fill="#BDE3F0"/>
+          <rect x="62" y="18" width="16" height="36" rx="4" fill="#D5DCE3" stroke="#2B2A33" stroke-width="2.5"/>
+          <path d="M70 18 C60 4 50 6 44 22 M70 18 C80 4 90 6 96 22" fill="none" stroke="#8FCBE0" stroke-width="4" stroke-linecap="round"/>
+          <path d="M70 4 a6 6 0 0 1 0 12" fill="none" stroke="#FFFFFF" stroke-width="3"/>
+        </svg>
+        <div class="abs" style="left:640px;top:552px;transform:translateX(-50%);z-index:541;padding:2px 10px;background:var(--paper);border:2px solid var(--ink);border-radius:999px;font-family:var(--display);font-size:13px;white-space:nowrap">번화가 광장</div>
+        <div class="abs" style="left:180px;top:590px;width:110px;height:20px;box-sizing:border-box;background:#9A6B45;border:2.5px solid #2B2A33;border-radius:6px;z-index:608"></div>
+        <div class="abs" style="left:990px;top:590px;width:110px;height:20px;box-sizing:border-box;background:#9A6B45;border:2.5px solid #2B2A33;border-radius:6px;z-index:608"></div>
+      </div>
+
+      <!-- 카페 안 -->
+      <div class="scene" id="scene-cafe" hidden>
+        <div class="abs" style="left:0;top:0;width:1280px;height:320px;background:#F7E6D2"></div>
+        <div class="abs" style="left:0;top:300px;width:1280px;height:22px;box-sizing:border-box;background:#C98E5A;border-top:3px solid #2B2A33;border-bottom:3px solid #2B2A33"></div>
+        <div class="abs" style="left:0;top:322px;width:1280px;height:308px;background:repeating-linear-gradient(0deg,#D9A066 0 38px,#CB915A 38px 40px)"></div>
+        <div class="abs" style="left:0;top:630px;width:1280px;height:170px;box-sizing:border-box;background:#F7E6D2;border-top:3px solid #2B2A33"></div>
+        <div class="abs" style="left:330px;top:140px;width:360px;height:152px;box-sizing:border-box;overflow:hidden;background:linear-gradient(#A9D8F0,#E3F3FB);border:4px solid #2B2A33;border-radius:12px">
+          <svg class="a-cloud" style="position:absolute;left:0;top:18px;animation-duration:38s" width="90" height="38" viewBox="0 0 120 50" aria-hidden="true"><path d="M20 44 a16 16 0 0 1 4 -31 a22 22 0 0 1 40 -4 a18 18 0 0 1 32 12 a12 12 0 0 1 4 23 z" fill="#FFFFFF"/></svg>
+          <div style="position:absolute;left:116px;top:0;bottom:0;width:4px;background:#2B2A33"></div>
+          <div style="position:absolute;left:236px;top:0;bottom:0;width:4px;background:#2B2A33"></div>
+        </div>
+        <div class="label" style="left:466px;top:100px;font-size:14px">1층 창가</div>
+        <div class="abs" style="left:740px;top:100px;width:250px;height:76px;box-sizing:border-box;padding:8px 12px;background:#2B2A33;color:#FFF8EE;border-radius:10px;font-family:var(--display);font-size:14px;line-height:1.45">오늘의 메뉴<br><span style="color:#FFD27A">설렘 라떼 · 두근 에이드 · 고백 쿠키</span></div>
+        <svg class="abs" style="left:846px;top:196px" width="44" height="56" viewBox="0 0 44 56" aria-hidden="true"><rect x="9" y="28" width="26" height="22" rx="10" fill="#7DBB6A" stroke="#2B2A33" stroke-width="2.5"/><circle cx="22" cy="20" r="15" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2.5"/><circle cx="16.5" cy="20" r="2" fill="#2B2A33"/><circle cx="27.5" cy="20" r="2" fill="#2B2A33"/><ellipse cx="13" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/><ellipse cx="31" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/><path d="M8 10 h28 v-4 h-28 z" fill="#2B2A33"/></svg>
+        <div class="abs" style="left:740px;top:236px;width:250px;height:64px;box-sizing:border-box;background:#9A6B45;border:3px solid #2B2A33;border-radius:8px"></div>
+        <svg class="abs" style="left:760px;top:206px" width="44" height="36" viewBox="0 0 44 36" aria-hidden="true"><rect x="4" y="4" width="36" height="30" rx="4" fill="#C9D3DD" stroke="#2B2A33" stroke-width="2.5"/><rect x="12" y="20" width="10" height="10" rx="2" fill="#FFFFFF" stroke="#2B2A33" stroke-width="1.5"/></svg>
+        <div class="abs" style="left:868px;top:178px;padding:2px 8px;background:#FFFFFF;border:2px solid #2B2A33;border-radius:10px;font-size:12px">카페 주인</div>
+        <svg class="abs" style="left:100px;top:300px;z-index:360" width="50" height="64" viewBox="0 0 50 64" aria-hidden="true"><path d="M12 40 h26 l-4 22 h-18 z" fill="#C98E5A" stroke="#2B2A33" stroke-width="2.5"/><circle cx="25" cy="26" r="16" fill="#7DBB6A" stroke="#2B2A33" stroke-width="2.5"/><circle cx="18" cy="20" r="4" fill="#95CC82"/></svg>
+        <svg class="abs" style="left:980px;top:300px;z-index:360" width="50" height="64" viewBox="0 0 50 64" aria-hidden="true"><path d="M12 40 h26 l-4 22 h-18 z" fill="#C98E5A" stroke="#2B2A33" stroke-width="2.5"/><circle cx="25" cy="26" r="16" fill="#7DBB6A" stroke="#2B2A33" stroke-width="2.5"/><circle cx="18" cy="20" r="4" fill="#95CC82"/></svg>
+        <div class="abs" style="left:430px;top:416px;width:160px;height:56px;border-radius:50%;background:rgba(255,241,220,.55);border:2px dashed #9A6B45"></div>
+        <div class="abs" style="left:428px;top:418px;width:28px;height:30px;background:#E8607A;border:2.5px solid #2B2A33;border-radius:8px"></div>
+        <div class="abs" style="left:564px;top:418px;width:28px;height:30px;background:#E8607A;border:2.5px solid #2B2A33;border-radius:8px"></div>
+        <svg class="abs" style="left:478px;top:396px;z-index:430" width="64" height="48" viewBox="0 0 64 48" aria-hidden="true"><rect x="29" y="18" width="6" height="28" fill="#9A6B45" stroke="#2B2A33" stroke-width="2"/><ellipse cx="32" cy="16" rx="30" ry="12" fill="#FFF1DC" stroke="#2B2A33" stroke-width="3"/><rect x="14" y="6" width="10" height="9" rx="2" fill="#FFFFFF" stroke="#2B2A33" stroke-width="1.8"/><rect x="40" y="6" width="10" height="9" rx="2" fill="#FFFFFF" stroke="#2B2A33" stroke-width="1.8"/></svg>
+        <span class="steam" style="left:495px;top:380px;z-index:431"></span>
+        <span class="steam" style="left:521px;top:378px;z-index:431;animation-delay:1.1s"></span>
+        <div class="abs" style="left:510px;top:460px;transform:translateX(-50%);z-index:432;padding:1px 8px;background:var(--paper);border:2px solid var(--ink);border-radius:999px;font-size:12px;white-space:nowrap">1층 창가 자리</div>
+        <div class="abs" style="left:170px;top:506px;width:160px;height:56px;border-radius:50%;background:rgba(255,241,220,.55);border:2px dashed #9A6B45"></div>
+        <div class="abs" style="left:168px;top:508px;width:28px;height:30px;background:#E8607A;border:2.5px solid #2B2A33;border-radius:8px"></div>
+        <div class="abs" style="left:304px;top:508px;width:28px;height:30px;background:#E8607A;border:2.5px solid #2B2A33;border-radius:8px"></div>
+        <svg class="abs" style="left:218px;top:486px;z-index:520" width="64" height="48" viewBox="0 0 64 48" aria-hidden="true"><rect x="29" y="18" width="6" height="28" fill="#9A6B45" stroke="#2B2A33" stroke-width="2"/><ellipse cx="32" cy="16" rx="30" ry="12" fill="#FFF1DC" stroke="#2B2A33" stroke-width="3"/><rect x="14" y="6" width="10" height="9" rx="2" fill="#FFFFFF" stroke="#2B2A33" stroke-width="1.8"/><rect x="40" y="6" width="10" height="9" rx="2" fill="#FFFFFF" stroke="#2B2A33" stroke-width="1.8"/></svg>
+        <span class="steam" style="left:235px;top:470px;z-index:521"></span>
+        <span class="steam" style="left:261px;top:468px;z-index:521;animation-delay:1.1s"></span>
+        <div class="abs" style="left:250px;top:550px;transform:translateX(-50%);z-index:522;padding:1px 8px;background:var(--paper);border:2px solid var(--ink);border-radius:999px;font-size:12px;white-space:nowrap">푹신한 소파 자리</div>
+        <div class="abs" style="left:740px;top:506px;width:160px;height:56px;border-radius:50%;background:rgba(255,241,220,.55);border:2px dashed #9A6B45"></div>
+        <div class="abs" style="left:738px;top:508px;width:28px;height:30px;background:#E8607A;border:2.5px solid #2B2A33;border-radius:8px"></div>
+        <div class="abs" style="left:874px;top:508px;width:28px;height:30px;background:#E8607A;border:2.5px solid #2B2A33;border-radius:8px"></div>
+        <svg class="abs" style="left:788px;top:486px;z-index:520" width="64" height="48" viewBox="0 0 64 48" aria-hidden="true"><rect x="29" y="18" width="6" height="28" fill="#9A6B45" stroke="#2B2A33" stroke-width="2"/><ellipse cx="32" cy="16" rx="30" ry="12" fill="#FFF1DC" stroke="#2B2A33" stroke-width="3"/><rect x="14" y="6" width="10" height="9" rx="2" fill="#FFFFFF" stroke="#2B2A33" stroke-width="1.8"/><rect x="40" y="6" width="10" height="9" rx="2" fill="#FFFFFF" stroke="#2B2A33" stroke-width="1.8"/></svg>
+        <span class="steam" style="left:805px;top:470px;z-index:521"></span>
+        <span class="steam" style="left:831px;top:468px;z-index:521;animation-delay:1.1s"></span>
+        <div class="abs" style="left:820px;top:550px;transform:translateX(-50%);z-index:522;padding:1px 8px;background:var(--paper);border:2px solid var(--ink);border-radius:999px;font-size:12px;white-space:nowrap">구석 2인석</div>
+        <div class="abs" style="left:516px;top:604px;width:88px;height:24px;box-sizing:border-box;background:#E8607A;border:2.5px solid #2B2A33;border-radius:6px"></div>
+        <div class="abs" style="left:520px;top:638px;padding:2px 8px;background:var(--leaf);color:#FFFFFF;border-radius:6px;font-size:12px;font-weight:700">나가는 문</div>
+      </div>
+      <!-- 영화관 안 -->
+      <div class="scene" id="scene-cinema" hidden>
+        <div class="abs" style="left:0;top:0;width:1280px;height:800px;background:#2E2640"></div>
+        <div class="abs" style="left:0;top:340px;width:1280px;height:300px;background:repeating-linear-gradient(90deg,#5A2F45 0 40px,#55293F 40px 80px)"></div>
+        <div class="abs" style="left:0;top:330px;width:1280px;height:18px;box-sizing:border-box;background:#9A6B45;border-top:3px solid #2B2A33;border-bottom:3px solid #2B2A33"></div>
+        <div class="abs" style="left:0;top:640px;width:1280px;height:160px;box-sizing:border-box;background:#2E2640;border-top:3px solid #2B2A33"></div>
+        <div class="abs" style="left:270px;top:40px;width:70px;height:296px;background:repeating-linear-gradient(90deg,#C8405E 0 14px,#A8324E 14px 18px);border:3px solid #2B2A33;border-radius:0 0 30px 6px"></div>
+        <div class="abs" style="left:880px;top:40px;width:70px;height:296px;background:repeating-linear-gradient(90deg,#C8405E 0 14px,#A8324E 14px 18px);border:3px solid #2B2A33;border-radius:0 0 6px 30px"></div>
+        <div class="abs" style="left:260px;top:30px;width:700px;height:24px;box-sizing:border-box;background:#A8324E;border:3px solid #2B2A33;border-radius:6px"></div>
+        <div class="cine-screen" id="cineScreen"></div>
+        <svg class="abs" style="left:120px;top:206px" width="150" height="130" viewBox="0 0 150 130" aria-hidden="true">
+          <rect x="4" y="70" width="142" height="56" rx="6" fill="#FFD27A" stroke="#2B2A33" stroke-width="3"/>
+          <path d="M4 86h142" stroke="#2B2A33" stroke-width="2.5"/>
+          <rect x="30" y="10" width="56" height="60" rx="4" fill="#CFE3FA" fill-opacity=".7" stroke="#2B2A33" stroke-width="3"/>
+          <circle cx="44" cy="54" r="7" fill="#FFF8EE" stroke="#2B2A33" stroke-width="1.5"/><circle cx="58" cy="58" r="7" fill="#FFF8EE" stroke="#2B2A33" stroke-width="1.5"/><circle cx="72" cy="52" r="7" fill="#FFF8EE" stroke="#2B2A33" stroke-width="1.5"/><circle cx="52" cy="44" r="6" fill="#FFF8EE" stroke="#2B2A33" stroke-width="1.5"/><circle cx="66" cy="40" r="6" fill="#FFF8EE" stroke="#2B2A33" stroke-width="1.5"/>
+          <path d="M100 70 l4-26 h22 l4 26 z" fill="#FFFFFF" stroke="#2B2A33" stroke-width="2.5"/>
+          <path d="M108 44 v26 M122 44 v26" stroke="#E2574C" stroke-width="4"/>
+          <circle cx="108" cy="40" r="6" fill="#FFF8EE" stroke="#2B2A33" stroke-width="1.5"/><circle cx="118" cy="37" r="6" fill="#FFF8EE" stroke="#2B2A33" stroke-width="1.5"/>
+        </svg>
+        <div class="abs" style="left:146px;top:176px;padding:2px 10px;background:#2B2A33;color:#FFD27A;border-radius:8px;font-family:var(--display);font-size:14px">팝콘</div>
+        <div class="cine-seat" style="left:150px;top:410px;z-index:440"></div>
+        <div class="cine-seat" style="left:202px;top:410px;z-index:440"></div>
+        <div class="cine-seat" style="left:254px;top:410px;z-index:440"></div>
+        <div class="cine-seat" style="left:306px;top:410px;z-index:440"></div>
+        <div class="cine-seat" style="left:358px;top:410px;z-index:440"></div>
+        <div class="cine-seat" style="left:410px;top:410px;z-index:440"></div>
+        <div class="cine-seat" style="left:462px;top:410px;z-index:440"></div>
+        <div class="cine-seat" style="left:514px;top:410px;z-index:440"></div>
+        <div class="cine-seat" style="left:600px;top:410px;z-index:440"></div>
+        <div class="cine-seat" style="left:652px;top:410px;z-index:440"></div>
+        <div class="cine-seat" style="left:704px;top:410px;z-index:440"></div>
+        <div class="cine-seat" style="left:756px;top:410px;z-index:440"></div>
+        <div class="cine-seat" style="left:808px;top:410px;z-index:440"></div>
+        <div class="cine-seat" style="left:860px;top:410px;z-index:440"></div>
+        <div class="cine-seat" style="left:912px;top:410px;z-index:440"></div>
+        <div class="cine-seat" style="left:964px;top:410px;z-index:440"></div>
+        <div class="cine-seat" style="left:150px;top:480px;z-index:510"></div>
+        <div class="cine-seat" style="left:202px;top:480px;z-index:510"></div>
+        <div class="cine-seat" style="left:254px;top:480px;z-index:510"></div>
+        <div class="cine-seat" style="left:306px;top:480px;z-index:510"></div>
+        <div class="cine-seat" style="left:358px;top:480px;z-index:510"></div>
+        <div class="cine-seat" style="left:410px;top:480px;z-index:510"></div>
+        <div class="cine-seat" style="left:462px;top:480px;z-index:510"></div>
+        <div class="cine-seat" style="left:514px;top:480px;z-index:510"></div>
+        <div class="cine-seat" style="left:704px;top:480px;z-index:510"></div>
+        <div class="cine-seat" style="left:756px;top:480px;z-index:510"></div>
+        <div class="cine-seat" style="left:808px;top:480px;z-index:510"></div>
+        <div class="cine-seat" style="left:860px;top:480px;z-index:510"></div>
+        <div class="cine-seat" style="left:912px;top:480px;z-index:510"></div>
+        <div class="cine-seat" style="left:964px;top:480px;z-index:510"></div>
+        <div class="cine-seat couple" style="left:600px;top:480px;z-index:510"></div>
+        <div class="cine-seat" style="left:150px;top:545px;z-index:575"></div>
+        <div class="cine-seat" style="left:202px;top:545px;z-index:575"></div>
+        <div class="cine-seat" style="left:254px;top:545px;z-index:575"></div>
+        <div class="cine-seat" style="left:306px;top:545px;z-index:575"></div>
+        <div class="cine-seat" style="left:358px;top:545px;z-index:575"></div>
+        <div class="cine-seat" style="left:410px;top:545px;z-index:575"></div>
+        <div class="cine-seat" style="left:462px;top:545px;z-index:575"></div>
+        <div class="cine-seat" style="left:514px;top:545px;z-index:575"></div>
+        <div class="cine-seat" style="left:600px;top:545px;z-index:575"></div>
+        <div class="cine-seat" style="left:652px;top:545px;z-index:575"></div>
+        <div class="cine-seat" style="left:704px;top:545px;z-index:575"></div>
+        <div class="cine-seat" style="left:756px;top:545px;z-index:575"></div>
+        <div class="cine-seat" style="left:808px;top:545px;z-index:575"></div>
+        <div class="cine-seat" style="left:860px;top:545px;z-index:575"></div>
+        <div class="cine-seat" style="left:912px;top:545px;z-index:575"></div>
+        <div class="cine-seat" style="left:964px;top:545px;z-index:575"></div>
+        <div class="abs" style="left:610px;top:514px;z-index:511;padding:0 8px;background:var(--paper);border:2px solid var(--ink);border-radius:999px;font-size:11px;white-space:nowrap">커플석</div>
+        <div class="beam" id="cineBeam"></div>
+        <div class="abs" style="left:516px;top:604px;width:88px;height:24px;box-sizing:border-box;background:#7DBB6A;border:2.5px solid #2B2A33;border-radius:6px"></div>
+        <div class="abs" style="left:520px;top:638px;padding:2px 8px;background:var(--leaf);color:#FFFFFF;border-radius:6px;font-size:12px;font-weight:700">나가는 문</div>
+      </div>
+      <div class="room-shade" id="roomShade" hidden></div>
+
+      <div class="prompt" id="prompt" hidden><span class="key">Space</span><span id="promptText"></span></div>
+
+      <!-- HUD: 왼쪽 위 -->
+      <div class="hud card" style="left:24px;top:20px;display:flex;align-items:center;gap:12px;padding:10px 18px 10px 12px">
+        <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z" fill="#E8607A" stroke="#2B2A33" stroke-width="1.6"/></svg>
+        <div>
+          <div style="font-family:var(--display);font-size:22px;line-height:1.1">사랑방</div>
+          <div style="font-size:13px;color:var(--ink-soft)">사랑에 대한 고민을 편하게 나눠요</div>
+        </div>
+      </div>
+      <div class="hud hud-opt card" style="left:24px;top:108px;width:290px;box-sizing:border-box;padding:12px 14px;display:flex;gap:12px;align-items:center">
+        <div id="lvAvatar" style="width:56px;height:56px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--rose-soft);border:2px solid var(--ink);border-radius:14px;overflow:hidden"></div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+            <span id="lvName" style="font-family:var(--display);font-size:16px;white-space:nowrap"></span>
+            <span id="loveText" style="font-size:12px;color:var(--ink-soft);white-space:nowrap"></span>
+          </div>
+          <div class="bar" style="margin-top:6px"><div id="loveBar" style="width:0"></div></div>
+          <div id="lvHint" style="margin-top:6px;font-size:12px;color:var(--ink-soft)"></div>
+        </div>
+      </div>
+
+      <!-- HUD: 오른쪽 위 -->
+      <div class="hud" style="right:24px;top:20px;display:flex;align-items:center;gap:10px">
+        <div class="pill" style="background:var(--ink);color:var(--white);font-family:var(--display);font-size:15px;padding:0 14px;gap:6px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="#FFD27A" aria-hidden="true"><path d="M20 15A8 8 0 0 1 9 4a8 8 0 1 0 11 11z"/></svg>
+          <span id="clock"></span>
+        </div>
+        <div class="pill" style="background:var(--paper)">
+          <span class="a-pulse" style="width:9px;height:9px;border-radius:50%;background:var(--leaf)"></span>
+          <span id="peopleText">마을 주민 4명이 있어요</span>
+        </div>
+        <button type="button" id="inboxBtn" class="pill" style="position:relative;height:48px;padding:0 18px;background:var(--rose);color:var(--white);font-family:var(--display);font-size:16px;cursor:pointer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+          내 편지함
+          <span class="badge" id="inboxBadge" hidden></span>
+        </button>
+        <button type="button" id="feedbackBtn" class="pill" style="height:48px;padding:0 14px;background:var(--paper);font-family:var(--display);font-size:15px;cursor:pointer;gap:6px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="#CFE3FA"/><path d="M8 9h8M8 12h5"/></svg>
+          의견 남기기
+        </button>
+        <button type="button" id="soundBtn" class="pill" style="width:48px;height:48px;padding:0;justify-content:center;background:var(--paper);cursor:pointer" aria-label="소리 끄기" aria-pressed="false"></button>
+      </div>
+
+      <div class="hud hud-opt card" id="minimapCard" style="right:24px;top:84px;width:220px;box-sizing:border-box;padding:8px;border-radius:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:0 2px 6px;font-family:var(--display);font-size:13px"><span>사랑방 마을</span><span style="color:var(--ink-soft)">미니맵</span></div>
+        <div id="minimap" style="position:relative;height:120px;overflow:hidden;background:var(--grass);border:2px solid var(--ink);border-radius:8px">
+          <div class="abs" style="left:0;right:0;top:52%;height:8%;background:var(--path)"></div>
+          <div class="abs" style="left:0;right:0;bottom:0;height:22%;background:var(--sea)"></div>
+          <div class="abs" style="left:45%;top:14%;width:11%;height:15%;background:var(--rose);border:1.5px solid var(--ink);border-radius:3px"></div>
+          <div class="abs" style="left:16%;top:38%;width:5%;height:10%;background:#E2574C;border:1.5px solid var(--ink);border-radius:3px"></div>
+          <div class="abs" style="left:65%;top:36%;width:10%;height:10%;background:var(--wood);border:1.5px solid var(--ink);border-radius:2px"></div>
+          <div class="abs" style="left:6%;top:56%;width:5%;height:12%;background:var(--rose-soft);border:1.5px solid var(--ink);border-radius:3px"></div>
+          <div class="abs" style="left:57%;top:60%;width:6%;height:10%;background:#A77BD9;border:1.5px solid var(--ink);border-radius:3px"></div>
+          <div class="abs" style="left:27%;top:60%;width:7%;height:8%;background:var(--leaf);border:1.5px solid var(--ink);border-radius:3px"></div>
+          <span id="mapMe" class="abs a-ringpulse" style="width:11px;height:11px;margin:-6px 0 0 -6px;background:var(--heart);border:2px solid var(--ink);border-radius:50%;z-index:2"></span>
+        </div>
+      </div>
+
+      <div class="hud hud-opt card" style="right:24px;top:268px;width:220px;box-sizing:border-box;padding:12px 14px;border-radius:14px;display:flex;flex-direction:column;gap:9px">
+        <div style="display:flex;align-items:center;gap:6px;font-family:var(--display);font-size:16px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h11v15a3 3 0 0 1-3 3H6"/><path d="M8 3a3 3 0 0 0-3 3v12a3 3 0 0 0 6 0V8H5"/><path d="M12 8h4M12 12h4"/></svg>
+          오늘의 퀘스트
+        </div>
+        <div id="quests" style="display:flex;flex-direction:column;gap:9px"></div>
+      </div>
+
+      <!-- HUD: 아래 -->
+      <div class="hud hud-opt chat" style="left:24px;bottom:20px;width:300px;box-sizing:border-box;padding:10px 12px">
+        <div id="chatLog" aria-live="polite"></div>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:6px;padding:4px 8px;background:rgba(255,255,255,.14);border-radius:8px;color:#E4E2EA">
+          <span class="key" style="font-size:11px">Enter</span>
+          <input type="text" id="chatInput" maxlength="40" placeholder="채팅하기" aria-label="채팅 입력" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="hud hotbar" style="left:50%;bottom:20px;margin-left:-239px">
+        <button type="button" class="slot" data-act="1" aria-label="편지 쓰기, 단축키 1"><span class="num">1</span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>편지</button>
+        <button type="button" class="slot" data-act="2" aria-label="유리병 줍기, 단축키 2"><span class="num">2</span><svg width="16" height="24" viewBox="0 0 26 40" aria-hidden="true"><rect x="9" y="2" width="8" height="8" rx="2" fill="#B07A4C" stroke="#2B2A33" stroke-width="2.5"/><path d="M8 10 h10 v4 q6 4 6 10 v10 a4 4 0 0 1 -4 4 h-14 a4 4 0 0 1 -4 -4 v-10 q0 -6 6 -10 z" fill="#D6F0E4" stroke="#2B2A33" stroke-width="2.5"/></svg>유리병</button>
+        <button type="button" class="slot" data-act="3" aria-label="게시판, 단축키 3"><span class="num">3</span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 16v5M17 16v5M7 8h4M13 11h4"/></svg>게시판</button>
+        <button type="button" class="slot" data-act="4" aria-label="감정 표현, 단축키 4"><span class="num">4</span><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z" fill="#E8607A" stroke="#2B2A33" stroke-width="1.8"/></svg>감정</button>
+        <button type="button" class="slot" data-act="5" aria-label="오늘의 사랑 노래, 단축키 5"><span class="num">5</span><svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#2B2A33"/><circle cx="24" cy="24" r="9" fill="#E8607A"/><circle cx="24" cy="24" r="2.5" fill="#FFF8EE"/></svg>노래</button>
+        <button type="button" class="slot" data-act="6" aria-label="사랑 운세, 단축키 6"><span class="num">6</span><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="11" r="8" fill="#CFE3FA" stroke="#2B2A33" stroke-width="2"/><rect x="7" y="18" width="10" height="4" rx="1.5" fill="#9A6B45" stroke="#2B2A33" stroke-width="1.6"/><circle cx="9.5" cy="8.5" r="2" fill="#FFFFFF"/></svg>운세</button>
+        <button type="button" class="slot" data-act="7" aria-label="이동하기, 단축키 7"><span class="num">7</span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="#D6F0E4"/><path d="M9 4v14M15 6v14"/></svg><span>이동</span></button>
+      </div>
+
+      <div class="hud hud-opt" style="right:24px;bottom:20px;display:flex;align-items:center;gap:14px;padding:10px 14px;background:rgba(255,248,238,.94);border:2.5px solid var(--ink);border-radius:14px;font-size:13px">
+        <div style="display:grid;grid-template-columns:repeat(3,26px);grid-template-rows:repeat(2,26px);gap:3px">
+          <span></span><span class="key" style="border:2px solid var(--ink);height:26px">↑</span><span></span>
+          <span class="key" style="border:2px solid var(--ink);height:26px">←</span><span class="key" style="border:2px solid var(--ink);height:26px">↓</span><span class="key" style="border:2px solid var(--ink);height:26px">→</span>
+        </div>
+        <div style="line-height:1.6">
+          <div>방향키로 걸어 다녀요</div>
+          <div>장소 앞에서 <b>Space</b>를 눌러요</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fade" id="fade"></div>
+    <div class="rain" aria-hidden="true"></div>
+    <div class="promise-bar" id="promiseBar" role="status" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFD27A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3v3M12 3v3"/></svg><span></span></div>
+    <div class="start" id="start">
+      <div class="start-card">
+        <svg width="56" height="56" viewBox="0 0 24 24" class="a-beat" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z" fill="#E8607A" stroke="#2B2A33" stroke-width="1.4"/></svg>
+        <h1>사랑방 마을에 놀러 오세요</h1>
+        <p>방향키(휴대폰은 아래 버튼)로 걸어 다니고, 장소 앞에서 Space를 눌러요.<br>고민을 보내고 답장을 쓰면 내 캐릭터가 사랑을 먹고 자라요.</p>
+        <button type="button" class="btn primary" id="startBtn">사랑방 들어가기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="touch" aria-label="휴대폰 조작 버튼">
+    <div class="dpad">
+      <span></span><button type="button" data-dir="up" aria-label="위로">↑</button><span></span>
+      <button type="button" data-dir="left" aria-label="왼쪽으로">←</button><span></span><button type="button" data-dir="right" aria-label="오른쪽으로">→</button>
+      <span></span><button type="button" data-dir="down" aria-label="아래로">↓</button><span></span>
+    </div>
+    <div class="quick">
+      <button type="button" class="btn small" data-act="1">편지</button>
+      <button type="button" class="btn small" data-act="2">유리병</button>
+      <button type="button" class="btn small" data-act="3">게시판</button>
+      <button type="button" class="btn small" data-act="5">노래</button>
+      <button type="button" class="btn small" data-act="6">운세</button>
+      <button type="button" class="btn small" data-act="7">이동</button>
+      <button type="button" class="btn small" data-act="feedback">의견</button>
+      <button type="button" class="btn small" data-act="inbox">편지함</button>
+    </div>
+    <button type="button" class="act" id="actBtn">가까이 가서 눌러요</button>
+  </div>
+
+  <div class="mhud" aria-label="내 상태">
+    <div class="mrow">
+      <div class="card" style="display:flex;gap:12px;align-items:center">
+        <div id="mAvatar" style="width:56px;height:56px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--rose-soft);border:2px solid var(--ink);border-radius:14px;overflow:hidden"></div>
+        <div style="flex:1;min-width:0">
+          <div class="row-between"><span id="mLvName" style="font-family:var(--display);font-size:16px"></span><span id="mLoveText" class="small"></span></div>
+          <div class="bar" style="margin-top:6px"><div id="mLoveBar" style="width:0"></div></div>
+          <div id="mLvHint" class="small" style="margin-top:6px"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-family:var(--display);font-size:16px;margin-bottom:8px">오늘의 퀘스트</div>
+        <div id="mQuests" style="display:flex;flex-direction:column;gap:9px"></div>
+      </div>
+    </div>
+    <div class="card chat" style="padding:10px 12px">
+      <div id="mChat"></div>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:6px;padding:6px 8px;background:rgba(255,255,255,.14);border-radius:8px">
+        <input type="text" id="mChatInput" maxlength="40" placeholder="채팅하기" aria-label="채팅 입력" autocomplete="off" style="font-size:16px">
+      </label>
+    </div>
+  </div>
+
+  <div class="below">
+    <p class="note">지금은 혼자 해 보는 연습 버전이에요. 편지와 사랑 기록은 이 브라우저에만 저장되고, 다른 캐릭터는 연습용 마을 주민이에요.</p>
+    <button type="button" class="btn small" id="resetBtn">처음부터 다시 하기</button>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  const W = 1280, H = 800, SPEED = 230;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+
+  const stage = $('#stage'), world = $('#world'), modal = $('#modal'), panel = $('#panel');
+  const fit = () => { const w = stage.clientWidth; world.style.transform = `scale(${w / W})`; document.body.classList.toggle('compact', w < 760); };
+  new ResizeObserver(fit).observe(stage); fit();
+
+  const myName = () => (state.profile && state.profile.name) || '수줍은 고양이';
+  const myColor = () => (state.profile && state.profile.color) || '#E8607A';
+  const ADJ = ['수줍은', '설레는', '다정한', '용감한', '포근한', '반짝이는', '엉뚱한', '느긋한', '씩씩한', '말랑한'];
+  const ANIMAL = ['고양이', '펭귄', '다람쥐', '여우', '토끼', '곰', '강아지', '부엉이', '햄스터', '수달'];
+  const COLORS = [['#E8607A', '분홍'], ['#6C8FD9', '파랑'], ['#7DBB6A', '초록'], ['#F2B640', '노랑'], ['#A77BD9', '보라']];
+  const CATS = ['짝사랑', '썸', '연애 중', '이별', '가족 · 친구', '기타'];
+  const CARD_BG = { '짝사랑': '#FFF8EE', '썸': '#F7CDD7', '연애 중': '#FFF1B8', '이별': '#CFE3FA', '가족 · 친구': '#D6F0E4', '기타': '#FFFFFF' };
+  const LEVELS = [
+    { lv: 1, name: '사랑 알', need: 0, item: '알 속에서 두근두근' },
+    { lv: 2, name: '아기', need: 10, item: '첫 걸음마' },
+    { lv: 3, name: '어린이', need: 30, item: '노란 목도리' },
+    { lv: 4, name: '사랑둥이', need: 60, item: '하트 풍선' },
+    { lv: 5, name: '사랑방 지킴이', need: 100, item: '왕관과 날개' },
+  ];
+  const QUESTS = [
+    { id: 'send', label: '고민 편지 보내기', goal: 1, bonus: 2 },
+    { id: 'reply', label: '답장 쓰기', goal: 2, bonus: 3 },
+    { id: 'heart', label: '공감 누르기', goal: 3, bonus: 1 },
+    { id: 'song', label: '오늘의 노래 듣기', goal: 1, bonus: 1 },
+    { id: 'fortune', label: '사랑 운세 보기', goal: 1, bonus: 1 },
+  ];
+  const SAMPLE = [
+    { id: 's1', tag: '썸', text: '두 달째 연락을 주고받는 사람이 있어요. 매일 대화는 하는데 만나자는 말은 늘 제가 먼저 꺼내요. 저 혼자 설레는 건지, 그냥 기다려 봐야 하는 건지 모르겠어요.', from: '비 오는 펭귄', hearts: 8, replies: [{ from: '설레는 다람쥐', text: '먼저 연락하는 게 지는 건 아니에요. 한 번은 상대가 먼저 약속을 잡게 기다려 보는 것도 좋아요.' }] },
+    { id: 's2', tag: '연애 중', text: '연애 3년 차인데 대화가 점점 줄어드는 게 느껴져요. 다들 어떻게 하세요?', from: '느긋한 거북이', hearts: 11, replies: [] },
+    { id: 's3', tag: '이별', text: '헤어진 지 한 달이 지났는데 아직도 습관처럼 연락할 뻔해요.', from: '조용한 여우', hearts: 19, replies: [{ from: '비 오는 펭귄', text: '저도 그랬어요. 연락하고 싶을 때 대신 쓸 메모장을 하나 만들어 두니 조금 나았어요.' }] },
+    { id: 's4', tag: '가족 · 친구', text: '친구가 제 연애에 자꾸 조언을 하는데, 고맙지만 조금 지쳐요.', from: '설레는 다람쥐', hearts: 6, replies: [] },
+    { id: 's5', tag: '짝사랑', text: '오래된 친구에게 마음이 생겼어요. 우정을 잃을까 봐 말을 못 하겠어요.', from: '용감한 토끼', hearts: 9, replies: [] },
+    { id: 's6', tag: '짝사랑', text: '같은 동호회 사람을 좋아하게 됐어요. 모임에서만 보는 사이라 따로 말을 걸 용기가 안 나요.', from: '느긋한 거북이', hearts: 4, replies: [] },
+  ];
+  const REPLY_LINES = [
+    '저도 비슷한 적이 있어서 마음이 이해돼요. 너무 조급해하지 않아도 괜찮아요.',
+    '솔직하게 마음을 전해 보는 것도 좋을 것 같아요. 응원할게요!',
+    '지금 느끼는 감정을 먼저 소중히 여겨 주세요.',
+    '이렇게 털어놓은 것만으로도 큰 걸음이에요. 천천히 해도 돼요.',
+  ];
+  const BUBBLES = ['ㅎㅎ 반가워요', '편지 써 볼까', '유리병 주우러 가요', '오늘 바람 좋다', '♥', '게시판 봤어요?'];
+
+  const MOODS = ['짝사랑', '썸', '연애 중', '이별', '위로'];
+  const MOOD_LINE = { '짝사랑': '혼자 마음을 키우는 날에', '썸': '설레는 마음이 커지는 날에', '연애 중': '옆 사람에게 고마운 날에', '이별': '마음을 정리하고 싶은 날에', '위로': '조금 지친 마음을 달래고 싶은 날에' };
+  const SONGS = [
+    { mood: '짝사랑', title: '기다리다', artist: '윤하' },
+    { mood: '짝사랑', title: '좋은 날', artist: '아이유' },
+    { mood: '짝사랑', title: '주저하는 연인들을 위해', artist: '잔나비' },
+    { mood: '썸', title: '우주를 줄게', artist: '볼빨간사춘기' },
+    { mood: '썸', title: '사랑은 은하수 다방에서', artist: '10CM' },
+    { mood: '썸', title: '선물', artist: '멜로망스' },
+    { mood: '썸', title: '벚꽃 엔딩', artist: '버스커 버스커' },
+    { mood: '연애 중', title: '너의 모든 순간', artist: '성시경' },
+    { mood: '연애 중', title: '모든 날, 모든 순간', artist: '폴킴' },
+    { mood: '연애 중', title: '오랜 날 오랜 밤', artist: '악동뮤지션' },
+    { mood: '연애 중', title: '감사', artist: '김동률' },
+    { mood: '이별', title: '바람이 분다', artist: '이소라' },
+    { mood: '이별', title: '예뻤어', artist: 'DAY6' },
+    { mood: '이별', title: '사랑했지만', artist: '김광석' },
+    { mood: '이별', title: '정말 사랑했을까', artist: '브라운 아이드 소울' },
+    { mood: '위로', title: '좋은 밤 좋은 꿈', artist: '너드커넥션' },
+    { mood: '위로', title: '그건 아마 우리의 잘못은 아닐 거야', artist: '백예린' },
+  ];
+
+  /* ---------- 저장 ---------- */
+  const KEY = 'sarangbang-play-v1';
+  const fresh = () => ({ love: 6, letters: SAMPLE.map((l, i) => ({ ...l, replies: [...l.replies], at: Date.now() - (i + 1) * 3600e3 })), liked: [], quests: { send: 0, reply: 0, heart: 0, song: 0, fortune: 0 }, unread: 0, npcMet: false, drafts: { letter: '', cat: null, reply: {} }, hidden: [], profile: null, fortune: null, muted: false, feedback: freshFeedback(), stood: null });
+  function freshFeedback() {
+    return {
+      admin: false, liked: [], hidden: [],
+      posts: [
+        { id: 'f1', category: '아이디어', title: '지하철 말고 놀이공원도 생기면 좋겠어요', body: '관람차 타면서 고백하는 장면이 있으면 재밌을 것 같아요!', status: '검토 중', likes: 7, mine: false, comments: [{ label: '익명1', body: '관람차 완전 좋아요' }, { label: '운영자', admin: true, body: '좋은 아이디어 고마워요! 다음 장면 후보로 적어 둘게요.' }] },
+        { id: 'f2', category: '불편', title: '휴대폰에서 방향 버튼이 조금 작아요', body: '손가락이 커서 그런지 자꾸 옆 버튼이 눌려요.', status: '반영 예정', likes: 5, mine: false, comments: [{ label: '익명1', body: '저도 그래요!' }, { label: '글쓴이', body: '공감해 주셔서 고마워요' }] },
+        { id: 'f3', category: '칭찬', title: '유리병 답장 받고 힘났어요', body: '모르는 분이 따뜻하게 답장해 주셔서 오늘 하루가 좋았어요.', status: '접수', likes: 3, mine: false, comments: [] },
+        { id: 'f4', category: '건의', title: '편지에 사진도 붙일 수 있나요?', body: '글로만 쓰기 어려운 마음도 있어서요.', status: '반영 안 함', likes: 2, mine: false, comments: [{ label: '운영자', admin: true, body: '사진은 누군지 드러날 수 있어서 이번에는 넣지 않기로 했어요.' }] },
+      ],
+    };
+  }
+  function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1 && s.data) {
+        const d = s.data;
+        d.quests = { ...fresh().quests, ...d.quests };
+        d.drafts = { letter: '', cat: null, reply: {}, ...d.drafts };
+        d.hidden = d.hidden || [];
+        d.profile = d.profile || null;
+        d.fortune = d.fortune || null;
+        d.muted = !!d.muted;
+        d.feedback = d.feedback || freshFeedback();
+        d.letters.forEach((l, i) => { if (!l.at) l.at = Date.now() - (i + 1) * 3600e3; });
+        return d;
+      } } catch (e) {} return fresh(); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ v: 1, data: state })); } catch (e) {} }
+  let state = load();
+
+  const levelOf = love => LEVELS.reduce((a, l) => (love >= l.need ? l : a), LEVELS[0]);
+  const nextOf = l => LEVELS[l.lv] || null;
+
+  /* ---------- 캐릭터 그림 ---------- */
+  const SIZE = { 1: 50, 2: 52, 3: 60, 4: 66, 5: 74 };
+  const HEART = (s, cls = '') => `<svg class="${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z" fill="#E8607A" stroke="#2B2A33" stroke-width="1.8"/></svg>`;
+  function charSVG(lv, color, ears, w) {
+    const h = Math.round(w * 72 / 64);
+    const sw = 'stroke="#2B2A33" stroke-width="2.5"';
+    const shadow = '<ellipse cx="22" cy="54" rx="14" ry="3" fill="#2B2A33" opacity=".15"/>';
+    const earPaths = ears ? `<path d="M9 12 L11 1 L18 8 Z" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/><path d="M35 12 L33 1 L26 8 Z" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/>` : '';
+    const face = `<circle cx="22" cy="20" r="15" fill="#FFE3CC" ${sw}/><circle cx="16.5" cy="20" r="2" fill="#2B2A33"/><circle cx="27.5" cy="20" r="2" fill="#2B2A33"/><ellipse cx="13" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/><ellipse cx="31" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/>`;
+    let s;
+    if (lv === 1) {
+      s = shadow + `<ellipse cx="15" cy="51" rx="5" ry="3" fill="${color}" stroke="#2B2A33" stroke-width="2"/><ellipse cx="29" cy="51" rx="5" ry="3" fill="${color}" stroke="#2B2A33" stroke-width="2"/><ellipse cx="22" cy="30" rx="16" ry="20" fill="#FFF8EE" ${sw}/><path d="M8 22 l6 -5 l5 5 l6 -5 l5 5 l6 -5" fill="none" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/><circle cx="17" cy="31" r="2" fill="#2B2A33"/><circle cx="27" cy="31" r="2" fill="#2B2A33"/><path d="M22 45 s-4-2.5-5.2-5 a2.9 2.9 0 0 1 5.2-2.4 a2.9 2.9 0 0 1 5.2 2.4 c-1.2 2.5-5.2 5-5.2 5z" fill="#E8607A"/>`;
+    } else {
+      const wings = lv >= 5 ? `<ellipse cx="3" cy="36" rx="9" ry="12" fill="#FFFFFF" stroke="#2B2A33" stroke-width="2.2"/><ellipse cx="41" cy="36" rx="9" ry="12" fill="#FFFFFF" stroke="#2B2A33" stroke-width="2.2"/>` : '';
+      const balloon = lv >= 4 ? `<path d="M35 38 L46 2" stroke="#2B2A33" stroke-width="1.5"/><path d="M46 4 s-7-4-8.5-8 a4.5 4.5 0 0 1 8.5-3.5 a4.5 4.5 0 0 1 8.5 3.5 c-1.5 4-8.5 8-8.5 8z" fill="#E8607A" stroke="#2B2A33" stroke-width="2"/>` : '';
+      const body = `<rect x="9" y="28" width="26" height="22" rx="10" fill="${color}" ${sw}/>`;
+      const scarf = lv >= 3 ? `<path d="M10 31 h24 v6 h-24 z" fill="#FFD27A" stroke="#2B2A33" stroke-width="2"/><path d="M28 37 l3 9 l-6 0 z" fill="#FFD27A" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/>` : '';
+      const crown = lv >= 5 ? `<path d="M13 4 L15 -8 L22 -1 L29 -8 L31 4 Z" fill="#FFD27A" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/>` : '';
+      s = shadow + wings + balloon + body + scarf + face + earPaths + crown;
+    }
+    return `<svg viewBox="-10 -14 64 72" width="${w}" height="${h}" aria-hidden="true">${s}</svg>`;
+  }
+
+  /* ---------- 캐릭터 ---------- */
+  function makeEnt(opt) {
+    const el = document.createElement('div');
+    el.className = 'ent';
+    el.innerHTML = `<div class="bubble" hidden></div><div class="sprite"><div class="flip"></div></div><div class="tag${opt.me ? ' me' : ''}"></div>`;
+    el.querySelector('.tag').textContent = opt.me ? `${opt.name} (나)` : opt.name;
+    world.insertBefore(el, $('#prompt'));
+    const e = { ...opt, el, face: 'right', moving: false, bubbleTimer: 0 };
+    setLook(e); draw(e);
+    return e;
+  }
+  function setLook(e) {
+    const w = SIZE[e.lv];
+    e.el.style.setProperty('--h', Math.round(w * 72 / 64) + 'px');
+    e.el.querySelector('.flip').innerHTML = charSVG(e.lv, e.color, e.ears, w);
+  }
+  function draw(e) {
+    e.el.style.transform = `translate(${e.x}px,${e.y}px)`;
+    e.el.style.zIndex = Math.round(e.y);
+    e.el.classList.toggle('walking', e.moving);
+    e.el.querySelector('.flip').classList.toggle('left', e.face === 'left');
+  }
+  function say(e, text, ms = 2800) {
+    const b = e.el.querySelector('.bubble');
+    b.textContent = text; b.hidden = false;
+    clearTimeout(e.bubbleTimer);
+    e.bubbleTimer = setTimeout(() => { b.hidden = true; }, ms);
+  }
+
+  const me = makeEnt({ name: myName(), me: true, x: 300, y: 470, lv: levelOf(state.love).lv, color: myColor(), ears: true });
+  const others = [
+    { name: '비 오는 펭귄', x: 780, y: 470, lv: 3, color: '#F2B640', scene: 'village' },
+    { name: '설레는 다람쥐', x: 1060, y: 590, lv: 2, color: '#7DBB6A', scene: 'village' },
+    { name: '조용한 여우', x: 600, y: 540, lv: 4, color: '#6C8FD9', scene: 'village' },
+    { name: '졸린 판다', x: 560, y: 420, lv: 2, color: '#8E9AAF', scene: 'subway' },
+    { name: '책 읽는 부엉이', x: 820, y: 520, lv: 3, color: '#B07A4C', scene: 'subway' },
+    { name: '이어폰 낀 토끼', x: 380, y: 530, lv: 4, color: '#F2B6C3', scene: 'subway' },
+    { name: '혼자 온 곰', x: 660, y: 560, lv: 3, color: '#9A6B45', scene: 'cafe' },
+    { name: '쇼핑백 든 고양이', x: 300, y: 560, lv: 3, color: '#C9A0DC', scene: 'street' },
+    { name: '버스킹 하는 너구리', x: 900, y: 600, lv: 4, color: '#8E7A6B', scene: 'street' },
+    { name: '팝콘 든 햄스터', x: 300, y: 470, lv: 2, color: '#E8A33D', scene: 'cinema' },
+    { name: '눈물 많은 강아지', x: 820, y: 545, lv: 3, color: '#A9C7E8', scene: 'cinema' },
+  ].map(o => { const e = makeEnt(o); e.wait = Math.random() * 2; e.tx = o.x; e.ty = o.y; e.talk = 3 + Math.random() * 6; e.lastBump = 0; e.home = o.scene; e.el.hidden = o.scene !== 'village'; return e; });
+
+  const mapMe = $('#mapMe');
+  const mapDots = others.map(() => { const d = document.createElement('span'); d.className = 'abs'; d.style.cssText = 'width:8px;height:8px;margin:-5px 0 0 -5px;background:#FFFFFF;border:1.5px solid #2B2A33;border-radius:50%'; $('#minimap').appendChild(d); return d; });
+
+  /* ---------- 충돌 · 장소 ---------- */
+  let scene = 'village', transit = false;
+  const SCENES = {
+    village: {
+      bounds: { x1: 30, x2: 1250, y1: 140, y2: 612 },
+      wander: [80, 1180, 330, 600],
+      obst: [
+        { x1: 540, x2: 745, y1: 150, y2: 288 },
+        { x1: 206, x2: 266, y1: 362, y2: 402 },
+        { x1: 832, x2: 968, y1: 330, y2: 398 },
+        { x1: 470, x2: 516, y1: 250, y2: 296 },
+        { x1: 84, x2: 150, y1: 506, y2: 550 },
+        { x1: 728, x2: 804, y1: 516, y2: 558 },
+        { x1: 344, x2: 442, y1: 494, y2: 550 },
+      ],
+    },
+    subway: {
+      bounds: { x1: 90, x2: 1000, y1: 362, y2: 560 },
+      wander: [140, 980, 380, 550],
+      obst: [
+        { x1: 436, x2: 468, y1: 452, y2: 480 },
+        { x1: 736, x2: 768, y1: 452, y2: 480 },
+      ],
+    },
+  };
+  SCENES.cafe = {
+    bounds: { x1: 90, x2: 1000, y1: 350, y2: 600 },
+    wander: [140, 960, 370, 580],
+    obst: [
+        { x1: 486, x2: 534, y1: 400, y2: 432 },
+        { x1: 226, x2: 274, y1: 490, y2: 522 },
+        { x1: 796, x2: 844, y1: 490, y2: 522 },
+    ],
+  };
+  SCENES.cinema = {
+    bounds: { x1: 90, x2: 1000, y1: 380, y2: 600 },
+    wander: [140, 960, 400, 590],
+    obst: [],
+  };
+  SCENES.street = {
+    bounds: { x1: 60, x2: 1220, y1: 352, y2: 640 },
+    wander: [120, 1160, 380, 630],
+    obst: [
+      { x1: 345, x2: 445, y1: 300, y2: 354 },
+      { x1: 520, x2: 650, y1: 300, y2: 354 },
+      { x1: 715, x2: 865, y1: 300, y2: 354 },
+      { x1: 905, x2: 1015, y1: 300, y2: 354 },
+      { x1: 580, x2: 700, y1: 494, y2: 544 },
+    ],
+  };
+  const SPAWN = { village: [393, 594], subway: [340, 440], street: [395, 400], cafe: [560, 520], cinema: [560, 590] };
+  const COUPLE = { x: 650, y: 510, a: [626, 516], b: [674, 516] };
+  const SPOTS = {
+    window: { name: '1층 창가 자리', x: 510, y: 430, a: [450, 444], b: [570, 444] },
+    sofa: { name: '푹신한 소파 자리', x: 250, y: 520, a: [190, 534], b: [310, 534] },
+    corner: { name: '구석 2인석', x: 820, y: 520, a: [760, 534], b: [880, 534] },
+  };
+  const blockedIn = (sc, x, y) => SCENES[sc].obst.some(o => x > o.x1 && x < o.x2 && y > o.y1 && y < o.y2);
+  const blocked = (x, y) => blockedIn(scene, x, y);
+  const dist = (a, x, y) => Math.hypot(a.x - x, (a.y - y) * 1.6);
+  const ZONES = [
+    { id: 'mail', scene: 'village', x: 236, y: 420, r: 95, label: '편지 쓰기', open: () => openLetter(), px: 236, py: 214 },
+    { id: 'board', scene: 'village', x: 900, y: 420, r: 105, label: '게시판 보기', open: () => openBoard(), px: 900, py: 180 },
+    { id: 'npc', scene: 'village', x: 494, y: 318, r: 80, label: '사랑방 주인과 이야기하기', open: () => openNpc(), px: 590, py: 300 },
+    { id: 'song', scene: 'village', x: 116, y: 562, r: 82, label: '오늘의 사랑 노래 듣기', open: () => openSong(), px: 116, py: 370 },
+    { id: 'fortune', scene: 'village', x: 765, y: 575, r: 80, label: '사랑 운세 보기', open: () => openFortune(), px: 765, py: 398 },
+    { id: 'station', scene: 'village', x: 393, y: 562, r: 72, label: '지하철 타기', open: () => rideSubway(), px: 393, py: 392 },
+    { id: 'beach', scene: 'village', test: (x, y) => y >= 572, label: '유리병 줍기', open: () => openBottle() },
+    { id: 'exit1', scene: 'subway', x: 300, y: 380, r: 75, label: '사랑방 마을역에서 내리기', open: () => getOff('village'), px: 300, py: 232 },
+    { id: 'exit2', scene: 'subway', x: 900, y: 380, r: 75, label: '번화가역에서 내리기', open: () => getOff('street'), px: 900, py: 232 },
+    { id: 'tStation', scene: 'street', x: 395, y: 372, r: 60, label: '지하철 타기', open: () => rideSubway(), px: 395, py: 210 },
+    { id: 'cafe', scene: 'street', x: 585, y: 372, r: 60, label: '카페 들어가기', open: () => enterCafe(), px: 585, py: 160 },
+    { id: 'cinema', scene: 'street', x: 790, y: 372, r: 65, label: '영화관 들어가기', open: () => enterCinema(), px: 790, py: 150 },
+    { id: 'lot', scene: 'street', x: 960, y: 372, r: 55, label: '빈 가게 보기', open: () => openLot(), px: 960, py: 210 },
+    { id: 'spot_window', scene: 'cafe', x: 510, y: 440, r: 80, label: '1층 창가 자리', open: () => sitSpot('window') },
+    { id: 'spot_sofa', scene: 'cafe', x: 250, y: 530, r: 80, label: '푹신한 소파 자리', open: () => sitSpot('sofa') },
+    { id: 'spot_corner', scene: 'cafe', x: 820, y: 530, r: 80, label: '구석 2인석', open: () => sitSpot('corner') },
+    { id: 'cafeExit', scene: 'cafe', x: 560, y: 592, r: 60, label: '카페 나가기', open: () => setScene('street') },
+    { id: 'cineScreen', scene: 'cinema', x: 600, y: 410, r: 120, label: '영화 같이 보기', open: () => openCinema() },
+    { id: 'popcorn', scene: 'cinema', x: 200, y: 400, r: 80, label: '팝콘 사기', open: () => buyPopcorn() },
+    { id: 'cinemaExit', scene: 'cinema', x: 560, y: 600, r: 50, label: '영화관 나가기', open: () => setScene('street') },
+  ];
+  let zone = null, nearP = null;
+
+  /* ---------- 입력 ---------- */
+  const keys = { left: false, right: false, up: false, down: false };
+  const KEYMAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down', A: 'left', D: 'right', W: 'up', S: 'down' };
+  const clearKeys = () => { for (const k in keys) keys[k] = false; };
+  let playing = false;
+
+  function startGame() {
+    if (playing) return;
+    playing = true;
+    $('#start').hidden = true;
+    stage.focus({ preventScroll: true });
+    addChat('알림', `${myName()}님이 사랑방에 들어왔어요`);
+    state.letters.filter(l => l.mine && !l.replies.length).forEach((l, i) => scheduleReply(l.id, 4000 + i * 3000));
+  }
+  $('#startBtn').addEventListener('click', () => openProfile());
+  const begin = () => { if (playing) return true; openProfile(); return false; };
+  stage.addEventListener('pointerdown', e => { if (playing && !e.target.closest('input,button')) stage.focus({ preventScroll: true }); });
+
+  window.addEventListener('keydown', e => {
+    const t = e.target;
+    const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT');
+    if (e.key === 'Escape') {
+      if (!modal.hidden) { e.preventDefault(); requestClose(); }
+      else if (typing) { t.blur(); stage.focus({ preventScroll: true }); }
+      return;
+    }
+    if (typing || !modal.hidden) return;
+    if (!playing) { if (e.key === 'Enter' || e.key === ' ') { if (t === stage) { e.preventDefault(); openProfile(); } } return; }
+    if (KEYMAP[e.key]) { keys[KEYMAP[e.key]] = true; e.preventDefault(); return; }
+    if (e.key === ' ' || e.code === 'Space') { if (t && t.tagName === 'BUTTON' && t !== stage) return; e.preventDefault(); if (!e.repeat) interact(); return; }
+    if (e.key === 'Enter') { if (t && t.tagName === 'BUTTON') return; e.preventDefault(); $(document.body.classList.contains('compact') ? '#mChatInput' : '#chatInput').focus(); return; }
+    if (['1', '2', '3', '4', '5', '6', '7'].includes(e.key)) { e.preventDefault(); hotbar(e.key); }
+  });
+  window.addEventListener('keyup', e => { if (KEYMAP[e.key]) keys[KEYMAP[e.key]] = false; });
+  window.addEventListener('blur', clearKeys);
+
+  $$('.dpad button').forEach(b => {
+    const dir = b.dataset.dir;
+    const on = e => { e.preventDefault(); if (!begin()) return; keys[dir] = true; try { b.setPointerCapture(e.pointerId); } catch (_) {} };
+    const off = () => { keys[dir] = false; };
+    b.addEventListener('pointerdown', on);
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, off));
+  });
+  $('#actBtn').addEventListener('click', () => { if (begin()) interact(); });
+  $$('[data-act]').forEach(b => b.addEventListener('click', () => { if (!begin()) return; const a = b.dataset.act; if (a === 'inbox') openInbox(); else if (a === 'feedback') openFeedback(); else hotbar(a); }));
+  $('#feedbackBtn').addEventListener('click', () => { if (begin()) openFeedback(); });
+  $('#inboxBtn').addEventListener('click', () => { if (begin()) openInbox(); });
+
+  function interact() {
+    if (nearP && !auto) openConfess(nearP);
+    else if (zone) zone.open();
+    else toast('장소 가까이 가면 Space로 열 수 있어요');
+  }
+  const PLACE = { mail: '우체통', beach: '유리병 바닷가', board: '게시판', song: '주크박스', fortune: '사랑 점집' };
+  const TARGETS = { mail: [236, 445], board: [900, 445], song: [116, 580], fortune: [765, 584] };
+  let auto = null;
+  function hotbar(k) {
+    if (k === '4') { emote(); return; }
+    if (k === '7') { openTravel(); return; }
+    goTo({ '1': 'mail', '2': 'beach', '3': 'board', '5': 'song', '6': 'fortune' }[k]);
+  }
+  function goTo(id) {
+    const target = ZONES.find(x => x.id === id);
+    if (target.scene !== scene) { target.open(); return; }
+    if (zone && zone.id === id) { zone.open(); return; }
+    const [tx, ty] = id === 'beach' ? [Math.max(200, Math.min(1100, me.x)), 600] : TARGETS[id];
+    auto = { id, tx, ty, still: 0 };
+    toast(`${PLACE[id]}까지 걸어가요`);
+  }
+  function emote() {
+    say(me, '♥', 2000);
+    burstHearts(me.x, me.y - SIZE[me.lv]);
+  }
+
+  [$('#chatInput'), $('#mChatInput')].forEach(input => input.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault();
+    if (!begin()) return;
+    const text = input.value.trim();
+    if (text) { addChat(CHAT_TAG[scene], `${myName()}: ${text}`); say(me, text, 3500); }
+    input.value = '';
+    input.blur();
+    stage.focus({ preventScroll: true });
+  }));
+
+  /* ---------- 반복 ---------- */
+  function tryMove(e, nx, ny) {
+    const B = SCENES[scene].bounds;
+    nx = Math.max(B.x1, Math.min(B.x2, nx));
+    ny = Math.max(B.y1, Math.min(B.y2, ny));
+    const hit = others.find(o => o.scene === scene && !(date && date.p === o) && dist(o, nx, ny) < 34 && dist(o, nx, ny) < dist(o, e.x, e.y));
+    if (hit) { bump(hit); return; }
+    if (!blocked(nx, e.y)) e.x = nx;
+    if (!blocked(e.x, ny)) e.y = ny;
+  }
+  function pickTarget(o) {
+    const [x1, x2, y1, y2] = SCENES[o.scene].wander;
+    for (let i = 0; i < 12; i++) {
+      const x = x1 + Math.random() * (x2 - x1), y = y1 + Math.random() * (y2 - y1);
+      const nearRoom = room && o.scene === 'cafe' && Math.hypot(x - SPOTS[room.spot].x, y - SPOTS[room.spot].y) < 120;
+      const nearDate = date && o.scene === 'cinema' && Math.hypot(x - COUPLE.x, y - COUPLE.y) < 110;
+      if (!blockedIn(o.scene, x, y) && !nearRoom && !nearDate) { o.tx = x; o.ty = y; return; }
+    }
+  }
+  function bump(p) {
+    const now = performance.now();
+    if (now - p.lastBump < 1500) return;
+    p.lastBump = now;
+    floaty((me.x + p.x) / 2, Math.min(me.y, p.y) - SIZE[me.lv] - 10, '쿵!', 'bump');
+    sound('bump');
+    p.wait = Math.max(p.wait, 2.5);
+    p.face = me.x < p.x ? 'left' : 'right';
+    if (Math.random() < 0.6) say(p, pick(['앗!', '어머', '죄송해요', '괜찮아요?']), 1800);
+  }
+  function update(dt) {
+    const free = playing && modal.hidden && !transit && !room;
+    let dx = free ? (keys.right ? 1 : 0) - (keys.left ? 1 : 0) : 0;
+    let dy = free ? (keys.down ? 1 : 0) - (keys.up ? 1 : 0) : 0;
+    if (dx || dy) auto = null;
+    else if (auto && free) {
+      const ax = auto.tx - me.x, ay = auto.ty - me.y, ad = Math.hypot(ax, ay);
+      if (ad > 3) { dx = ax / ad; dy = ay / ad; }
+    }
+    if (dx || dy) {
+      const len = Math.hypot(dx, dy), px = me.x, py = me.y;
+      tryMove(me, me.x + dx / len * SPEED * dt, me.y + dy / len * SPEED * dt);
+      if (Math.abs(dx) > 0.1) me.face = dx < 0 ? 'left' : 'right';
+      me.moving = true;
+      if (auto) auto.still = Math.hypot(me.x - px, me.y - py) < 0.5 ? auto.still + dt : 0;
+    } else me.moving = false;
+    draw(me);
+
+    others.forEach((o, i) => {
+      if (o.goal && !o.arrived) {
+        const gx = o.goal[0] - o.x, gy = o.goal[1] - o.y, gd = Math.hypot(gx, gy);
+        if (gd < 3) { o.arrived = true; o.moving = false; o.face = 'left'; if (o.scene === scene) say(o, '먼저 와 있을게요!', 2500); }
+        else { const st = Math.min(75 * dt, gd); o.x += gx / gd * st; o.y += gy / gd * st; o.face = gx < 0 ? 'left' : 'right'; o.moving = true; }
+      }
+      mapDots[i].hidden = o.scene !== 'village';
+      if (o.scene !== scene) { o.el.hidden = true; return; }
+      o.el.hidden = false;
+      if (date && date.p === o) {
+        if (date.kind === 'walk') {
+          const fx = me.x + (me.face === 'left' ? 48 : -48) - o.x, fy = me.y + 6 - o.y, fd = Math.hypot(fx, fy);
+          if (fd > 8) { const st = Math.min(SPEED * 0.95 * dt, fd); o.x += fx / fd * st; o.y += fy / fd * st; o.face = fx < 0 ? 'left' : 'right'; o.moving = true; }
+          else { o.moving = false; o.face = me.face; }
+        } else o.moving = false;
+        o.talk -= dt;
+        if (o.talk <= 0 && (date.kind === 'walk' || (cinema.id && !cinema.paused))) { say(o, pick(date.kind === 'walk' ? WALK_BUBBLES : DATE_BUBBLES)); o.talk = 6 + Math.random() * 6; }
+        draw(o); return;
+      }
+      if (o.goal) { if (o.arrived) o.moving = false; draw(o); return; }
+      if (o.wait > 0) { o.wait -= dt; o.moving = false; }
+      else {
+        const ox = o.tx - o.x, oy = o.ty - o.y, d = Math.hypot(ox, oy);
+        if (d < 4) { o.wait = 1.5 + Math.random() * 3; pickTarget(o); o.moving = false; }
+        else { const sp = 60 * dt, nx = o.x + ox / d * sp, ny = o.y + oy / d * sp; if (blockedIn(o.scene, nx, ny) || dist(me, nx, ny) < 34) { pickTarget(o); o.wait = 0.4; o.moving = false; } else { o.x = nx; o.y = ny; if (Math.abs(ox) > 1) o.face = ox < 0 ? 'left' : 'right'; o.moving = true; } }
+      }
+      o.talk -= dt;
+      if (o.talk <= 0 && playing) { say(o, pick(o.scene === 'subway' ? SUB_BUBBLES : o.scene === 'cafe' ? CAFE_BUBBLES : o.scene === 'cinema' ? (cinema.id && !cinema.paused ? CINE_BUBBLES : CINE_IDLE) : o.scene === 'street' ? STREET_BUBBLES : BUBBLES)); o.talk = 8 + Math.random() * 10; }
+      draw(o);
+      mapDots[i].style.left = (o.x / W * 100) + '%'; mapDots[i].style.top = (o.y / H * 100) + '%';
+    });
+    mapMe.style.left = (me.x / W * 100) + '%'; mapMe.style.top = (me.y / H * 100) + '%';
+
+    zone = ZONES.find(z => z.scene === scene && (z.test ? z.test(me.x, me.y) : Math.hypot(me.x - z.x, me.y - z.y) < z.r)) || null;
+    const close = others.filter(o => o.scene === scene && !(date && date.p === o)).map(o => [o, dist(o, me.x, me.y)]).filter(([, d]) => d < 64).sort((a, b) => a[1] - b[1]);
+    nearP = free && close.length ? close[0][0] : null;
+    tickPromise(free);
+    maybeOffer(free);
+    if (scene === 'cinema') tickScreen();
+    tickWalk(free);
+    if (auto && free) {
+      if (zone && zone.id === auto.id) { auto = null; zone.open(); }
+      else if (auto.still > 0.6 || Math.hypot(auto.tx - me.x, auto.ty - me.y) <= 3) { const z = ZONES.find(x => x.id === auto.id); auto = null; z.open(); }
+    }
+    const prompt = $('#prompt');
+    if (nearP && !auto) {
+      prompt.hidden = false;
+      $('#promptText').textContent = `${nearP.name}에게 고백하기`;
+      prompt.style.left = nearP.x + 'px';
+      prompt.style.top = (nearP.y - SIZE[nearP.lv] * 1.13 - 52) + 'px';
+    } else if (zone && free) {
+      prompt.hidden = false;
+      $('#promptText').textContent = zone.label;
+      prompt.style.left = (zone.px ?? me.x) + 'px';
+      prompt.style.top = (zone.py ?? (me.y - SIZE[me.lv] * 1.13 - 46)) + 'px';
+    } else prompt.hidden = true;
+    $('#actBtn').textContent = nearP ? '고백하기' : zone ? zone.label : '가까이 가서 눌러요';
+  }
+  let last = performance.now();
+  function loop(t) { const dt = Math.min(0.05, (t - last) / 1000); last = t; update(dt); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+
+  /* ---------- 효과 ---------- */
+  function floaty(x, y, html, cls = '') {
+    const d = document.createElement('div');
+    d.className = 'floaty ' + cls;
+    d.style.left = x + 'px'; d.style.top = y + 'px';
+    d.innerHTML = html;
+    world.appendChild(d);
+    const done = () => d.remove();
+    d.addEventListener('animationend', done);
+    setTimeout(done, 2000);
+  }
+  function burstHearts(x, y) {
+    [[-22, 0, 0], [0, -10, 250], [22, 0, 500], [-8, -4, 750]].forEach(([ox, oy, delay]) => {
+      setTimeout(() => floaty(x + ox, y + oy, HEART(18 + Math.round(Math.random() * 6))), delay);
+    });
+  }
+  let toastTimer = 0;
+  function toast(msg) {
+    const t = $('#toast');
+    t.innerHTML = HEART(18) + `<span>${esc(msg)}</span>`;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+  const chatLines = [];
+  function addChat(kind, text) {
+    chatLines.push({ kind, text });
+    while (chatLines.length > 4) chatLines.shift();
+    $('#chatLog').innerHTML = $('#mChat').innerHTML = chatLines.map(l => `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span class="${l.kind === '알림' ? 'tag-n' : 'tag-v'}">[${esc(l.kind)}]</span> ${esc(l.text)}</div>`).join('');
+  }
+
+  /* ---------- 사랑 · 레벨 ---------- */
+  let pendingLevel = null;
+  function gainLove(n, why) {
+    const before = levelOf(state.love).lv;
+    state.love += n;
+    save();
+    floaty(me.x + 30, me.y - SIZE[me.lv] - 20, `+${n} 사랑`);
+    burstHearts(me.x, me.y - SIZE[me.lv]);
+    addChat('알림', `${why} 사랑 ${n}개를 먹었어요`);
+    renderHud();
+    const now = levelOf(state.love);
+    if (now.lv > before) {
+      me.lv = now.lv; setLook(me);
+      if (modal.hidden) setTimeout(() => showLevelUp(now), 700);
+      else pendingLevel = now;
+    }
+  }
+  function progress(id) {
+    const q = QUESTS.find(x => x.id === id);
+    if (state.quests[id] >= q.goal) return;
+    state.quests[id]++;
+    save(); renderHud();
+    if (state.quests[id] === q.goal) setTimeout(() => { toast(`퀘스트를 깼어요: ${q.label}`); gainLove(q.bonus, '퀘스트 보너스로'); }, 1100);
+  }
+  function renderHud() {
+    const l = levelOf(state.love), n = nextOf(l);
+    $('#lvName').textContent = `Lv.${l.lv} ${l.name}`;
+    $('#lvAvatar').innerHTML = charSVG(l.lv, myColor(), true, 44);
+    if (n) {
+      const pct = Math.max(0, Math.min(100, (state.love - l.need) / (n.need - l.need) * 100));
+      $('#loveText').textContent = `사랑 ${state.love} / ${n.need}`;
+      $('#loveBar').style.width = pct + '%';
+      $('#lvHint').textContent = `사랑 ${n.need - state.love}개를 더 먹으면 쑥 자라요`;
+    } else {
+      $('#loveText').textContent = `사랑 ${state.love}`;
+      $('#loveBar').style.width = '100%';
+      $('#lvHint').textContent = '가장 높은 단계까지 자랐어요';
+    }
+    $('#quests').innerHTML = QUESTS.map(q => {
+      const p = Math.min(state.quests[q.id], q.goal), done = p >= q.goal;
+      return `<div class="quest${done ? ' done' : ''}"><span class="box">${done ? '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>' : ''}</span><span class="txt" style="flex:1">${q.label} ${p}/${q.goal}</span><b style="color:${done ? 'inherit' : 'var(--rose-dark)'}">${done ? '완료' : '♥+' + q.bonus}</b></div>`;
+    }).join('');
+    $('#mLvName').textContent = $('#lvName').textContent;
+    $('#mLoveText').textContent = $('#loveText').textContent;
+    $('#mLvHint').textContent = $('#lvHint').textContent;
+    $('#mLoveBar').style.width = $('#loveBar').style.width;
+    $('#mAvatar').innerHTML = $('#lvAvatar').innerHTML;
+    $('#mQuests').innerHTML = $('#quests').innerHTML;
+    const badge = $('#inboxBadge');
+    badge.hidden = !state.unread; badge.textContent = state.unread;
+    $('#npcBubble').hidden = state.npcMet;
+  }
+  function tickClock() {
+    const d = new Date(), h = d.getHours(), m = String(d.getMinutes()).padStart(2, '0');
+    const part = h < 6 ? '새벽' : h < 11 ? '아침' : h < 17 ? '낮' : h < 21 ? '저녁' : '밤';
+    $('#clock').textContent = `${part} ${h % 12 || 12}:${m}`;
+  }
+  tickClock(); setInterval(tickClock, 30000);
+
+  /* ---------- 창 ---------- */
+  function openModal(html, wide = false, dark = false, soft = false) {
+    clearKeys();
+    delete panel.dataset.room;
+    delete panel.dataset.date;
+    modal.classList.toggle('soft', soft);
+    panel.className = 'panel' + (wide ? ' wide' : '') + (dark ? ' dark' : '');
+    panel.innerHTML = html;
+    modal.hidden = false;
+    $$('[data-close]', panel).forEach(b => b.addEventListener('click', requestClose));
+    $$('[data-close-now]', panel).forEach(b => b.addEventListener('click', closeModal));
+    const first = panel.querySelector('textarea, .x, button');
+    if (first) first.focus({ preventScroll: true });
+  }
+  function closeModal() {
+    const wasRoom = panel.dataset.room, wasDate = panel.dataset.date;
+    delete panel.dataset.room;
+    delete panel.dataset.date;
+    modal.hidden = true;
+    modal.classList.remove('soft');
+    panel.innerHTML = '';
+    if (wasRoom && room) endRoom();
+    stage.focus({ preventScroll: true });
+    if (pendingLevel) { const l = pendingLevel; pendingLevel = null; setTimeout(() => showLevelUp(l), 400); }
+  }
+  modal.addEventListener('pointerdown', e => { if (e.target === modal) requestClose(); });
+  function requestClose() {
+    const dirty = $$('textarea', panel).some(t => t.value.trim());
+    if (!dirty || $('.confirm', panel)) { closeModal(); return; }
+    const bar = document.createElement('div');
+    bar.className = 'confirm';
+    bar.setAttribute('role', 'alert');
+    bar.innerHTML = '<span>쓰던 내용은 임시로 저장해 뒀어요. 창을 닫을까요?</span><button type="button" class="btn small" data-keep>계속 쓰기</button><button type="button" class="btn small primary" data-really>닫기</button>';
+    panel.prepend(bar);
+    panel.scrollTop = 0;
+    bar.querySelector('[data-keep]').addEventListener('click', () => { bar.remove(); const t = $('textarea', panel); if (t) t.focus(); });
+    bar.querySelector('[data-really]').addEventListener('click', closeModal);
+    bar.querySelector('[data-keep]').focus();
+  }
+  const X_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const head = (title, sub, icon = '') => `<div class="mhead">${icon}<div class="grow"><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div><span class="esc">ESC</span><button type="button" class="x" data-close aria-label="닫기">${X_ICON}</button></div>`;
+  const ICON_MAIL = '<svg width="48" height="48" viewBox="0 0 80 80" style="animation:bob 1.6s ease-in-out infinite" aria-hidden="true"><path d="M10 58 V30 a30 26 0 0 1 60 0 V58 Z" fill="#E2574C" stroke="#2B2A33" stroke-width="4" stroke-linejoin="round"/><rect x="24" y="30" width="32" height="7" rx="3.5" fill="#2B2A33"/><rect x="34" y="58" width="12" height="18" fill="#9A6B45" stroke="#2B2A33" stroke-width="3"/></svg>';
+  const ICON_BOTTLE = '<svg class="a-bottle" width="32" height="50" viewBox="0 0 26 40" aria-hidden="true"><rect x="9" y="2" width="8" height="8" rx="2" fill="#B07A4C" stroke="#2B2A33" stroke-width="2"/><path d="M8 10 h10 v4 q6 4 6 10 v10 a4 4 0 0 1 -4 4 h-14 a4 4 0 0 1 -4 -4 v-10 q0 -6 6 -10 z" fill="#D6F0E4" stroke="#2B2A33" stroke-width="2.2"/><rect x="7" y="20" width="12" height="12" rx="2" fill="#F7CDD7" stroke="#2B2A33" stroke-width="1.5"/></svg>';
+
+  function openLetter() {
+    let cat = state.drafts.cat || CATS[0];
+    openModal(`${head('우체통에 고민 넣기', '이름 없이 닉네임으로만 보이고, 쓴 시각도 보여 주지 않아요.', ICON_MAIL)}
+      <div class="field"><div class="flabel">어떤 고민인가요?</div><div class="chips" id="cats">${CATS.map(c => `<button type="button" class="chip${c === cat ? ' on' : ''}" data-cat="${c}" aria-pressed="${c === cat}">${c}</button>`).join('')}</div></div>
+      <div class="field">
+        <label class="flabel" for="letterText">To. 사랑방에게</label>
+        <textarea id="letterText" class="lined" rows="6" maxlength="500" placeholder="요즘 마음에 걸리는 사랑 고민을 적어 주세요">${esc(state.drafts.letter)}</textarea>
+        <div class="row-between small"><span>From. ${myName()}</span><span id="count">${state.drafts.letter.length} / 500자</span></div>
+        ${state.drafts.letter ? '<p class="small" style="margin:0">쓰던 내용을 불러왔어요.</p>' : ''}
+        <p class="err" id="err" hidden>고민을 한 글자 이상 적어 주세요.</p>
+      </div>
+      <div class="reward">${HEART(22, 'a-beat')}<span style="flex:1">편지를 보내면 내 캐릭터가 <b>사랑 3개</b>를 먹어요. 답장이 오면 더 받아요.</span></div>
+      <div class="actions"><button type="button" class="btn" data-close-now>다음에 쓸게요</button><button type="button" class="btn primary" id="send">우체통에 넣기 <span class="plus">+3 사랑</span></button></div>`);
+    $$('#cats .chip', panel).forEach(b => b.addEventListener('click', () => {
+      cat = b.dataset.cat; state.drafts.cat = cat; save();
+      $$('#cats .chip', panel).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+    }));
+    const ta = $('#letterText', panel);
+    ta.addEventListener('input', () => { $('#count', panel).textContent = `${ta.value.length} / 500자`; $('#err', panel).hidden = true; state.drafts.letter = ta.value; save(); });
+    $('#send', panel).addEventListener('click', () => {
+      const text = ta.value.trim();
+      if (!text) { $('#err', panel).hidden = false; ta.focus(); return; }
+      const id = 'm' + Date.now();
+      state.letters.unshift({ id, tag: cat, text, from: myName(), hearts: 0, replies: [], mine: true, at: Date.now() });
+      state.drafts.letter = ''; state.drafts.cat = null;
+      save();
+      closeModal();
+      toast('우체통에 편지를 넣었어요');
+      gainLove(3, '편지를 보내서');
+      progress('send');
+      scheduleReply(id);
+    });
+  }
+
+  function scheduleReply(id, ms = 7000) {
+    setTimeout(() => {
+      const l = state.letters.find(x => x.id === id);
+      if (!l) return;
+      const who = pick(others);
+      l.replies.push({ from: who.name, text: pick(REPLY_LINES) });
+      l.hearts++;
+      state.unread++;
+      save();
+      say(who, '답장 보냈어요!', 3000);
+      toast(`${who.name}님이 내 편지에 답장했어요`);
+      gainLove(1, '내 고민이 공감을 받아서');
+    }, ms);
+  }
+
+  function openBottle(letterId, fromBoard = false) {
+    const id = fromBoard ? letterId : null;
+    let l = letterId ? state.letters.find(x => x.id === letterId) : null;
+    if (!l) {
+      const pool = state.letters.filter(x => !x.mine && !state.hidden.includes(x.id));
+      l = pick(pool.length ? pool : state.letters);
+    }
+    const liked = state.liked.includes(l.id);
+    const replies = l.replies.length
+      ? l.replies.map((r, i) => `<div class="reply" style="background:${['#FFF1B8', '#CFE3FA', '#D6F0E4', '#F7CDD7'][i % 4]}">${esc(r.text)}<div class="who">${esc(r.from)}</div></div>`).join('')
+      : '<p class="small" style="margin:0">아직 답장이 없어요. 첫 답장을 남겨 주세요.</p>';
+    openModal(`${head(id ? '고민 편지' : '유리병을 주웠어요', id ? '게시판에 붙어 있던 고민이에요' : '누군가 바다에 띄운 고민이에요', ICON_BOTTLE)}
+      <span class="tagpill">${esc(l.tag)}</span>
+      <div class="lined letter-body" style="min-height:96px">${esc(l.text)}</div>
+      <div class="row-between">
+        <span class="small">From. ${esc(l.from)}${l.mine ? ' (나)' : ''}</span>
+        <button type="button" class="btn small" id="like" aria-pressed="${liked}" style="border-radius:999px;background:${liked ? 'var(--rose-soft)' : 'var(--white)'}" ${l.mine ? 'disabled' : ''}>${HEART(18, liked ? '' : 'a-beat')}${liked ? '공감했어요' : '나도 공감해요'} · ${l.hearts}</button>
+      </div>
+      <div class="field"><div class="flabel">답장 ${l.replies.length}통</div>${replies}</div>
+      ${l.mine ? '' : `<div class="field">
+        <label class="flabel" for="replyText">따뜻한 답장 남기기</label>
+        <textarea id="replyText" class="lined" rows="3" maxlength="200" placeholder="${esc(l.from)}님에게 한마디 건네 주세요">${esc(state.drafts.reply[l.id] || '')}</textarea>
+        <p class="err" id="err" hidden>답장을 한 글자 이상 적어 주세요.</p>
+      </div>`}
+      ${l.mine ? '' : '<div class="row-between"><span class="small">불편한 글이면 내 화면에서 숨길 수 있어요.</span><button type="button" class="btn small" id="hideIt">이 글 숨기기</button></div>'}
+      <div class="actions">
+        <button type="button" class="btn" id="another">${id ? '게시판으로 돌아가기' : '다른 유리병 줍기'}</button>
+        ${l.mine ? '' : '<button type="button" class="btn primary" id="sendReply">답장 보내기 <span class="plus">+5 사랑</span></button>'}
+      </div>`);
+    const like = $('#like', panel);
+    if (like && !l.mine) like.addEventListener('click', () => {
+      if (state.liked.includes(l.id)) return;
+      state.liked.push(l.id); l.hearts++; save();
+      progress('heart');
+      openBottle(l.id, fromBoard);
+    });
+    $('#another', panel).addEventListener('click', () => (id ? openBoard() : openBottle()));
+    const hideIt = $('#hideIt', panel);
+    if (hideIt) hideIt.addEventListener('click', () => {
+      state.hidden.push(l.id); save();
+      toast('이 글을 숨겼어요');
+      fromBoard ? openBoard() : closeModal();
+    });
+    const rta = $('#replyText', panel);
+    if (rta) rta.addEventListener('input', () => { state.drafts.reply[l.id] = rta.value; save(); $('#err', panel).hidden = true; });
+    const sendReply = $('#sendReply', panel);
+    if (sendReply) sendReply.addEventListener('click', () => {
+      const ta = $('#replyText', panel), text = ta.value.trim();
+      if (!text) { $('#err', panel).hidden = false; ta.focus(); return; }
+      l.replies.push({ from: myName(), text });
+      delete state.drafts.reply[l.id];
+      save();
+      openBottle(l.id, fromBoard);
+      toast('답장을 보냈어요');
+      gainLove(5, '답장을 써서');
+      progress('reply');
+    });
+  }
+
+  let boardFilter = '전체', boardSort = 'hearts';
+  function openBoard() {
+    let list = state.letters.filter(l => !state.hidden.includes(l.id) && (boardFilter === '전체' || l.tag === boardFilter));
+    list = [...list].sort((a, b) => boardSort === 'hearts' ? b.hearts - a.hearts : boardSort === 'new' ? (b.at || 0) - (a.at || 0) : a.replies.length - b.replies.length);
+    const cards = list.length ? list.map((l, i) => {
+      const rot = [-1.5, 1, -0.5, 1.5, -1, 0.5][i % 6];
+      return `<button type="button" class="note-card" data-id="${l.id}" style="background:${CARD_BG[l.tag] || '#FFFFFF'};transform:rotate(${rot}deg)">
+        <span class="row-between"><span class="tagpill">${esc(l.tag)}</span>${l.mine ? '<span class="lvtag" style="background:var(--rose)">내 편지</span>' : ''}</span>
+        <span class="txt">${esc(l.text)}</span>
+        <span class="row-between small" style="margin-top:auto;color:var(--ink-soft)"><span>${esc(l.from)}</span><span style="display:flex;align-items:center;gap:4px">${HEART(14)}${l.hearts} · 답장 ${l.replies.length}</span></span>
+      </button>`;
+    }).join('') : '<p class="small">이 종류의 고민은 아직 없어요.</p>';
+    openModal(`${head('사랑방 게시판', '마을 사람들이 남긴 고민이에요. 눌러서 읽고 답장해 보세요.')}
+      <div class="row-between">
+        <div class="chips">${['전체', ...CATS].map(c => `<button type="button" class="chip${c === boardFilter ? ' on' : ''}" data-f="${c}" aria-pressed="${c === boardFilter}">${c}</button>`).join('')}</div>
+        <label class="flabel" style="display:flex;align-items:center;gap:8px">정렬
+          <select id="sort" style="height:44px;padding:0 10px;background:var(--white);border:2.5px solid var(--ink);border-radius:12px;font-family:inherit;font-size:14px;color:var(--ink)">
+            <option value="hearts"${boardSort === 'hearts' ? ' selected' : ''}>공감 많은 순</option>
+            <option value="new"${boardSort === 'new' ? ' selected' : ''}>최근 올린 순</option>
+            <option value="need"${boardSort === 'need' ? ' selected' : ''}>답장이 필요한 순</option>
+          </select>
+        </label>
+      </div>
+      <div class="board-grid" style="padding:4px">${cards}</div>
+      ${state.hidden.length ? `<div class="row-between"><span class="small">숨긴 글 ${state.hidden.length}개</span><button type="button" class="btn small" id="unhide">숨긴 글 다시 보기</button></div>` : ''}`, true);
+    $$('[data-f]', panel).forEach(b => b.addEventListener('click', () => { boardFilter = b.dataset.f; openBoard(); }));
+    $('#sort', panel).addEventListener('change', e => { boardSort = e.target.value; openBoard(); });
+    $$('.note-card', panel).forEach(b => b.addEventListener('click', () => openBottle(b.dataset.id, true)));
+    const unhide = $('#unhide', panel);
+    if (unhide) unhide.addEventListener('click', () => { state.hidden = []; save(); openBoard(); });
+  }
+
+  function openInbox() {
+    const mine = state.letters.filter(l => l.mine);
+    state.unread = 0; save(); renderHud();
+    const body = mine.length ? mine.map(l => `<div style="display:flex;flex-direction:column;gap:8px;padding:14px;background:var(--white);border:2.5px solid var(--ink);border-radius:14px">
+        <div class="row-between"><span class="tagpill">${esc(l.tag)}</span><span class="small" style="display:flex;align-items:center;gap:4px">${HEART(14)}${l.hearts} · 답장 ${l.replies.length}</span></div>
+        <div class="letter-body" style="line-height:1.6">${esc(l.text)}</div>
+        ${l.replies.map(r => `<div class="reply" style="background:var(--lemon)">${esc(r.text)}<div class="who">${esc(r.from)}</div></div>`).join('') || '<p class="small" style="margin:0">답장을 기다리고 있어요. 조금만 기다려 주세요.</p>'}
+      </div>`).join('') : `<p style="margin:0;line-height:1.6">아직 보낸 편지가 없어요. 마을 왼쪽 우체통에 첫 고민을 넣어 보세요.</p>`;
+    openModal(`${head('내 편지함', '내가 보낸 고민과 받은 답장이에요')}
+      <div style="display:flex;flex-direction:column;gap:12px">${body}</div>
+      <div class="actions">${mine.length ? '' : '<button type="button" class="btn primary" id="goWrite">편지 쓰러 가기</button>'}<button type="button" class="btn" data-close>닫기</button></div>`);
+    const go = $('#goWrite', panel);
+    if (go) go.addEventListener('click', openLetter);
+  }
+
+  const ICON_RECORD = (s, cls = 'a-spin') => `<svg class="${cls}" width="${s}" height="${s}" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#2B2A33"/><circle cx="24" cy="24" r="16" fill="none" stroke="#55535E" stroke-width="1.5"/><circle cx="24" cy="24" r="12" fill="none" stroke="#55535E" stroke-width="1"/><circle cx="24" cy="24" r="8" fill="#E8607A"/><circle cx="24" cy="24" r="2.5" fill="#FFF8EE"/></svg>`;
+  function todaySong() {
+    const d = new Date();
+    const key = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+    return SONGS[(key * 7) % SONGS.length];
+  }
+  let songMood = null, songIdx = 0;
+  function openSong(mood = songMood) {
+    songMood = mood;
+    const list = mood ? SONGS.filter(x => x.mood === mood) : null;
+    const s = list ? list[songIdx % list.length] : todaySong();
+    const url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(`${s.artist} ${s.title}`);
+    const questDone = state.quests.song >= 1;
+    openModal(`${head('사랑 노래 주크박스', mood ? `${MOOD_LINE[mood]} 들어 보세요` : '오늘의 사랑 노래를 골라 왔어요', ICON_RECORD(46))}
+      <div class="song-card">
+        ${ICON_RECORD(96)}
+        <div class="info">
+          <span class="tagpill">${mood ? esc(mood) : '오늘의 노래 · ' + esc(s.mood)}</span>
+          <span class="title">${esc(s.title)}</span>
+          <span style="font-size:16px;color:var(--ink-soft)">${esc(s.artist)}</span>
+        </div>
+      </div>
+      <div class="actions">
+        <a class="btn primary" id="listen" href="${url}" target="_blank" rel="noopener noreferrer">유튜브에서 듣기${questDone ? '' : ' <span class="plus">퀘스트 ♥+1</span>'}</a>
+        ${mood ? '<button type="button" class="btn" id="nextSong">다른 곡 추천</button>' : ''}
+      </div>
+      <p class="small" style="margin:0">유튜브 검색 결과가 새 창으로 열려요.</p>
+      <div class="field">
+        <div class="flabel">지금 마음은 어떤가요?</div>
+        <div class="chips">${[null, ...MOODS].map(m => `<button type="button" class="chip${m === mood ? ' on' : ''}" data-mood="${m || ''}" aria-pressed="${m === mood}">${m || '오늘의 노래'}</button>`).join('')}</div>
+      </div>`);
+    $$('[data-mood]', panel).forEach(b => b.addEventListener('click', () => { songIdx = 0; openSong(b.dataset.mood || null); }));
+    const next = $('#nextSong', panel);
+    if (next) next.addEventListener('click', () => { songIdx++; openSong(mood); });
+    $('#listen', panel).addEventListener('click', () => {
+      addChat('알림', `지금 듣는 노래: ${s.title} - ${s.artist}`);
+      say(me, `♪ ${s.title}`, 3500);
+      progress('song');
+    });
+  }
+
+  /* ---------- 사랑 운세 ---------- */
+  const WEATHERS = [
+    { id: '맑음', bonus: 4, line: '햇살처럼 솔직하게 마음을 말하기 좋은 날이에요.' },
+    { id: '흐림', bonus: 0, line: '서두르지 말고 상대 이야기를 먼저 들어 보세요.' },
+    { id: '비', bonus: 2, line: '따뜻한 차 한 잔 같은 작은 배려가 마음을 움직여요.' },
+    { id: '눈', bonus: 5, line: '오래 마음에 둔 말을 꺼내 보기 좋은 날이에요.' },
+    { id: '바람', bonus: 3, line: '새로운 사람과 이야기가 술술 풀리는 날이에요.' },
+  ];
+  const F_MSGS = [
+    '먼저 건넨 짧은 인사가 오늘의 분위기를 바꿔요.',
+    '마음을 숨기기보다 조금 드러낼 때 좋은 일이 생겨요.',
+    '오랜만에 연락이 닿은 사람과 이야기가 잘 통해요.',
+    '서운한 마음은 차분하게 말하면 오히려 가까워져요.',
+    '상대의 작은 변화를 알아봐 주면 큰 점수를 얻어요.',
+    '혼자 보내는 시간이 마음을 정리하는 데 도움이 돼요.',
+    '웃음이 많은 날이에요. 가벼운 농담이 마음을 열어요.',
+    '약속은 짧고 확실하게 잡을수록 잘 풀려요.',
+    '고민을 털어놓으면 생각보다 쉽게 답이 보여요.',
+    '오늘은 듣는 쪽에 서면 마음을 얻어요.',
+    '작은 메시지 하나가 오래 기억에 남아요.',
+    '조급함을 내려놓으면 흐름이 자연스럽게 이어져요.',
+  ];
+  const F_ITEMS = ['따뜻한 캔커피', '손편지', '작은 사탕', '손수건', '핸드크림', '필름 카메라', '머리끈', '줄 이어폰'];
+  const F_COLORS = [['#E8607A', '딸기 분홍'], ['#6C8FD9', '하늘 파랑'], ['#7DBB6A', '풀잎 초록'], ['#F2B640', '햇살 노랑'], ['#A77BD9', '라벤더 보라'], ['#FFFFFF', '눈송이 하양']];
+  const F_PLACES = [['mail', '우체통이에요'], ['board', '게시판이에요'], ['beach', '유리병 바닷가예요'], ['song', '주크박스예요']];
+  const TTI = ['쥐', '소', '호랑이', '토끼', '용', '뱀', '말', '양', '원숭이', '닭', '개', '돼지'];
+  const ICON_BALL = '<svg class="a-grow" width="46" height="46" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="11" r="8" fill="#CFE3FA" stroke="#2B2A33" stroke-width="1.8"/><rect x="7" y="18" width="10" height="4" rx="1.5" fill="#9A6B45" stroke="#2B2A33" stroke-width="1.5"/><circle cx="9.5" cy="8.5" r="2" fill="#FFFFFF"/></svg>';
+  const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  function hashStr(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function zodiac(m, d) {
+    const Z = [[1, 19, '염소자리'], [2, 18, '물병자리'], [3, 20, '물고기자리'], [4, 19, '양자리'], [5, 20, '황소자리'], [6, 21, '쌍둥이자리'], [7, 22, '게자리'], [8, 22, '사자자리'], [9, 23, '처녀자리'], [10, 22, '천칭자리'], [11, 21, '전갈자리'], [12, 21, '사수자리'], [12, 31, '염소자리']];
+    for (const [mm, dd, n] of Z) if (m < mm || (m === mm && d <= dd)) return n;
+    return '염소자리';
+  }
+  function readFortune(birth, weatherId, day) {
+    const [y, m, d] = birth.split('-').map(Number);
+    const w = WEATHERS.find(x => x.id === weatherId);
+    const seed = hashStr(`${birth}|${day}|${weatherId}`);
+    return {
+      star: zodiac(m, d),
+      tti: TTI[((y - 4) % 12 + 12) % 12],
+      score: Math.min(99, 55 + (seed % 41) + w.bonus),
+      weather: w,
+      msg: F_MSGS[seed % F_MSGS.length],
+      item: F_ITEMS[(seed >>> 5) % F_ITEMS.length],
+      color: F_COLORS[(seed >>> 9) % F_COLORS.length],
+      place: F_PLACES[(seed >>> 13) % F_PLACES.length],
+    };
+  }
+  function openFortune(edit = false) {
+    const f = state.fortune;
+    const ready = !edit && f && f.birth && f.weather && f.date === todayStr();
+    if (!ready) {
+      let weather = f && f.date === todayStr() ? f.weather : null;
+      openModal(`${head('사랑 점집', '생년월일과 오늘 날씨로 사랑 운세를 봐 드려요', ICON_BALL)}
+        <div class="field">
+          <label class="flabel" for="birth">생년월일</label>
+          <input type="date" id="birth" min="1930-01-01" max="${todayStr()}" value="${f && f.birth ? esc(f.birth) : ''}">
+          <p class="small" style="margin:0">이 브라우저에만 저장되고 다른 사람에게 보이지 않아요.</p>
+        </div>
+        <div class="field">
+          <div class="flabel">창밖을 보면 오늘 날씨는 어떤가요?</div>
+          <div class="chips">${WEATHERS.map(w => `<button type="button" class="chip${w.id === weather ? ' on' : ''}" data-w="${w.id}" aria-pressed="${w.id === weather}">${w.id}</button>`).join('')}</div>
+        </div>
+        <p class="err" id="err" hidden></p>
+        <div class="actions"><button type="button" class="btn primary" id="seeFortune">운세 보기</button></div>`);
+      $$('[data-w]', panel).forEach(b => b.addEventListener('click', () => {
+        weather = b.dataset.w;
+        $$('[data-w]', panel).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+        $('#err', panel).hidden = true;
+      }));
+      $('#seeFortune', panel).addEventListener('click', () => {
+        const birth = $('#birth', panel).value, err = $('#err', panel);
+        if (!birth || birth < '1930-01-01' || birth > todayStr()) { err.textContent = '생년월일을 골라 주세요.'; err.hidden = false; $('#birth', panel).focus(); return; }
+        if (!weather) { err.textContent = '오늘 날씨를 하나 골라 주세요.'; err.hidden = false; return; }
+        state.fortune = { birth, weather, date: todayStr() };
+        save();
+        openFortune();
+      });
+      return;
+    }
+    const r = readFortune(f.birth, f.weather, f.date);
+    openModal(`${head('오늘의 사랑 운세', `${r.star} · ${r.tti}띠 · 오늘 날씨 ${r.weather.id}`, ICON_BALL)}
+      <div class="fortune-top">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:110px">
+          <span class="small">사랑 지수</span>
+          <span class="score">${r.score}</span>
+          <span class="small">100점 만점</span>
+        </div>
+        <div style="flex:1;min-width:200px;display:flex;flex-direction:column;gap:8px">
+          <div class="bar" style="height:16px"><div style="width:${r.score}%"></div></div>
+          <p style="margin:0;font-size:16px;line-height:1.6">${esc(r.msg)}</p>
+          <p class="small" style="margin:0">${esc(r.weather.line)}</p>
+        </div>
+      </div>
+      <div class="lucky">
+        <div><span class="k">행운의 색</span><span class="v"><span style="width:18px;height:18px;border-radius:50%;background:${r.color[0]};border:2px solid var(--ink)"></span>${esc(r.color[1])}</span></div>
+        <div><span class="k">행운의 물건</span><span class="v">${esc(r.item)}</span></div>
+        <div><span class="k">행운의 장소</span><span class="v">${esc(r.place[1].replace(/(이에요|예요)$/, ''))}</span></div>
+      </div>
+      <p class="small" style="margin:0">재미로 보는 운세예요. 띠는 양력 생일 기준이에요. 내일 다시 오면 새 운세를 볼 수 있어요.</p>
+      <div class="actions">
+        <button type="button" class="btn" id="redo">다시 입력하기</button>
+        <button type="button" class="btn primary" id="goLucky">행운의 장소로 가기</button>
+      </div>`);
+    $('#redo', panel).addEventListener('click', () => openFortune(true));
+    $('#goLucky', panel).addEventListener('click', () => { closeModal(); goTo(r.place[0]); });
+    if (state.quests.fortune < 1) {
+      addChat('알림', `오늘의 사랑 지수는 ${r.score}점, 행운의 장소는 ${r.place[1]}`);
+      progress('fortune');
+    }
+  }
+
+  /* ---------- 소리 ---------- */
+  let actx = null;
+  function tone(freq, start, dur, vol, type = 'sine') {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(vol, start + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(start); o.stop(start + dur + 0.05);
+  }
+  function sound(kind) {
+    if (state.muted) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      const t = actx.currentTime;
+      if (kind === 'chime') { tone(880, t, 0.45, 0.2); tone(1318.5, t + 0.13, 0.7, 0.2); }
+      else if (kind === 'bump') tone(150, t, 0.18, 0.3, 'triangle');
+      else if (kind === 'door') { tone(659.3, t, 0.3, 0.14); tone(523.3, t + 0.25, 0.4, 0.14); }
+      else if (kind === 'pop') { tone(1046.5, t, 0.08, 0.15); tone(1318.5, t + 0.08, 0.08, 0.15); tone(1568, t + 0.16, 0.12, 0.15); }
+      else if (kind === 'sad') { tone(523.3, t, 0.4, 0.12, 'triangle'); tone(440, t + 0.35, 0.4, 0.12, 'triangle'); tone(349.2, t + 0.7, 0.9, 0.12, 'triangle'); }
+    } catch (e) {}
+  }
+  const SOUND_ON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#FFD27A"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>';
+  const SOUND_OFF = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#D5DCE3"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+  function renderSound() {
+    const b = $('#soundBtn');
+    b.innerHTML = state.muted ? SOUND_OFF : SOUND_ON;
+    b.setAttribute('aria-label', state.muted ? '소리 켜기' : '소리 끄기');
+    b.setAttribute('aria-pressed', String(state.muted));
+  }
+  $('#soundBtn').addEventListener('click', () => { state.muted = !state.muted; save(); renderSound(); if (!state.muted) sound('chime'); });
+  renderSound();
+
+  /* ---------- 지하철 ---------- */
+  const SUB_BUBBLES = ['이번 역 어디예요?', '덜컹덜컹', '졸려요…', '다음 역에서 내려요', '♥', '사람 많다'];
+  const SCENE_NAME = { village: '사랑방 마을', subway: '지하철', street: '번화가', cafe: '카페', cinema: '영화관' };
+  const CHAT_TAG = { village: '마을', subway: '지하철', street: '번화가', cafe: '카페', cinema: '영화관' };
+  const STREET_BUBBLES = ['카페 갈까요?', '오늘 영화 뭐 하지?', '♥', '여기 분위기 좋다', '분수 예쁘다'];
+  const STREET_SIDE = ['street', 'cafe', 'cinema'];
+  function arrivePos(next, prev) {
+    if (next === 'street') return prev === 'cafe' ? [585, 400] : prev === 'cinema' ? [790, 400] : [395, 400];
+    return SPAWN[next];
+  }
+  function arriveMsg(next, prev) {
+    const hop = prev !== 'subway' && next !== 'subway' && STREET_SIDE.includes(prev) !== STREET_SIDE.includes(next);
+    if (hop) return `지하철을 타고 ${SCENE_NAME[next]}에 왔어요`;
+    if (next === 'subway') return '지하철을 탔어요. 내릴 역의 문 앞에서 Space를 눌러요';
+    if (next === 'cafe') return '사랑방 카페에 들어왔어요';
+    if (next === 'cinema') return date ? `${date.p.name}님과 영화관에 왔어요` : '사랑방 영화관에 들어왔어요';
+    if (next === 'street') return prev === 'subway' ? '번화가역에서 내렸어요' : prev === 'cafe' ? '카페에서 나왔어요' : prev === 'cinema' ? '영화관에서 나왔어요' : '번화가에 왔어요';
+    return prev === 'subway' ? '사랑방 마을역에서 내렸어요' : '사랑방 마을로 돌아왔어요';
+  }
+  function setScene(next) {
+    if (transit || scene === next) return;
+    if (scene === 'cinema' && date && date.kind === 'movie') endDate();
+    transit = true; auto = null; clearKeys();
+    sound('door');
+    $('#fade').classList.add('on');
+    setTimeout(() => {
+      const prev = scene;
+      scene = next;
+      Object.keys(SCENE_NAME).forEach(k => { $('#scene-' + k).hidden = k !== next; });
+      $('#minimapCard').hidden = next !== 'village';
+      [me.x, me.y] = arrivePos(next, prev);
+      me.face = 'right';
+      const n = others.filter(o => o.scene === next).length + 1;
+      $('#peopleText').textContent = { subway: `승객 ${n}명이 타고 있어요`, street: `번화가에 ${n}명이 있어요`, cafe: `손님 ${n}명이 있어요`, cinema: `관객 ${n}명이 있어요` }[next] || `마을 주민 ${n}명이 있어요`;
+      if (next === 'cinema') renderScreen();
+      if (date && date.kind === 'walk') {
+        date.p.scene = next; date.p.x = me.x - 48; date.p.y = me.y + 6;
+        if (next === 'cinema') { date.kind = 'movie'; setTimeout(seatMovie, 350); }
+      }
+      $('#fade').classList.remove('on');
+      transit = false;
+      const msg = arriveMsg(next, prev);
+      toast(msg); addChat('알림', msg);
+    }, 450);
+  }
+  function rideSubway() { say(me, '지하철 타러 가요!', 1500); setScene('subway'); }
+  function getOff(to) { say(me, '저 내려요!', 1800); setScene(to); }
+
+  /* ---------- 이동 ---------- */
+  const ICON_MAP = '<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="#D6F0E4"/><path d="M9 4v14M15 6v14"/></svg>';
+  const TRAVEL = [
+    { id: 'village', desc: '편지, 유리병, 게시판, 노래, 운세가 있어요', bg: '#D6F0E4' },
+    { id: 'street', desc: '카페와 영화관이 모여 있어요', bg: '#E4DCF0' },
+    { id: 'subway', desc: '사람과 부딪히면 고백할 수 있어요', bg: '#E9EEF3' },
+    { id: 'cafe', desc: '약속한 사람과 둘만 이야기해요', bg: '#FFF1DC' },
+    { id: 'cinema', desc: '유튜브 영상을 같이 봐요', bg: '#F7CDD7' },
+  ];
+  function openTravel() {
+    openModal(`${head('어디로 갈까요?', `지금은 ${SCENE_NAME[scene]}에 있어요`, ICON_MAP)}
+      <div class="travel">${TRAVEL.map(t => {
+        const here = t.id === scene;
+        const tag = here ? '<span class="lvtag">지금 여기</span>' : promise && t.id === 'cafe' ? '<span class="lvtag" style="background:var(--rose)">약속 장소</span>' : '';
+        return `<button type="button" class="travel-card" data-go="${t.id}" style="background:${t.bg}" ${here ? 'disabled' : ''}><b>${SCENE_NAME[t.id]}</b><span>${t.desc}</span>${tag}</button>`;
+      }).join('')}</div>
+      <p class="small" style="margin:0">사랑방 마을과 번화가는 지하철로 이어져 있어요. 여기서 고르면 바로 이동해요.</p>`);
+    $$('[data-go]', panel).forEach(b => b.addEventListener('click', () => { closeModal(); setScene(b.dataset.go); }));
+  }
+  function openLot() {
+    say(me, '여긴 뭐가 생길까?', 2000);
+    toast('아직 빈 가게예요. 생겼으면 하는 곳이 있으면 의견 게시판에 남겨 주세요');
+  }
+
+  /* ---------- 고백하기 ---------- */
+  const CONFESS_SUBWAY = ['저 내려요', '이번 역에서 같이 내릴래요?', '자리 양보해 드릴까요?', '혹시 몇 호선 타세요?'];
+  const CONFESS_COMMON = ['오늘부터 손 잡아도 돼요?', '커피 한 잔 할래요?', '자꾸 눈이 가요', '내일도 여기 올 거예요?', '같이 노래 들을래요?', '사실 아까부터 보고 있었어요'];
+  function replyTo(line) {
+    if (/내려요|내릴래요/.test(line)) return pick(['앗, 비켜 드릴게요!', '저도 여기서 내려요!', '같이 내려요 ♥']);
+    if (/손/.test(line)) return pick(['…네, 좋아요 ♥', '어머, 두근거려요', '천천히요!']);
+    if (/자리/.test(line)) return pick(['괜찮아요, 마음만 받을게요 ♥', '고마워요!']);
+    return pick(['어머… 두근', '좋아요!', '저도요 ♥', '얼굴 빨개졌어요', '생각해 볼게요']);
+  }
+  function bigHeart(x, y) {
+    const d = document.createElement('div');
+    d.className = 'bigheart';
+    d.style.left = x + 'px'; d.style.top = y + 'px';
+    d.innerHTML = `<svg width="64" height="64" viewBox="0 0 24 24" aria-hidden="true"><path d="${'M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z'}" fill="#E8607A" stroke="#2B2A33" stroke-width="1.4"/></svg>`;
+    world.appendChild(d);
+    const done = () => d.remove();
+    d.addEventListener('animationend', done);
+    setTimeout(done, 2400);
+  }
+  function openConfess(p) {
+    const groups = scene === 'subway' ? [['지하철에서', CONFESS_SUBWAY], ['언제든', CONFESS_COMMON]] : [['언제든', CONFESS_COMMON], ['지하철에서', CONFESS_SUBWAY]];
+    openModal(`${head('고백하기', `${esc(p.name)}님에게 마음을 전해요`, HEART(40, 'a-beat'))}
+      <div class="reward" style="flex-direction:column;align-items:stretch;gap:10px;background:var(--lemon)">
+        <span><b>카페 약속 잡기</b> · 둘만 이야기할 수 있는 조용한 자리로 불러요. 상대가 수락하면 2분 안에 만나야 해요.</span>
+        <div class="chips">${Object.entries(SPOTS).map(([k, v]) => `<button type="button" class="chip line" data-spot="${k}" ${promise ? 'disabled' : ''}>${v.name}로 와 주세요</button>`).join('')}</div>
+        ${promise ? `<span class="small">이미 ${esc(promise.p.name)}님과 약속이 있어요</span>` : ''}
+      </div>
+      <div class="field"><div class="flabel">같이 가자고 하기</div><div class="chips">${OUTINGS.map(o => `<button type="button" class="chip line" data-out="${o.kind}" ${date ? 'disabled' : ''}>${esc(o.ask)}</button>`).join('')}</div>${date ? `<span class="small">지금은 ${esc(date.p.name)}님과 함께 있어요</span>` : ''}</div>
+      ${groups.map(([t, list]) => `<div class="field"><div class="flabel">${t}</div><div class="chips">${list.map(l => `<button type="button" class="chip line" data-line="${esc(l)}">${esc(l)}</button>`).join('')}</div></div>`).join('')}
+      <div class="field">
+        <label class="flabel" for="ownLine">직접 쓰기</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="ownLine" type="text" maxlength="30" autocomplete="off" placeholder="30자 안에서 마음을 적어요" style="flex:1;min-width:180px;height:48px;padding:0 12px;box-sizing:border-box;background:var(--white);border:2.5px solid var(--ink);border-radius:12px;font-family:inherit;font-size:16px;color:var(--ink)">
+          <button type="button" class="btn primary" id="sendOwn">전하기</button>
+        </div>
+        <p class="err" id="err" hidden>한 글자 이상 적어 주세요.</p>
+      </div>`);
+    $$('[data-line]', panel).forEach(b => b.addEventListener('click', () => confess(p, b.dataset.line)));
+    $$('[data-spot]', panel).forEach(b => b.addEventListener('click', () => requestPromise(p, b.dataset.spot)));
+    $$('[data-out]', panel).forEach(b => b.addEventListener('click', () => inviteOut(p, b.dataset.out)));
+    const own = $('#ownLine', panel);
+    const sendOwn = () => { const t = own.value.trim(); if (!t) { $('#err', panel).hidden = false; own.focus(); return; } confess(p, t); };
+    $('#sendOwn', panel).addEventListener('click', sendOwn);
+    own.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sendOwn(); } });
+  }
+  function confess(p, line) {
+    closeModal();
+    p.wait = Math.max(p.wait, 4);
+    me.face = p.x < me.x ? 'left' : 'right';
+    p.face = me.x < p.x ? 'left' : 'right';
+    say(me, line, 3500);
+    sound('chime');
+    bigHeart((me.x + p.x) / 2, Math.min(me.y, p.y) - SIZE[me.lv] - 30);
+    floaty((me.x + p.x) / 2, Math.min(me.y, p.y) - SIZE[me.lv] - 60, '띠롱♪');
+    burstHearts(me.x, me.y - SIZE[me.lv]);
+    addChat(CHAT_TAG[scene], `${myName()} → ${p.name}: ${line}`);
+    setTimeout(() => {
+      const r = replyTo(line);
+      say(p, r, 3500);
+      if (r !== '생각해 볼게요') burstHearts(p.x, p.y - SIZE[p.lv]);
+    }, 1200);
+  }
+
+  /* ---------- 카페 약속 · 둘만의 자리 ---------- */
+  const CAFE_BUBBLES = ['라떼 맛있다', '창가 자리 좋네요', '♥', '누구 기다려요?', '여기 조용해서 좋아요'];
+  const ROOM_QUICK = ['오늘 하루 어땠어요?', '와 줘서 고마워요', '여기 자주 와요?', '사실 조금 떨려요'];
+  const ROOM_REPLIES = ['저도 그렇게 생각해요', '여기 커피 진짜 맛있네요', 'ㅎㅎ 와 줘서 고마워요', '사실 저도 조금 떨려요', '다음에도 또 와요!', '이야기하니까 마음이 편해요', '그 얘기 더 해 줘요'];
+  const ICON_CUP = '<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" fill="#FFF1DC"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3v3M12 3v3"/></svg>';
+  const ICON_LOCK = '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="#FFD27A"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+  const BROKEN = s => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-1 0) rotate(-8 12 12)"><path d="M12 6A5.5 5.5 0 0 0 2.5 12c2.5 4.5 9.5 9 9.5 9l-1.5-4 2-3-2-3z" fill="#B8B6C0" stroke="#2B2A33" stroke-width="1.4" stroke-linejoin="round"/></g><g transform="translate(1 0) rotate(8 12 12)"><path d="M12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9l-1.5-4 2-3-2-3z" fill="#B8B6C0" stroke="#2B2A33" stroke-width="1.4" stroke-linejoin="round"/></g></svg>`;
+  let promise = null, room = null, lastOffer = performance.now();
+
+  function enterCafe() { say(me, '커피 한 잔 하러 가요', 1500); setScene('cafe'); }
+  function sitSpot(k) {
+    if (promise && promise.spot === k) toast(promise.p.arrived ? `${promise.p.name}님이 기다리고 있어요` : `여기서 ${promise.p.name}님을 기다려요`);
+    else toast('약속한 사람과 둘이 앉는 자리예요. 사람 옆에서 Space를 눌러 약속을 잡아 보세요');
+  }
+  function bumpStood() {
+    const d = todayStr();
+    if (!state.stood || state.stood.day !== d) state.stood = { day: d, count: 0 };
+    state.stood.count++; save();
+    return state.stood.count;
+  }
+  function sendHomeLater(p, ms) {
+    clearTimeout(p.homeTimer);
+    p.homeTimer = setTimeout(() => { if (date && date.p === p) return; sendHome(p); }, ms);
+  }
+  function sendHome(p) {
+    p.goal = null; p.arrived = false; p.scene = p.home;
+    pickTarget(p); p.x = p.tx; p.y = p.ty; pickTarget(p); p.wait = 1;
+  }
+  function makePromise(p, spotKey, willCome) {
+    promise = { p, spot: spotKey, deadline: performance.now() + 120000, willCome };
+    toast(`${p.name}님과 ${SPOTS[spotKey].name}에서 만나기로 했어요. 2분 안에 카페로 가요 (7번 이동)`);
+    addChat('알림', `${p.name}님과 카페 약속 (${SPOTS[spotKey].name})`);
+    if (!willCome) return;
+    promise.timer = setTimeout(() => {
+      if (!promise || promise.p !== p || (date && date.p === p)) return;
+      p.scene = 'cafe'; p.x = 560; p.y = 580; p.goal = SPOTS[spotKey].b; p.arrived = false; p.wait = 0;
+    }, 12000 + Math.random() * 25000);
+  }
+  function requestPromise(p, spotKey) {
+    closeModal();
+    if (promise) { toast(`이미 ${promise.p.name}님과 약속이 있어요`); return; }
+    p.wait = Math.max(p.wait, 5);
+    say(me, `${SPOTS[spotKey].name}로 와 줄래요?`, 2500);
+    setTimeout(() => {
+      say(p, '음…', 1200);
+      setTimeout(() => {
+        if (promise) return;
+        if (Math.random() < 0.7) {
+          makePromise(p, spotKey, Math.random() < 0.75);
+          say(p, '좋아요! 거기서 봐요', 3000); sound('chime'); burstHearts(p.x, p.y - SIZE[p.lv]);
+        } else { say(p, '미안해요, 오늘은 어려워요 ㅠ', 3000); rejected(); }
+      }, 1300);
+    }, 900);
+  }
+  function rejected() {
+    const n = bumpStood();
+    sound('sad');
+    floaty(me.x, me.y - SIZE[me.lv] - 20, BROKEN(36), 'h');
+    toast(n >= 2 ? `약속이 거절됐어요… 오늘 벌써 ${n}번째예요` : '약속이 거절됐어요…');
+    setTimeout(() => say(me, pick(['괜찮아요…', '하하… 네', 'ㅠ']), 2200), 1500);
+  }
+  function maybeOffer(free) {
+    if (!free || promise || room || date || performance.now() - lastOffer < 75000) return;
+    const cands = others.filter(o => o.scene === scene && !o.goal);
+    if (!cands.length) return;
+    lastOffer = performance.now();
+    const p = pick(cands), spotKey = pick(Object.keys(SPOTS));
+    p.wait = 6; say(p, '저기요…', 2000);
+    setTimeout(() => { if (modal.hidden && !promise && !room && !transit) openOffer(p, spotKey); }, 1200);
+  }
+  function openOffer(p, spotKey) {
+    openModal(`${head('카페 약속 신청', `${esc(p.name)}님이 둘이서 이야기하고 싶대요`, ICON_CUP)}
+      <div class="reply" style="background:var(--rose-soft);font-size:16px">"카페 ${esc(SPOTS[spotKey].name)}로 와 주세요. 기다릴게요!"</div>
+      <p class="small" style="margin:0">수락하면 2분 안에 카페 ${esc(SPOTS[spotKey].name)}로 가야 해요. 둘이 만나면 다른 사람은 들을 수 없는 조용한 자리가 열려요.</p>
+      <div class="actions"><button type="button" class="btn" id="offerNo">다음에요</button><button type="button" class="btn primary" id="offerYes">좋아요, 갈게요</button></div>`);
+    $('#offerYes', panel).addEventListener('click', () => { closeModal(); makePromise(p, spotKey, Math.random() < 0.9); say(p, '꼭 와요!', 2500); sound('chime'); burstHearts(p.x, p.y - SIZE[p.lv]); });
+    $('#offerNo', panel).addEventListener('click', () => { closeModal(); say(p, '아쉽다… ㅠ', 2500); toast(`${p.name}님의 약속을 거절했어요`); });
+  }
+  function tickPromise(free) {
+    const bar = $('#promiseBar');
+    if (!promise || room) { bar.hidden = true; return; }
+    const p = promise.p, sp = SPOTS[promise.spot];
+    const left = Math.max(0, promise.deadline - performance.now());
+    const mm = Math.floor(left / 60000), ss = String(Math.floor(left / 1000) % 60).padStart(2, '0');
+    bar.hidden = false;
+    bar.querySelector('span').textContent = p.arrived ? `${p.name}님이 ${sp.name}에서 기다리고 있어요 · ${mm}:${ss}` : `${p.name}님과 ${sp.name} 약속 · ${mm}:${ss} 남음`;
+    const atSpot = scene === 'cafe' && Math.hypot(me.x - sp.x, me.y - sp.y) < 85;
+    if (atSpot && p.arrived && p.scene === 'cafe' && free) { startRoom(); return; }
+    if (left <= 0) { if (p.arrived) partnerLeft(); else lonely(); return; }
+    if (atSpot && !p.arrived) {
+      promise.waitT = (promise.waitT || 0) + 1;
+      if (promise.waitT % 480 === 60) say(me, pick(['언제 오지…', '두근두근', '조금 일찍 왔나?', '…']), 2000);
+    }
+  }
+  function startRoom() {
+    const p = promise.p, sp = SPOTS[promise.spot];
+    clearTimeout(promise.timer);
+    room = { p, spot: promise.spot, log: [] };
+    [me.x, me.y] = sp.a; me.face = 'right'; me.moving = false;
+    [p.x, p.y] = sp.b; p.face = 'left'; p.arrived = true;
+    const shade = $('#roomShade');
+    shade.style.setProperty('--cx', sp.x + 'px'); shade.style.setProperty('--cy', (sp.y - 20) + 'px');
+    shade.hidden = false;
+    const lock = document.createElement('div');
+    lock.className = 'room-lock'; lock.id = 'roomLock';
+    lock.style.left = sp.x + 'px'; lock.style.top = (sp.y - 140) + 'px';
+    lock.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="#FFD27A"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>둘만의 자리';
+    world.appendChild(lock);
+    sound('chime'); bigHeart(sp.x, sp.y - 120); burstHearts(sp.x, sp.y - 70);
+    addChat('알림', `${p.name}님과 ${sp.name}에서 만났어요`);
+    setTimeout(openRoomChat, 900);
+  }
+  function openRoomChat() {
+    if (!room) return;
+    const p = room.p, sp = SPOTS[room.spot];
+    openModal(`${head('둘만의 자리', `${esc(p.name)}님과 ${esc(sp.name)} · 다른 사람은 이 대화를 볼 수 없어요`, ICON_LOCK)}
+      <div id="roomLog" style="display:flex;flex-direction:column;gap:8px;max-height:240px;overflow:auto;padding:4px"></div>
+      <div class="chips">${ROOM_QUICK.map(q => `<button type="button" class="chip line" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="roomInput" class="fb-input" style="flex:1;min-width:180px" type="text" maxlength="60" autocomplete="off" placeholder="둘만 볼 수 있는 이야기를 적어요"><button type="button" class="btn primary" id="roomSend">보내기</button></div>
+      <div class="reward" id="movieAsk" style="flex-wrap:wrap;background:var(--lemon)" hidden><span style="flex:1;min-width:160px" id="movieAskText"></span><button type="button" class="btn small" id="movieNo">다음에요</button><button type="button" class="btn small primary" id="movieYes">좋아요, 가요!</button></div>
+      <div class="field"><div class="flabel">같이 나가자고 하기</div><div class="chips">${OUTINGS.map(o => `<button type="button" class="chip line" data-room-out="${o.kind}" ${room.movieAsked ? 'disabled' : ''}>${esc(o.ask)}</button>`).join('')}</div></div>
+      <div class="actions"><button type="button" class="btn" id="roomLeave">자리에서 일어나기</button></div>`, false, false, true);
+    panel.dataset.room = '1';
+    renderRoomLog();
+    const input = $('#roomInput', panel);
+    const send = t => { t = t.trim(); if (!t) return; roomSay(t); input.value = ''; input.focus(); };
+    $$('[data-q]', panel).forEach(b => b.addEventListener('click', () => send(b.dataset.q)));
+    $('#roomSend', panel).addEventListener('click', () => send(input.value));
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send(input.value); } });
+    $('#roomLeave', panel).addEventListener('click', closeModal);
+    $$('[data-room-out]', panel).forEach(b => b.addEventListener('click', () => askMovie(b.dataset.roomOut)));
+    $('#movieYes', panel).addEventListener('click', () => answerMovie(true));
+    $('#movieNo', panel).addEventListener('click', () => answerMovie(false));
+    if (!room.log.length) setTimeout(() => roomReply(pick(['진짜 와 줬네요 ㅎㅎ', '와 줘서 고마워요!'])), 700);
+  }
+  function renderRoomLog() {
+    const box = $('#roomLog', panel);
+    if (!box || !room) return;
+    box.innerHTML = room.log.length ? room.log.map(m => `<div class="msg ${m.me ? 'me' : 'you'}">${esc(m.text)}</div>`).join('') : '<p class="small" style="margin:0;text-align:center">조용한 카페 자리예요. 먼저 말을 걸어 보세요.</p>';
+    box.scrollTop = box.scrollHeight;
+  }
+  function roomSay(text) {
+    if (!room) return;
+    room.log.push({ me: true, text });
+    say(me, '…', 900);
+    renderRoomLog();
+    setTimeout(() => {
+      roomReply(pick(ROOM_REPLIES));
+      if (room && !room.movieAsked && room.log.filter(m => m.me).length >= 3 && Math.random() < 0.4) setTimeout(partnerAskMovie, 1500);
+    }, 1300);
+  }
+  function roomReply(text) {
+    if (!room) return;
+    room.log.push({ me: false, text });
+    say(room.p, '…', 900);
+    renderRoomLog();
+  }
+  function endRoom() {
+    const r = room;
+    room = null; promise = null;
+    $('#roomShade').hidden = true;
+    const lock = $('#roomLock'); if (lock) lock.remove();
+    say(me, '오늘 즐거웠어요!', 2500);
+    setTimeout(() => say(r.p, '저도요! 또 봐요 ♥', 2500), 700);
+    sendHomeLater(r.p, 3500);
+    toast(`${r.p.name}님과 둘만의 대화를 마쳤어요`);
+    gainLove(3, '약속을 지켜서');
+  }
+  function partnerLeft() {
+    const p = promise.p, sp = SPOTS[promise.spot];
+    promise = null;
+    if (scene === 'cafe') say(p, '…안 오시나 봐요', 3000);
+    sound('sad');
+    toast(`약속에 가지 않아서 ${p.name}님이 쓸쓸하게 돌아갔어요`);
+    addChat('알림', `${p.name}님이 ${sp.name}에서 기다리다 돌아갔어요`);
+    sendHomeLater(p, 3000);
+  }
+  function lonely() {
+    const p = promise.p, sp = SPOTS[promise.spot];
+    clearTimeout(promise.timer);
+    promise = null;
+    const n = bumpStood();
+    stage.classList.add('lonely');
+    sound('sad');
+    say(me, '…', 2000);
+    setTimeout(() => say(me, 'ㅠㅠ', 2500), 2000);
+    floaty(me.x, me.y - SIZE[me.lv] - 20, BROKEN(40), 'h');
+    addChat('알림', `${p.name}님이 ${sp.name}에 오지 않았어요…`);
+    setTimeout(() => showLonely(p, n), 1800);
+    setTimeout(() => stage.classList.remove('lonely'), 12000);
+  }
+  function showLonely(p, n) {
+    const line = n === 1 ? '괜찮아요. 오늘은 혼자 커피를 마셔요.' : n === 2 ? '오늘 벌써 두 번째예요… 커피가 식어 가요.' : '또 차였어요… 그래도 사랑방은 당신 편이에요.';
+    openModal(`<span style="font-size:13px;color:var(--honey);font-weight:700">약속 시간이 지났어요</span>
+      <div class="lvstage"><div class="a-grow">${BROKEN(120)}</div></div>
+      <h2 style="margin:0;font-family:var(--display);font-weight:400;font-size:28px">${esc(p.name)}님이 오지 않았어요</h2>
+      <p style="margin:0;color:#E4E2EA">${line}</p>
+      <p class="small" style="margin:0;color:#C9C7D1">오늘 바람맞은 횟수 ${n}번</p>
+      <div class="actions" style="width:100%"><button type="button" class="btn honey" id="coldCoffee">식은 커피 마시기</button></div>`, false, true);
+    $('#coldCoffee', panel).addEventListener('click', () => {
+      closeModal();
+      stage.classList.remove('lonely');
+      say(me, '다음엔 오겠지!', 2500);
+      gainLove(1, '씩씩하게 기다려서');
+    });
+  }
+
+  /* ---------- 영화관 ---------- */
+  const CINE_BUBBLES = ['이 장면 좋다', 'ㅋㅋㅋ', '쉿!', 'ㅠㅠ', '팝콘 먹을래요?', '♥', '와…'];
+  const CINE_IDLE = ['누가 영상 좀 올려 줘요', '오늘 뭐 보지?', '팝콘 사 올까요?', '스크린 크다!'];
+  const DATE_BUBBLES = ['같이 보니까 더 재밌어요', '♥', '팝콘 먹을래요?', 'ㅋㅋㅋ', '(두근두근)', '이 장면 우리 같다'];
+  const CINE_REACT = ['♥ 설레요', 'ㅋㅋㅋ', 'ㅠㅠ 감동', '와…'];
+  const ICON_FILM = '<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2" fill="#4A3B5C"/><path d="M10 10l5 2.5-5 2.5z" fill="#FFD27A" stroke="#FFD27A"/><path d="M7 3l3 3M17 3l-3 3"/></svg>';
+  const cinema = { id: null, startedAt: 0, pausedAt: 0, paused: false };
+  let date = null;
+  const ytId = u => { const m = String(u).trim().match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/); return m ? m[1] : null; };
+  const cineSec = () => !cinema.id ? 0 : Math.max(0, ((cinema.paused ? cinema.pausedAt : performance.now()) - cinema.startedAt) / 1000);
+  const mmss = t => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t) % 60).padStart(2, '0')}`;
+
+  function enterCinema() { say(me, '영화 보러 가요', 1500); setScene('cinema'); }
+  function renderScreen() {
+    const sc = $('#cineScreen');
+    sc.classList.toggle('paused', !!cinema.id && cinema.paused);
+    $('#cineBeam').classList.toggle('on', !!cinema.id && !cinema.paused);
+    if (!cinema.id) {
+      sc.innerHTML = `${ICON_FILM}<div style="font-family:var(--display);font-size:22px">지금은 상영 중인 영상이 없어요</div><div style="font-size:14px;color:#C9C7D1">스크린 앞에서 Space를 누르고 유튜브 링크를 올려 보세요</div>`;
+      return;
+    }
+    sc.innerHTML = `<div class="cine-film"></div>
+      <span class="cine-tag">YouTube</span>
+      ${cinema.paused ? '<svg style="position:relative" width="64" height="64" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="rgba(20,20,28,.6)"/><rect x="8" y="7" width="3" height="10" rx="1" fill="#FFF8EE"/><rect x="13" y="7" width="3" height="10" rx="1" fill="#FFF8EE"/></svg>' : ''}
+      <div style="position:relative;font-size:13px;color:#E4E2EA">연습 버전이라 영상은 나오지 않아요</div>
+      <div class="cine-bar"><span class="grow">${cinema.paused ? '일시정지' : '같이 보는 중'} · 영상 ${esc(cinema.id)}</span><span id="cineTime">${mmss(cineSec())}</span></div>`;
+  }
+  function tickScreen() {
+    const t = $('#cineTime');
+    if (t) t.textContent = mmss(cineSec());
+    const m = $('#cineModalTime', panel);
+    if (m) m.textContent = mmss(cineSec());
+  }
+  function cineReact(o) {
+    const xs = others.filter(x => x.scene === 'cinema' && (!date || x === date.p));
+    if (!xs.length) return;
+    setTimeout(() => { const w = date ? date.p : pick(xs); say(w, pick(o)); }, 900 + Math.random() * 700);
+  }
+  function startMovie(id) {
+    cinema.id = id; cinema.paused = false; cinema.startedAt = cinema.pausedAt = performance.now();
+    renderScreen();
+    sound('chime');
+    toast('상영을 시작했어요. 영화관에 있는 모두가 같은 장면을 봐요');
+    addChat('알림', '영화관에서 새 영상을 상영해요');
+    cineReact(date ? ['좋아요! 이거 봐요 ♥', '오 이거 궁금했어요'] : ['오 이거 보고 싶었어요', '불 꺼 주세요!', '팝콘 준비 완료']);
+  }
+  function togglePause() {
+    const now = performance.now();
+    if (cinema.paused) { cinema.startedAt += now - cinema.pausedAt; cinema.paused = false; toast('다시 재생해요. 모두의 화면이 같이 움직여요'); }
+    else { cinema.pausedAt = now; cinema.paused = true; toast('일시정지했어요. 모두의 화면이 같이 멈춰요'); cineReact(['앗 멈췄다', '화장실 다녀와요?']); }
+    renderScreen();
+  }
+  function openCinema() {
+    const n = others.filter(o => o.scene === 'cinema').length + 1;
+    const d = date;
+    const watchUrl = cinema.id ? `https://www.youtube.com/watch?v=${cinema.id}` : '';
+    openModal(`${head(d ? '둘이서 영화 보기' : '사랑방 영화관', d ? `${esc(d.p.name)}님과 커플석에 나란히 앉았어요` : `관객 ${n}명이 같은 영상을 같은 시간으로 함께 봐요`, ICON_FILM)}
+      <div class="reward" style="background:${cinema.id ? 'var(--lemon)' : 'var(--white)'}">${cinema.id ? `<span style="flex:1"><b>${cinema.paused ? '일시정지' : '상영 중'}</b> · 영상 ${esc(cinema.id)}</span><b id="cineModalTime">${mmss(cineSec())}</b>` : '<span>아직 상영 중인 영상이 없어요. 유튜브 링크를 올리면 바로 상영해요.</span>'}</div>
+      <label for="cineUrl" style="font-weight:700;font-size:14px">${cinema.id ? '다른 영상으로 바꾸기' : '유튜브 링크'}</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="cineUrl" class="fb-input" style="flex:1;min-width:200px" type="url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/..."><button type="button" class="btn primary" id="cinePlay">상영하기</button></div>
+      <p id="cineErr" class="small" role="alert" style="margin:0;color:var(--rose-dark)" hidden>유튜브 영상 링크가 아니에요. youtube.com/watch?v=… 이나 youtu.be/… 링크를 붙여 넣어 주세요.</p>
+      ${cinema.id ? `<div class="chips"><button type="button" class="btn small" id="cinePause">${cinema.paused ? '다시 재생' : '일시정지'}</button><button type="button" class="btn small" id="cineRestart">처음부터</button><a class="btn small" href="${watchUrl}" target="_blank" rel="noopener noreferrer">유튜브에서 열기</a></div>
+      <div class="chips">${CINE_REACT.map(r => `<button type="button" class="chip" data-react="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : ''}
+      <p class="small" style="margin:0">연습 버전에서는 영상이 나오지 않아요. 실제 버전에서는 이 스크린에 유튜브 영상이 나오고, 누가 재생하거나 멈추면 영화관에 있는 모두에게 똑같이 적용돼요.</p>
+      ${d ? '<p class="small" style="margin:0">창을 닫아도 같이 보는 중이에요. 스크린 앞에서 Space를 누르면 이 창이 다시 열려요.</p>' : ''}
+      <div class="actions"><button type="button" class="btn" data-close-now>${d ? '창 닫기' : '스크린에서 물러나기'}</button>${d ? '<button type="button" class="btn primary" id="cineEnd">영화 다 봤어요</button>' : ''}</div>`, false, false, true);
+    if (d) $('#cineEnd', panel).addEventListener('click', () => { closeModal(); if (date && date.kind === 'movie') endDate(); });
+    const input = $('#cineUrl', panel);
+    const play = () => {
+      const id = ytId(input.value);
+      if (!id) { $('#cineErr', panel).hidden = false; input.focus(); return; }
+      startMovie(id); openCinema();
+    };
+    $('#cinePlay', panel).addEventListener('click', play);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); play(); } });
+    input.addEventListener('input', () => { $('#cineErr', panel).hidden = true; });
+    if (!cinema.id) { input.focus(); if (d) cineReact(['어떤 거 볼까요?', '보고 싶은 거 골라 줘요!']); return; }
+    $('#cinePause', panel).addEventListener('click', () => { togglePause(); openCinema(); });
+    $('#cineRestart', panel).addEventListener('click', () => { cinema.startedAt = cinema.pausedAt = performance.now(); renderScreen(); toast('처음부터 다시 봐요'); openCinema(); });
+    $$('[data-react]', panel).forEach(b => b.addEventListener('click', () => {
+      const r = b.dataset.react;
+      say(me, r, 2000);
+      floaty(560 + Math.random() * 100, 300, r.startsWith('♥') ? HEART(30) : esc(r), r.startsWith('♥') ? 'h' : '');
+      if (Math.random() < 0.6) cineReact(r.startsWith('♥') ? ['♥', '(두근)'] : [r]);
+    }));
+  }
+  function buyPopcorn() {
+    say(me, '팝콘 하나 주세요!', 1800);
+    sound('pop');
+    setTimeout(() => { floaty(me.x, me.y - SIZE[me.lv] - 20, '팝콘 냠냠'); if (date) say(date.p, '같이 먹어요 ♥', 2000); }, 700);
+  }
+
+  /* ---------- 같이 나가기: 번화가 산책 · 영화 ---------- */
+  const OUTINGS = [
+    { kind: 'walk', ask: '번화가 같이 걸을래요?', yes: ['좋아요! 같이 걸어요', '마침 산책하고 싶었어요 ♥'], no: ['오늘은 좀 피곤해요 ㅠ', '다음에 같이 걸어요!'] },
+    { kind: 'movie', ask: '영화 보러 갈래요?', yes: ['좋아요! 같이 가요 ♥', '팝콘은 제가 살게요!'], no: ['오늘은 여기서 이야기만 해요 ㅎㅎ', '다음에 꼭 같이 가요!'] },
+  ];
+  const outing = k => OUTINGS.find(o => o.kind === k);
+  const WALK_BUBBLES = ['분수 예쁘다', '저 가게 뭐 생길까요?', '같이 걸으니까 좋아요', '♥', '영화관 들어가 볼래요?', '오늘 날씨 좋네요'];
+  const WALK_MS = 60000;
+  const roomBtns = on => $$('[data-room-out]', panel).forEach(b => { b.disabled = !on; });
+
+  function askMovie(kind) {
+    if (!room || room.movieAsked) return;
+    const o = outing(kind);
+    room.movieAsked = true;
+    roomBtns(false);
+    room.log.push({ me: true, text: o.ask });
+    say(me, o.ask, 2000);
+    renderRoomLog();
+    setTimeout(() => {
+      if (!room) return;
+      if (Math.random() < 0.8) { roomReply(pick(o.yes)); sound('chime'); setTimeout(() => goOut(kind), 1400); }
+      else roomReply(pick(o.no));
+    }, 1300);
+  }
+  function partnerAskMovie() {
+    if (!room || room.movieAsked) return;
+    const o = pick(OUTINGS);
+    room.movieAsked = true;
+    room.askKind = o.kind;
+    roomReply(o.ask);
+    $('#movieAskText', panel).innerHTML = `<b>${esc(room.p.name)}님</b>이 ${o.kind === 'walk' ? '번화가를 같이 걷자고' : '영화 보러 가자고'} 해요`;
+    $('#movieAsk', panel).hidden = false;
+    roomBtns(false);
+    sound('chime');
+  }
+  function answerMovie(yes) {
+    if (!room) return;
+    $('#movieAsk', panel).hidden = true;
+    room.log.push({ me: true, text: yes ? '좋아요, 가요!' : '다음에 같이 가요!' });
+    renderRoomLog();
+    if (yes) setTimeout(() => goOut(room.askKind), 900);
+    else setTimeout(() => roomReply('알겠어요 ㅎㅎ 다음에 꼭이요'), 1000);
+  }
+  function goOut(kind) {
+    if (!room) return;
+    const r = room;
+    room = null; promise = null;
+    delete panel.dataset.room;
+    closeModal();
+    $('#roomShade').hidden = true;
+    const lock = $('#roomLock'); if (lock) lock.remove();
+    gainLove(3, '약속을 지켜서');
+    startOuting(r.p, kind);
+  }
+  function inviteOut(p, kind) {
+    closeModal();
+    if (date) { toast(`지금은 ${date.p.name}님과 함께 있어요`); return; }
+    const o = outing(kind);
+    p.wait = Math.max(p.wait, 5);
+    me.face = p.x < me.x ? 'left' : 'right';
+    p.face = me.x < p.x ? 'left' : 'right';
+    say(me, o.ask, 2500);
+    addChat(CHAT_TAG[scene], `${myName()} → ${p.name}: ${o.ask}`);
+    setTimeout(() => {
+      say(p, '음…', 1100);
+      setTimeout(() => {
+        if (date) return;
+        if (Math.random() < 0.65) { say(p, pick(o.yes), 2500); sound('chime'); burstHearts(p.x, p.y - SIZE[p.lv]); setTimeout(() => startOuting(p, kind), 1200); }
+        else { say(p, pick(o.no), 3000); toast(`${p.name}님이 다음에 가자고 했어요`); }
+      }, 1200);
+    }, 900);
+  }
+  function startOuting(p, kind) {
+    if (date) return;
+    date = { p, kind, until: performance.now() + WALK_MS };
+    clearTimeout(p.homeTimer);
+    if (promise && promise.p === p) { clearTimeout(promise.timer); promise = null; }
+    p.goal = null; p.arrived = false; p.wait = 0;
+    const dest = kind === 'movie' ? 'cinema' : 'street';
+    say(me, kind === 'movie' ? '영화 보러 가요!' : '번화가로 가요!', 1500);
+    const begin = () => {
+      if (!date) return;
+      if (kind === 'movie') { seatMovie(); return; }
+      date.until = performance.now() + WALK_MS;
+      p.scene = scene; p.x = me.x - 48; p.y = me.y + 6;
+      toast(`${p.name}님과 같이 걸어요. 1분 동안 어디든 같이 다녀요`);
+      addChat('알림', `${p.name}님과 번화가 산책을 시작했어요`);
+      burstHearts(me.x, me.y - SIZE[me.lv]);
+    };
+    if (scene === dest) { begin(); return; }
+    p.scene = dest;
+    setScene(dest);
+    setTimeout(begin, 800);
+  }
+  function seatMovie() {
+    if (!date || scene !== 'cinema') return;
+    date.kind = 'movie';
+    date.p.scene = 'cinema';
+    [me.x, me.y] = COUPLE.a; me.face = 'right'; me.moving = false;
+    [date.p.x, date.p.y] = COUPLE.b; date.p.face = 'left';
+    draw(me); draw(date.p);
+    bigHeart(COUPLE.x, COUPLE.y - 110); burstHearts(COUPLE.x, COUPLE.y - 70);
+    addChat('알림', `${date.p.name}님과 영화관 커플석에 앉았어요`);
+    openCinema();
+  }
+  function tickWalk(free) {
+    if (!date || promise) return;
+    const bar = $('#promiseBar');
+    bar.hidden = false;
+    if (date.kind === 'movie') { bar.querySelector('span').textContent = `${date.p.name}님과 영화 보는 중 · 스크린 앞에서 Space로 창을 열어요`; return; }
+    const left = Math.max(0, date.until - performance.now());
+    if (left < 10000 && !date.warned) { date.warned = true; say(date.p, '곧 가 봐야 해요… 영화관 갈래요?', 3000); toast('산책이 10초 남았어요. 영화관에 들어가면 같이 영화를 봐요'); }
+    bar.querySelector('span').textContent = `${date.p.name}님과 같이 걷는 중 · ${mmss(Math.ceil(left / 1000))} 남음 · 영화관에 들어가면 같이 영화를 봐요`;
+    if (left <= 0 && free) endWalk();
+  }
+  function endWalk() {
+    const d = date;
+    date = null;
+    $('#promiseBar').hidden = true;
+    say(d.p, '같이 걸어서 좋았어요 ♥', 2500);
+    setTimeout(() => say(me, '저도요! 또 걸어요', 2500), 700);
+    sendHomeLater(d.p, 3500);
+    toast(`${d.p.name}님과 산책을 마쳤어요`);
+    gainLove(3, '같이 산책해서');
+  }
+  function endDate() {
+    const d = date;
+    date = null;
+    say(me, '오늘 영화 재밌었어요!', 2500);
+    setTimeout(() => say(d.p, '저도요! 다음에 또 봐요 ♥', 2500), 700);
+    sendHomeLater(d.p, 3500);
+    toast(`${d.p.name}님과 영화를 다 봤어요`);
+    gainLove(5, '약속을 지키고 영화까지 같이 봐서');
+  }
+
+  /* ---------- 의견 게시판 ---------- */
+  const FB_CATS = ['건의', '불편', '칭찬', '아이디어'];
+  const FB_STATUS = { '접수': '#CFE3FA', '검토 중': '#FFF1B8', '반영 예정': '#F7CDD7', '반영 완료': '#D6F0E4', '반영 안 함': '#E4E2EA' };
+  const FB_HOT = 5;
+  const ICON_FB = '<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="#CFE3FA"/><path d="M8 9h8M8 12h5"/></svg>';
+  const statusPill = st => `<span class="status" style="background:${FB_STATUS[st]}">${esc(st)}</span>`;
+  let fbTab = '전체';
+  function openFeedback(tab = fbTab) {
+    fbTab = tab;
+    const F = state.feedback;
+    const list = F.posts.filter(x => !F.hidden.includes(x.id) && (tab === '전체' || (tab === 'HOT' ? x.likes >= FB_HOT : x.category === tab)));
+    const rows = list.length ? list.map(x => `<button type="button" class="fb-row" data-post="${x.id}">
+        <span class="fb-meta"><span class="tagpill" style="padding:2px 8px">${esc(x.category)}</span>${x.likes >= FB_HOT ? '<span class="hot">HOT</span>' : ''}${statusPill(x.status)}${x.mine ? '<span class="lvtag" style="background:var(--rose)">내 글</span>' : ''}</span>
+        <span class="fb-title">${esc(x.title)}</span>
+        <span class="fb-first">${esc(x.body.split('\n')[0])}</span>
+        <span class="small" style="display:flex;align-items:center;gap:4px">${HEART(14)}${x.likes} · 댓글 ${x.comments.length} · 익명</span>
+      </button>`).join('') : '<p class="small" style="margin:0">아직 이 탭에 올라온 의견이 없어요.</p>';
+    openModal(`${head('의견 게시판', '사랑방을 더 좋게 만들 의견을 익명으로 남겨 주세요', ICON_FB)}
+      <div class="row-between">
+        <div class="chips">${['전체', 'HOT', ...FB_CATS].map(c => `<button type="button" class="chip${c === tab ? ' on' : ''}" data-tab="${c}" aria-pressed="${c === tab}">${c}</button>`).join('')}</div>
+        <button type="button" class="btn primary small" id="fbWrite">의견 쓰기</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">${rows}</div>
+      <div class="row-between">
+        <label class="small" style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="fbAdmin" ${F.admin ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--rose)">운영자로 보기 (연습용)</label>
+        ${F.hidden.length ? `<button type="button" class="btn small" id="fbUnhide">숨긴 글 ${F.hidden.length}개 다시 보기</button>` : ''}
+      </div>`, true);
+    $$('[data-tab]', panel).forEach(b => b.addEventListener('click', () => openFeedback(b.dataset.tab)));
+    $$('[data-post]', panel).forEach(b => b.addEventListener('click', () => openFeedbackPost(b.dataset.post)));
+    $('#fbWrite', panel).addEventListener('click', openFeedbackWrite);
+    $('#fbAdmin', panel).addEventListener('change', e => { F.admin = e.target.checked; save(); toast(F.admin ? '운영자로 보고 있어요' : '참여자로 보고 있어요'); });
+    const un = $('#fbUnhide', panel);
+    if (un) un.addEventListener('click', () => { F.hidden = []; save(); openFeedback(); });
+  }
+  function openFeedbackWrite() {
+    let cat = FB_CATS[0];
+    openModal(`${head('의견 쓰기', '글쓴이는 "익명"으로만 보여요', ICON_FB)}
+      <div class="field"><div class="flabel">어떤 의견인가요?</div><div class="chips" id="fbCats">${FB_CATS.map(c => `<button type="button" class="chip${c === cat ? ' on' : ''}" data-cat="${c}" aria-pressed="${c === cat}">${c}</button>`).join('')}</div></div>
+      <div class="field"><label class="flabel" for="fbTitle">제목</label><input id="fbTitle" class="fb-input" type="text" maxlength="40" autocomplete="off" placeholder="한 줄로 적어 주세요"></div>
+      <div class="field"><label class="flabel" for="fbBody">내용</label><textarea id="fbBody" class="lined" rows="6" maxlength="1000" placeholder="불편했던 점, 바라는 점, 좋았던 점을 편하게 적어 주세요"></textarea><div class="row-between small"><span>익명으로 올라가요</span><span id="fbCount">0 / 1000자</span></div></div>
+      <p class="err" id="err" hidden></p>
+      <div class="actions"><button type="button" class="btn" id="fbBack">목록으로</button><button type="button" class="btn primary" id="fbSubmit">올리기</button></div>`);
+    $$('#fbCats .chip', panel).forEach(b => b.addEventListener('click', () => {
+      cat = b.dataset.cat;
+      $$('#fbCats .chip', panel).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+    }));
+    const body = $('#fbBody', panel);
+    body.addEventListener('input', () => { $('#fbCount', panel).textContent = `${body.value.length} / 1000자`; $('#err', panel).hidden = true; });
+    $('#fbBack', panel).addEventListener('click', () => openFeedback());
+    $('#fbSubmit', panel).addEventListener('click', () => {
+      const title = $('#fbTitle', panel).value.trim(), text = body.value.trim(), err = $('#err', panel);
+      if (!title) { err.textContent = '제목을 적어 주세요.'; err.hidden = false; $('#fbTitle', panel).focus(); return; }
+      if (!text) { err.textContent = '내용을 적어 주세요.'; err.hidden = false; body.focus(); return; }
+      const id = 'f' + Date.now();
+      state.feedback.posts.unshift({ id, category: cat, title, body: text, status: '접수', likes: 0, mine: true, comments: [] });
+      save();
+      toast('의견을 올렸어요');
+      openFeedbackPost(id);
+    });
+  }
+  function myLabelFor(x) {
+    if (state.feedback.admin) return '운영자';
+    if (x.mine) return '글쓴이';
+    if (!x.myNo) {
+      const nums = x.comments.map(c => Number((c.label.match(/^익명(\d+)$/) || [])[1] || 0));
+      x.myNo = Math.max(0, ...nums) + 1;
+    }
+    return `익명${x.myNo}`;
+  }
+  function openFeedbackPost(id) {
+    const F = state.feedback, x = F.posts.find(y => y.id === id);
+    if (!x) { openFeedback(); return; }
+    const liked = F.liked.includes(x.id);
+    const comments = x.comments.length ? x.comments.map(c => `<div class="cmt${c.admin ? ' admin' : ''}"><span class="who">${esc(c.label)}${c.mine ? ' (나)' : ''}</span>${esc(c.body)}</div>`).join('') : '<p class="small" style="margin:0">첫 댓글을 남겨 주세요.</p>';
+    openModal(`${head('의견 게시판', '', ICON_FB)}
+      <div class="fb-meta"><span class="tagpill" style="padding:2px 8px">${esc(x.category)}</span>${x.likes >= FB_HOT ? '<span class="hot">HOT</span>' : ''}${statusPill(x.status)}</div>
+      <h3 style="margin:0;font-family:var(--display);font-weight:400;font-size:24px;text-wrap:balance;overflow-wrap:anywhere">${esc(x.title)}</h3>
+      <div class="small">익명${x.mine ? ' (내 글)' : ''}</div>
+      <div class="letter-body" style="font-size:16px;line-height:1.7">${esc(x.body)}</div>
+      <div class="row-between">
+        <button type="button" class="btn small" id="fbLike" aria-pressed="${liked}" style="border-radius:999px;background:${liked ? 'var(--rose-soft)' : 'var(--white)'}" ${x.mine ? 'disabled' : ''}>${HEART(18)}${liked ? '공감했어요' : '공감'} · ${x.likes}</button>
+        ${F.admin ? `<label class="flabel" style="display:flex;align-items:center;gap:8px">상태 <select id="fbStatus" style="height:44px;padding:0 10px;background:var(--white);border:2.5px solid var(--ink);border-radius:12px;font-family:inherit;font-size:14px;color:var(--ink)">${Object.keys(FB_STATUS).map(st => `<option${st === x.status ? ' selected' : ''}>${st}</option>`).join('')}</select></label>` : ''}
+      </div>
+      <div class="field"><div class="flabel">댓글 ${x.comments.length}</div>${comments}</div>
+      <div class="field">
+        <label class="flabel" for="fbCmt">${esc(myLabelFor(x))}(으)로 댓글 달기</label>
+        <textarea id="fbCmt" class="lined" rows="2" maxlength="300" placeholder="300자 안에서 적어 주세요"></textarea>
+        <p class="err" id="err" hidden>댓글을 한 글자 이상 적어 주세요.</p>
+      </div>
+      ${x.mine ? '' : '<div class="row-between"><span class="small">불편한 글이면 숨기거나 신고할 수 있어요.</span><span style="display:flex;gap:8px"><button type="button" class="btn small" id="fbHide">숨기기</button><button type="button" class="btn small" id="fbReport">신고하기</button></span></div>'}
+      <div class="actions"><button type="button" class="btn" id="fbBack">목록으로</button><button type="button" class="btn primary" id="fbSend">댓글 달기</button></div>`, true);
+    const like = $('#fbLike', panel);
+    if (!x.mine) like.addEventListener('click', () => {
+      if (F.liked.includes(x.id)) return;
+      F.liked.push(x.id); x.likes++; save();
+      if (x.likes === FB_HOT) toast('공감 5개가 모여 HOT 의견이 됐어요');
+      openFeedbackPost(x.id);
+    });
+    const st = $('#fbStatus', panel);
+    if (st) st.addEventListener('change', () => { x.status = st.value; save(); toast(`상태를 "${x.status}"(으)로 바꿨어요`); openFeedbackPost(x.id); });
+    $('#fbBack', panel).addEventListener('click', () => openFeedback());
+    $('#fbSend', panel).addEventListener('click', () => {
+      const ta = $('#fbCmt', panel), text = ta.value.trim();
+      if (!text) { $('#err', panel).hidden = false; ta.focus(); return; }
+      const label = myLabelFor(x);
+      x.comments.push({ label, body: text, mine: true, admin: label === '운영자' });
+      save();
+      openFeedbackPost(x.id);
+    });
+    const hide = $('#fbHide', panel);
+    if (hide) hide.addEventListener('click', () => { F.hidden.push(x.id); save(); toast('이 의견을 숨겼어요'); openFeedback(); });
+    const report = $('#fbReport', panel);
+    if (report) report.addEventListener('click', () => { report.disabled = true; report.textContent = '신고했어요'; toast('신고했어요. 3명이 신고하면 모두에게서 숨겨져요'); });
+  }
+
+  const randomName = () => `${pick(ADJ)} ${pick(ANIMAL)}`;
+  function openProfile() {
+    const draft = { name: (state.profile && state.profile.name) || randomName(), color: myColor() };
+    const render = focusId => {
+      openModal(`${head(playing ? '내 모습 바꾸기' : (state.profile ? '다시 왔군요!' : '사랑방에 들어가기'), '닉네임은 무작위로 정해져서 누군지 알 수 없어요.')}
+        <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+          <div style="width:110px;height:120px;flex:none;display:grid;place-items:center;background:var(--rose-soft);border:2.5px solid var(--ink);border-radius:18px"><div class="a-grow">${charSVG(Math.max(2, levelOf(state.love).lv), draft.color, true, 80)}</div></div>
+          <div class="field" style="flex:1;min-width:200px">
+            <div class="flabel">내 닉네임</div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-family:var(--display);font-size:24px">${esc(draft.name)}</span><button type="button" class="btn small" id="reroll">다른 이름</button></div>
+            <div class="flabel" style="margin-top:6px">옷 색</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">${COLORS.map(([c, n]) => `<button type="button" class="swatch${c === draft.color ? ' on' : ''}" id="sw-${n}" data-color="${c}" style="background:${c}" aria-label="${n}" aria-pressed="${c === draft.color}"></button>`).join('')}</div>
+          </div>
+        </div>
+        <div class="actions"><button type="button" class="btn primary" id="enter">${playing ? '이 모습으로 바꾸기' : '이 모습으로 들어가기'}</button></div>`);
+      $('#reroll', panel).addEventListener('click', () => { draft.name = randomName(); render('reroll'); });
+      $$('[data-color]', panel).forEach(b => b.addEventListener('click', () => { draft.color = b.dataset.color; render(b.id); }));
+      $('#enter', panel).addEventListener('click', () => {
+        state.profile = { ...draft }; save();
+        me.name = draft.name; me.color = draft.color;
+        me.el.querySelector('.tag').textContent = `${draft.name} (나)`;
+        setLook(me); renderHud();
+        closeModal(); startGame();
+      });
+      if (focusId) $('#' + focusId, panel).focus();
+    };
+    render();
+  }
+
+  function ladderHTML(cur) {
+    return `<div class="ladder">${LEVELS.map(l => `<div class="rung${l.lv === cur ? ' now' : ''}${l.lv > cur ? ' locked' : ''}">${charSVG(l.lv, myColor(), true, 30 + l.lv * 6)}<b>Lv.${l.lv}</b><span>${l.name}</span><span class="small">사랑 ${l.need}개</span></div>`).join('')}</div>`;
+  }
+  function openNpc() {
+    state.npcMet = true; save(); renderHud();
+    const l = levelOf(state.love);
+    openModal(`${head('사랑방 주인', '사랑방에 온 걸 환영해요')}
+      <p style="margin:0;line-height:1.7">여기서는 누구나 이름 없이 사랑 고민을 나눠요. 고민을 털어놓거나 다른 사람 고민에 답해 주면, 마음이 전해진 만큼 캐릭터가 <b>사랑</b>을 먹고 자라요.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;font-size:14px">
+        <div class="reply" style="background:var(--white)">우체통에 편지 보내기 <b style="color:var(--rose-dark)">+3</b></div>
+        <div class="reply" style="background:var(--rose-soft)">고민에 답장 쓰기 <b style="color:var(--rose-dark)">+5</b></div>
+        <div class="reply" style="background:var(--lemon)">내 고민이 공감 받기 <b style="color:var(--rose-dark)">+1</b></div>
+        <div class="reply" style="background:var(--sky)">퀘스트 깨기 <b style="color:var(--rose-dark)">보너스</b></div>
+      </div>
+      <div class="field"><div class="flabel">자라는 단계 · 지금 Lv.${l.lv} ${l.name}</div>${ladderHTML(l.lv)}</div>
+      <div class="actions"><button type="button" class="btn" id="editMe">닉네임 · 옷 색 바꾸기</button><button type="button" class="btn primary" data-close>알겠어요</button></div>`);
+    $('#editMe', panel).addEventListener('click', () => openProfile());
+  }
+
+  function showLevelUp(l) {
+    const prev = LEVELS[l.lv - 2];
+    openModal(`<span style="font-size:13px;color:var(--honey);font-weight:700">LEVEL UP</span>
+      <div class="lvstage">
+        <span class="ring"></span><span class="ring b"></span>
+        <div class="a-grow">${charSVG(l.lv, myColor(), true, 110)}</div>
+        ${[[-80, -60], [80, -50], [-70, 50], [76, 56], [0, -84]].map(([dx, dy], i) => `<span class="burst" style="--dx:${dx}px;--dy:${dy}px;animation-delay:${i * 0.3}s"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z" fill="${i % 2 ? '#FFD27A' : '#F2B6C3'}"/></svg></span>`).join('')}
+      </div>
+      <h2 style="margin:0;font-family:var(--display);font-weight:400;font-size:28px">사랑을 먹고 쑥 자랐어요!</h2>
+      <p style="margin:0;color:#E4E2EA">Lv.${prev.lv} ${prev.name} → Lv.${l.lv} ${l.name} · ${l.item}</p>
+      <div class="actions" style="width:100%"><button type="button" class="btn honey" id="brag">마을에 자랑하기</button></div>`, false, true);
+    $('#brag', panel).addEventListener('click', () => {
+      closeModal();
+      addChat('마을', `${myName()}: Lv.${l.lv} ${l.name}가 됐어요!`);
+      say(me, `Lv.${l.lv} 됐어요!`, 3000);
+      burstHearts(me.x, me.y - SIZE[me.lv]);
+      others.forEach((o, i) => setTimeout(() => say(o, pick(['축하해요!', '우와 멋져요', '♥'])), 500 + i * 400));
+    });
+  }
+
+  /* ---------- 처음부터 ---------- */
+  let resetArmed = false, resetTimer = 0;
+  $('#resetBtn').addEventListener('click', e => {
+    const b = e.currentTarget;
+    if (!resetArmed) { resetArmed = true; b.textContent = '한 번 더 누르면 기록이 지워져요'; resetTimer = setTimeout(() => { resetArmed = false; b.textContent = '처음부터 다시 하기'; }, 4000); return; }
+    clearTimeout(resetTimer); resetArmed = false; b.textContent = '처음부터 다시 하기';
+    state = fresh(); save();
+    me.lv = levelOf(state.love).lv; me.name = myName(); me.color = myColor();
+    me.el.querySelector('.tag').textContent = `${myName()} (나)`; setLook(me);
+    me.x = 300; me.y = 470;
+    renderHud();
+    toast('처음 상태로 돌아왔어요');
+  });
+
+  renderHud();
+  addChat('마을', '설레는 다람쥐: 게시판에 새 고민 올라왔어요!');
+})();
+</script>

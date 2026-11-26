@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>사랑 먹고 자라기</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&amp;family=Gowun+Dodum&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A8324E}a:hover{color:#7E2238}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes eat{0%{transform:translate(110px,-40px) scale(1);opacity:0}15%{opacity:1}80%{transform:translate(0,0) scale(.6);opacity:1}100%{transform:translate(0,0) scale(0);opacity:0}}
+@keyframes burst{0%{transform:translate(0,0) scale(.3);opacity:0}25%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1);opacity:0}}
+@keyframes grow{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes ring{0%{transform:scale(.8);opacity:.8}100%{transform:scale(1.5);opacity:0}}
+@keyframes fill{from{width:0}}
+.bob{animation:bob 1.6s ease-in-out infinite}
+.eat{animation:eat 2.2s ease-in infinite}
+.burst{animation:burst 1.8s ease-out infinite}
+.grow{animation:grow 1.4s ease-in-out infinite}
+.ring{animation:ring 1.8s ease-out infinite}
+.fill{animation:fill 1.6s ease-out both}
+@media (prefers-reduced-motion:reduce){.bob,.eat,.burst,.grow,.ring,.fill{animation:none}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; padding: 36px 48px; background: #BFE0B0; font-family: 'Gowun Dodum', sans-serif; color: #2B2A33; display: flex; flex-direction: column; gap: 24px">
+
+  <div style="display: flex; align-items: flex-end; justify-content: space-between">
+    <div>
+      <h1 style="margin: 0; font-family: 'Jua', sans-serif; font-weight: 400; font-size: 34px">사랑 먹고 자라기</h1>
+      <p style="margin: 4px 0 0; font-size: 16px; color: #3F3D47">고민을 털어놓고, 다른 사람의 고민에 답해 줄수록 내 캐릭터가 사랑을 먹고 자라요.</p>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; background: #FFF8EE; border: 2.5px solid #2B2A33; border-radius: 999px; font-size: 15px">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z" fill="#E8607A" stroke="#2B2A33" stroke-width="1.8"/></svg>
+      지금까지 먹은 사랑 <b>24개</b>
+    </div>
+  </div>
+
+  <div style="display: flex; align-items: flex-end; justify-content: space-between; padding: 24px 32px 20px; background: #FFF8EE; border: 3px solid #2B2A33; border-radius: 24px; box-shadow: 0 8px 0 #2B2A33">
+
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 10px; width: 150px">
+      <svg width="64" height="76" viewBox="-10 -14 64 72" aria-hidden="true"><ellipse cx="22" cy="54" rx="14" ry="3" fill="#2B2A33" opacity=".15"/><ellipse cx="22" cy="32" rx="17" ry="21" fill="#FFFFFF" stroke="#2B2A33" stroke-width="2.5"/><path d="M8 30 l6 -5 l5 5 l6 -5 l5 5 l6 -5" fill="none" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/><path d="M22 45 s-5-3-6.5-6 a3.5 3.5 0 0 1 6.5-3 a3.5 3.5 0 0 1 6.5 3 c-1.5 3-6.5 6-6.5 6z" fill="#E8607A"/></svg>
+      <span style="font-family: 'Jua', sans-serif; font-size: 17px">Lv.1 사랑 알</span>
+      <span style="font-size: 13px; color: #55535E">처음 들어오면</span>
+    </div>
+
+    <svg width="28" height="20" viewBox="0 0 28 20" aria-hidden="true" style="margin-bottom: 70px"><path d="M2 10 h20 M16 3 l7 7 -7 7" fill="none" stroke="#2B2A33" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 10px; width: 150px">
+      <svg width="74" height="84" viewBox="-10 -14 64 72" aria-hidden="true"><ellipse cx="22" cy="54" rx="12" ry="3" fill="#2B2A33" opacity=".15"/><rect x="12" y="34" width="20" height="16" rx="8" fill="#E8607A" stroke="#2B2A33" stroke-width="2.5"/><circle cx="22" cy="24" r="14" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2.5"/><circle cx="17" cy="25" r="2" fill="#2B2A33"/><circle cx="27" cy="25" r="2" fill="#2B2A33"/><ellipse cx="14" cy="30" rx="2.6" ry="1.6" fill="#F4A3B4"/><ellipse cx="30" cy="30" rx="2.6" ry="1.6" fill="#F4A3B4"/><path d="M10 17 L12 7 L18 13 Z" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/><path d="M34 17 L32 7 L26 13 Z" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/></svg>
+      <span style="font-family: 'Jua', sans-serif; font-size: 17px">Lv.2 아기</span>
+      <span style="font-size: 13px; color: #55535E">사랑 10개</span>
+    </div>
+
+    <svg width="28" height="20" viewBox="0 0 28 20" aria-hidden="true" style="margin-bottom: 70px"><path d="M2 10 h20 M16 3 l7 7 -7 7" fill="none" stroke="#2B2A33" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+
+    <div style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 170px; padding: 14px 0 12px; background: #F7CDD7; border: 3px solid #2B2A33; border-radius: 20px">
+      <span style="position: absolute; top: -16px; padding: 3px 12px; background: #C8405E; color: #FFFFFF; border: 2px solid #2B2A33; border-radius: 999px; font-size: 13px; font-weight: 700">지금 여기</span>
+      <svg class="bob" width="90" height="102" viewBox="-10 -14 64 72" aria-hidden="true"><ellipse cx="22" cy="54" rx="14" ry="3" fill="#2B2A33" opacity=".15"/><rect x="9" y="28" width="26" height="22" rx="10" fill="#E8607A" stroke="#2B2A33" stroke-width="2.5"/><path d="M10 31 h24 v6 h-24 z" fill="#FFD27A" stroke="#2B2A33" stroke-width="2"/><path d="M28 37 l3 9 l-6 0 z" fill="#FFD27A" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/><circle cx="22" cy="20" r="15" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2.5"/><circle cx="16.5" cy="20" r="2" fill="#2B2A33"/><circle cx="27.5" cy="20" r="2" fill="#2B2A33"/><ellipse cx="13" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/><ellipse cx="31" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/><path d="M9 12 L11 1 L18 8 Z" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/><path d="M35 12 L33 1 L26 8 Z" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/></svg>
+      <span style="font-family: 'Jua', sans-serif; font-size: 18px">Lv.3 어린이</span>
+      <div style="width: 130px; height: 10px; background: #FFFFFF; border: 2px solid #2B2A33; border-radius: 999px; overflow: hidden"><div class="fill" style="width: 80%; height: 100%; background: #E8607A"></div></div>
+      <span style="font-size: 13px; color: #3F3D47">사랑 30개 · 목도리</span>
+    </div>
+
+    <svg width="28" height="20" viewBox="0 0 28 20" aria-hidden="true" style="margin-bottom: 70px"><path d="M2 10 h20 M16 3 l7 7 -7 7" fill="none" stroke="#2B2A33" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 5"/></svg>
+
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 10px; width: 150px; opacity: .55">
+      <svg width="104" height="116" viewBox="-10 -14 64 72" aria-hidden="true"><ellipse cx="22" cy="54" rx="14" ry="3" fill="#2B2A33" opacity=".15"/><path d="M35 38 L46 2" stroke="#2B2A33" stroke-width="1.5"/><path d="M46 4 s-7-4-8.5-8 a4.5 4.5 0 0 1 8.5-3.5 a4.5 4.5 0 0 1 8.5 3.5 c-1.5 4-8.5 8-8.5 8z" fill="#E8607A" stroke="#2B2A33" stroke-width="2"/><rect x="9" y="28" width="26" height="22" rx="10" fill="#E8607A" stroke="#2B2A33" stroke-width="2.5"/><path d="M10 31 h24 v6 h-24 z" fill="#FFD27A" stroke="#2B2A33" stroke-width="2"/><circle cx="22" cy="20" r="15" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2.5"/><circle cx="16.5" cy="20" r="2" fill="#2B2A33"/><circle cx="27.5" cy="20" r="2" fill="#2B2A33"/><ellipse cx="13" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/><ellipse cx="31" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/><path d="M9 12 L11 1 L18 8 Z" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/><path d="M35 12 L33 1 L26 8 Z" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/></svg>
+      <span style="font-family: 'Jua', sans-serif; font-size: 17px">Lv.4 사랑둥이</span>
+      <span style="font-size: 13px; color: #3F3D47">사랑 60개 · 하트 풍선</span>
+    </div>
+
+    <svg width="28" height="20" viewBox="0 0 28 20" aria-hidden="true" style="margin-bottom: 70px"><path d="M2 10 h20 M16 3 l7 7 -7 7" fill="none" stroke="#2B2A33" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 5"/></svg>
+
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 10px; width: 160px; opacity: .55">
+      <svg width="120" height="134" viewBox="-10 -14 64 72" aria-hidden="true"><ellipse cx="22" cy="54" rx="16" ry="3" fill="#2B2A33" opacity=".15"/><ellipse cx="3" cy="36" rx="9" ry="12" fill="#FFFFFF" stroke="#2B2A33" stroke-width="2.2"/><ellipse cx="41" cy="36" rx="9" ry="12" fill="#FFFFFF" stroke="#2B2A33" stroke-width="2.2"/><rect x="9" y="28" width="26" height="22" rx="10" fill="#E8607A" stroke="#2B2A33" stroke-width="2.5"/><path d="M10 31 h24 v6 h-24 z" fill="#FFD27A" stroke="#2B2A33" stroke-width="2"/><circle cx="22" cy="20" r="15" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2.5"/><circle cx="16.5" cy="20" r="2" fill="#2B2A33"/><circle cx="27.5" cy="20" r="2" fill="#2B2A33"/><ellipse cx="13" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/><ellipse cx="31" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/><path d="M9 12 L11 1 L18 8 Z" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/><path d="M35 12 L33 1 L26 8 Z" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/><path d="M13 4 L15 -8 L22 -1 L29 -8 L31 4 Z" fill="#FFD27A" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/></svg>
+      <span style="font-family: 'Jua', sans-serif; font-size: 17px">Lv.5 사랑방 지킴이</span>
+      <span style="font-size: 13px; color: #3F3D47">사랑 100개 · 왕관과 날개</span>
+    </div>
+  </div>
+
+  <div style="flex: 1; display: flex; gap: 24px; min-height: 0">
+
+    <div style="flex: 1; box-sizing: border-box; padding: 24px 28px; background: #FFFFFF; border: 3px solid #2B2A33; border-radius: 24px; box-shadow: 0 8px 0 #2B2A33; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0 0 4px; font-family: 'Jua', sans-serif; font-weight: 400; font-size: 22px">사랑을 모으는 방법</h2>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #FFF8EE; border: 2px solid #2B2A33; border-radius: 12px; font-size: 15px"><span style="flex: 1">우체통에 고민 편지 보내기</span><b style="font-family: 'Jua', sans-serif; font-weight: 400; color: #A8324E; font-size: 17px">+3</b></div>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #F7CDD7; border: 2px solid #2B2A33; border-radius: 12px; font-size: 15px"><span style="flex: 1">다른 사람 고민에 답장 쓰기</span><b style="font-family: 'Jua', sans-serif; font-weight: 400; color: #A8324E; font-size: 17px">+5</b></div>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #FFF1B8; border: 2px solid #2B2A33; border-radius: 12px; font-size: 15px"><span style="flex: 1">내 답장이 "도움 됐어요"를 받으면</span><b style="font-family: 'Jua', sans-serif; font-weight: 400; color: #A8324E; font-size: 17px">+10</b></div>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #FFF8EE; border: 2px solid #2B2A33; border-radius: 12px; font-size: 15px"><span style="flex: 1">내 고민이나 답장에 공감을 받으면</span><b style="font-family: 'Jua', sans-serif; font-weight: 400; color: #A8324E; font-size: 17px">+1</b></div>
+    </div>
+
+    <div style="width: 440px; box-sizing: border-box; padding: 22px 28px; background: #2B2A33; color: #FFFFFF; border: 3px solid #2B2A33; border-radius: 24px; box-shadow: 0 8px 0 #1A1920; display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; overflow: hidden">
+      <span style="font-size: 13px; color: #FFD27A; font-weight: 700">레벨업 연출</span>
+      <div style="position: relative; width: 140px; height: 130px; display: flex; align-items: center; justify-content: center">
+        <span class="ring" style="position: absolute; width: 110px; height: 110px; border: 3px solid #FFD27A; border-radius: 50%"></span>
+        <span class="ring" style="position: absolute; width: 110px; height: 110px; border: 3px solid #F2B6C3; border-radius: 50%; animation-delay: .9s"></span>
+        <svg class="grow" width="92" height="104" viewBox="-10 -14 64 72" aria-hidden="true"><path d="M35 38 L46 2" stroke="#FFFFFF" stroke-width="1.5"/><path d="M46 4 s-7-4-8.5-8 a4.5 4.5 0 0 1 8.5-3.5 a4.5 4.5 0 0 1 8.5 3.5 c-1.5 4-8.5 8-8.5 8z" fill="#E8607A" stroke="#2B2A33" stroke-width="2"/><rect x="9" y="28" width="26" height="22" rx="10" fill="#E8607A" stroke="#2B2A33" stroke-width="2.5"/><path d="M10 31 h24 v6 h-24 z" fill="#FFD27A" stroke="#2B2A33" stroke-width="2"/><circle cx="22" cy="20" r="15" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2.5"/><path d="M14 20 q2.5 -3 5 0 M25 20 q2.5 -3 5 0" fill="none" stroke="#2B2A33" stroke-width="2" stroke-linecap="round"/><ellipse cx="13" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/><ellipse cx="31" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/><path d="M9 12 L11 1 L18 8 Z" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/><path d="M35 12 L33 1 L26 8 Z" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/></svg>
+        <svg class="eat" style="position: absolute; left: 56px; top: 64px" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z" fill="#E8607A" stroke="#FFFFFF" stroke-width="1.8"/></svg>
+        <svg class="burst" style="position: absolute; left: 60px; top: 56px; --dx: -70px; --dy: -50px" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z" fill="#F2B6C3"/></svg>
+        <svg class="burst" style="position: absolute; left: 60px; top: 56px; --dx: 70px; --dy: -40px; animation-delay: .4s" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z" fill="#FFD27A"/></svg>
+        <svg class="burst" style="position: absolute; left: 60px; top: 56px; --dx: -60px; --dy: 40px; animation-delay: .8s" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z" fill="#E8607A"/></svg>
+        <svg class="burst" style="position: absolute; left: 60px; top: 56px; --dx: 64px; --dy: 46px; animation-delay: 1.2s" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z" fill="#F2B6C3"/></svg>
+      </div>
+      <div style="font-family: 'Jua', sans-serif; font-size: 24px">사랑을 먹고 쑥 자랐어요!</div>
+      <div style="font-size: 14px; color: #E4E2EA">Lv.3 어린이 → Lv.4 사랑둥이 · 하트 풍선을 얻었어요</div>
+      <button style="margin-top: 6px; height: 44px; padding: 0 28px; background: #FFD27A; color: #2B2A33; border: 2.5px solid #FFFFFF; border-radius: 999px; font-family: 'Jua', sans-serif; font-size: 17px; cursor: pointer">마을에 자랑하기</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

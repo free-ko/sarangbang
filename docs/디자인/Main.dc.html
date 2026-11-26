@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>사랑방 마을</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&amp;family=Gowun+Dodum&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A8324E}a:hover{color:#7E2238}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes up{0%{transform:translateY(0) scale(.5);opacity:0}20%{opacity:1}100%{transform:translateY(-60px) scale(1);opacity:0}}
+@keyframes wave{0%,100%{transform:translateX(0)}50%{transform:translateX(28px)}}
+@keyframes bottle{0%,100%{transform:translateY(0) rotate(-12deg)}50%{transform:translateY(-8px) rotate(10deg)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(46,158,91,.6)}100%{box-shadow:0 0 0 10px rgba(46,158,91,0)}}
+@keyframes pop{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes cloud{from{transform:translateX(-220px)}to{transform:translateX(1500px)}}
+@keyframes twinkle{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:1;transform:scale(1)}}
+@keyframes fill{from{width:0}}
+@keyframes toast{0%{transform:translateY(30px);opacity:0}10%,80%{transform:translateY(0);opacity:1}100%{transform:translateY(30px);opacity:0}}
+.bob{animation:bob 1.6s ease-in-out infinite}
+.up{animation:up 2.1s ease-out infinite}
+.wave{animation:wave 3.2s ease-in-out infinite}
+.bottle{animation:bottle 2.6s ease-in-out infinite}
+.pulse{animation:pulse 1.5s ease-out infinite}
+.pop{animation:pop 1.2s ease-in-out infinite}
+.cloud{animation:cloud 45s linear infinite}
+.twinkle{animation:twinkle 1.8s ease-in-out infinite}
+.fill{animation:fill 1.4s ease-out both}
+.toast{animation:toast 5s ease-in-out infinite}
+@keyframes ringpulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.14);opacity:.55}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.ringpulse{animation:ringpulse 1.3s ease-in-out infinite}
+.bounce{animation:bounce .9s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.bob,.up,.wave,.bottle,.pulse,.pop,.cloud,.twinkle,.fill,.toast,.ringpulse,.bounce{animation:none}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; position: relative; overflow: hidden; background: #BFE0B0; font-family: 'Gowun Dodum', sans-serif; color: #2B2A33">
+
+  <div style="position: absolute; left: 0; right: 0; top: 400px; height: 64px; background: #EADBB8"></div>
+  <div style="position: absolute; left: 610px; top: 270px; width: 64px; height: 200px; background: #EADBB8"></div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 170px; height: 56px; background: #F1E3C2"></div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 176px; background: #8FCBE0; border-top: 4px solid #FFFFFF"></div>
+  <div class="wave" style="position: absolute; left: 140px; bottom: 90px; width: 120px; height: 6px; border-radius: 3px; background: #B8E0EE"></div>
+  <div class="wave" style="position: absolute; left: 520px; bottom: 50px; width: 160px; height: 6px; border-radius: 3px; background: #B8E0EE; animation-delay: 1s"></div>
+  <div class="wave" style="position: absolute; left: 980px; bottom: 110px; width: 110px; height: 6px; border-radius: 3px; background: #B8E0EE; animation-delay: 2s"></div>
+  <div class="wave" style="position: absolute; left: 760px; bottom: 30px; width: 90px; height: 6px; border-radius: 3px; background: #B8E0EE; animation-delay: .5s"></div>
+
+  <svg class="cloud" style="position: absolute; left: 0; top: 78px; opacity: .9" width="120" height="50" viewBox="0 0 120 50" aria-hidden="true"><path d="M20 44 a16 16 0 0 1 4 -31 a22 22 0 0 1 40 -4 a18 18 0 0 1 32 12 a12 12 0 0 1 4 23 z" fill="#FFFFFF" stroke="#2B2A33" stroke-width="2.5" stroke-linejoin="round"/></svg>
+  <svg class="cloud" style="position: absolute; left: 0; top: 170px; opacity: .8; animation-duration: 62s; animation-delay: -30s" width="90" height="38" viewBox="0 0 120 50" aria-hidden="true"><path d="M20 44 a16 16 0 0 1 4 -31 a22 22 0 0 1 40 -4 a18 18 0 0 1 32 12 a12 12 0 0 1 4 23 z" fill="#FFFFFF" stroke="#2B2A33" stroke-width="2.5" stroke-linejoin="round"/></svg>
+
+  <svg class="twinkle" style="position: absolute; left: 494px; top: 120px" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="#FFD27A" stroke="#2B2A33" stroke-width="1.5" stroke-linejoin="round"/></svg>
+  <svg class="twinkle" style="position: absolute; left: 790px; top: 150px; animation-delay: .6s" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="#FFD27A" stroke="#2B2A33" stroke-width="1.5" stroke-linejoin="round"/></svg>
+  <svg class="twinkle" style="position: absolute; left: 760px; top: 84px; animation-delay: 1.2s" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="#FFD27A" stroke="#2B2A33" stroke-width="1.5" stroke-linejoin="round"/></svg>
+
+  <svg style="position: absolute; left: 60px; top: 150px" width="70" height="90" viewBox="0 0 70 90" aria-hidden="true"><rect x="30" y="55" width="10" height="30" rx="3" fill="#9A6B45" stroke="#2B2A33" stroke-width="2.5"/><circle cx="35" cy="38" r="30" fill="#7DBB6A" stroke="#2B2A33" stroke-width="2.5"/><circle cx="24" cy="30" r="6" fill="#95CC82"/></svg>
+  <svg style="position: absolute; left: 400px; top: 110px" width="70" height="90" viewBox="0 0 70 90" aria-hidden="true"><rect x="30" y="55" width="10" height="30" rx="3" fill="#9A6B45" stroke="#2B2A33" stroke-width="2.5"/><circle cx="35" cy="38" r="30" fill="#7DBB6A" stroke="#2B2A33" stroke-width="2.5"/><circle cx="24" cy="30" r="6" fill="#95CC82"/></svg>
+  <svg style="position: absolute; left: 1150px; top: 150px" width="70" height="90" viewBox="0 0 70 90" aria-hidden="true"><rect x="30" y="55" width="10" height="30" rx="3" fill="#9A6B45" stroke="#2B2A33" stroke-width="2.5"/><circle cx="35" cy="38" r="30" fill="#F2B6C3" stroke="#2B2A33" stroke-width="2.5"/><circle cx="24" cy="30" r="6" fill="#F7CDD7"/></svg>
+  <svg style="position: absolute; left: 860px; top: 480px" width="70" height="90" viewBox="0 0 70 90" aria-hidden="true"><rect x="30" y="55" width="10" height="30" rx="3" fill="#9A6B45" stroke="#2B2A33" stroke-width="2.5"/><circle cx="35" cy="38" r="30" fill="#F2B6C3" stroke="#2B2A33" stroke-width="2.5"/><circle cx="24" cy="30" r="6" fill="#F7CDD7"/></svg>
+
+  <svg style="position: absolute; left: 512px; top: 92px" width="260" height="190" viewBox="0 0 260 190" aria-hidden="true">
+    <rect x="34" y="78" width="192" height="106" rx="6" fill="#FFF1DC" stroke="#2B2A33" stroke-width="3"/>
+    <path d="M14 84 L130 14 L246 84 Z" fill="#C8405E" stroke="#2B2A33" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="108" y="116" width="44" height="68" rx="22" fill="#9A6B45" stroke="#2B2A33" stroke-width="3"/>
+    <rect x="54" y="106" width="36" height="32" rx="4" fill="#FFD27A" stroke="#2B2A33" stroke-width="3"/>
+    <rect x="170" y="106" width="36" height="32" rx="4" fill="#FFD27A" stroke="#2B2A33" stroke-width="3"/>
+    <path d="M130 66 s-11-7-14-13 a7 7 0 0 1 14-6 a7 7 0 0 1 14 6 c-3 6-14 13-14 13z" fill="#FFFFFF" stroke="#2B2A33" stroke-width="2.5"/>
+  </svg>
+  <div style="position: absolute; left: 590px; top: 50px; padding: 6px 16px; background: #FFF8EE; border: 2.5px solid #2B2A33; border-radius: 999px; font-family: 'Jua', sans-serif; font-size: 18px">사랑방</div>
+
+  <svg class="bob" style="position: absolute; left: 470px; top: 236px; animation-delay: .2s" width="44" height="56" viewBox="0 0 44 56" aria-hidden="true"><ellipse cx="22" cy="53" rx="14" ry="3" fill="#2B2A33" opacity=".15"/><rect x="9" y="28" width="26" height="22" rx="10" fill="#6C8FD9" stroke="#2B2A33" stroke-width="2.5"/><circle cx="22" cy="20" r="15" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2.5"/><circle cx="16.5" cy="20" r="2" fill="#2B2A33"/><circle cx="27.5" cy="20" r="2" fill="#2B2A33"/><ellipse cx="13" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/><ellipse cx="31" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/><path d="M6 16 Q22 -4 38 16 L36 8 Q22 -10 8 8 Z" fill="#7A5C48" stroke="#2B2A33" stroke-width="2"/></svg>
+  <div style="position: absolute; left: 300px; top: 176px; width: 210px; padding: 10px 14px; background: #FFFFFF; border: 2.5px solid #2B2A33; border-radius: 14px; font-size: 14px; line-height: 1.45">
+    <div style="font-family: 'Jua', sans-serif; font-size: 13px; color: #A8324E; margin-bottom: 2px">사랑방 주인</div>
+    어서 와요! 우체통에 고민을 넣거나, 바닷가에서 유리병을 주워 보세요.
+  </div>
+
+  <div class="ringpulse" style="position: absolute; left: 182px; top: 380px; width: 108px; height: 30px; box-sizing: border-box; border: 3px dashed #F2B640; border-radius: 50%; background: rgba(255,210,122,.35)"></div>
+  <svg style="position: absolute; left: 196px; top: 286px" width="80" height="112" viewBox="0 0 80 112" aria-hidden="true">
+    <rect x="34" y="56" width="12" height="52" fill="#9A6B45" stroke="#2B2A33" stroke-width="2.5"/>
+    <path d="M10 60 V30 a30 26 0 0 1 60 0 V60 Z" fill="#E2574C" stroke="#2B2A33" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="24" y="30" width="32" height="6" rx="3" fill="#2B2A33"/>
+    <rect x="66" y="14" width="4" height="26" fill="#2B2A33"/>
+    <path d="M70 14 h12 v10 h-12 z" fill="#FFD27A" stroke="#2B2A33" stroke-width="2"/>
+  </svg>
+  <div class="pop" style="position: absolute; left: 168px; top: 244px; display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: #2B2A33; color: #FFFFFF; border-radius: 10px; font-size: 14px">
+    <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 52px; height: 22px; padding: 0 6px; background: #FFFFFF; color: #2B2A33; border-radius: 5px; font-size: 12px; font-weight: 700">Space</span>
+    편지 쓰기
+  </div>
+
+  <svg class="bob" style="position: absolute; left: 290px; top: 384px" width="52" height="66" viewBox="0 0 44 56" aria-hidden="true"><ellipse cx="22" cy="53" rx="14" ry="3" fill="#2B2A33" opacity=".18"/><rect x="9" y="28" width="26" height="22" rx="10" fill="#E8607A" stroke="#2B2A33" stroke-width="2.5"/><circle cx="22" cy="20" r="15" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2.5"/><circle cx="16.5" cy="20" r="2" fill="#2B2A33"/><circle cx="27.5" cy="20" r="2" fill="#2B2A33"/><ellipse cx="13" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/><ellipse cx="31" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/><path d="M9 12 L11 1 L18 8 Z" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/><path d="M35 12 L33 1 L26 8 Z" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/></svg>
+  <div style="position: absolute; left: 254px; top: 454px; padding: 3px 10px; background: #C8405E; color: #FFFFFF; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap">수줍은 고양이 (나)</div>
+  <svg class="up" style="position: absolute; left: 300px; top: 372px" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z" fill="#E8607A" stroke="#2B2A33" stroke-width="2"/></svg>
+  <svg class="up" style="position: absolute; left: 322px; top: 368px; animation-delay: .7s" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z" fill="#F2B6C3" stroke="#2B2A33" stroke-width="2"/></svg>
+  <svg class="up" style="position: absolute; left: 310px; top: 374px; animation-delay: 1.4s" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z" fill="#E8607A" stroke="#2B2A33" stroke-width="2"/></svg>
+  <div class="up" style="position: absolute; left: 348px; top: 376px; font-family: 'Jua', sans-serif; font-size: 18px; color: #C8405E; white-space: nowrap; animation-duration: 2.8s">+5 사랑</div>
+
+  <svg class="bob" style="position: absolute; left: 760px; top: 396px; animation-delay: .5s" width="44" height="56" viewBox="0 0 44 56" aria-hidden="true"><ellipse cx="22" cy="53" rx="14" ry="3" fill="#2B2A33" opacity=".15"/><rect x="9" y="28" width="26" height="22" rx="10" fill="#F2B640" stroke="#2B2A33" stroke-width="2.5"/><circle cx="22" cy="20" r="15" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2.5"/><circle cx="16.5" cy="20" r="2" fill="#2B2A33"/><circle cx="27.5" cy="20" r="2" fill="#2B2A33"/><ellipse cx="13" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/><ellipse cx="31" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/></svg>
+  <div style="position: absolute; left: 734px; top: 456px; padding: 3px 10px; background: #FFFFFF; border: 2px solid #2B2A33; border-radius: 999px; font-size: 12px; white-space: nowrap">비 오는 펭귄</div>
+  <div class="bounce" style="position: absolute; left: 790px; top: 352px; display: flex; align-items: center; justify-content: center; width: 38px; height: 32px; background: #FFFFFF; border: 2.5px solid #2B2A33; border-radius: 12px 12px 12px 2px; animation-duration: 1.6s">
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z" fill="#E8607A" stroke="#2B2A33" stroke-width="1.8"/></svg>
+  </div>
+
+  <svg class="bob" style="position: absolute; left: 1010px; top: 520px; animation-delay: .9s" width="44" height="56" viewBox="0 0 44 56" aria-hidden="true"><ellipse cx="22" cy="53" rx="14" ry="3" fill="#2B2A33" opacity=".15"/><rect x="9" y="28" width="26" height="22" rx="10" fill="#7DBB6A" stroke="#2B2A33" stroke-width="2.5"/><circle cx="22" cy="20" r="15" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2.5"/><circle cx="16.5" cy="20" r="2" fill="#2B2A33"/><circle cx="27.5" cy="20" r="2" fill="#2B2A33"/><ellipse cx="13" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/><ellipse cx="31" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/><circle cx="22" cy="4" r="4" fill="#E8607A" stroke="#2B2A33" stroke-width="2"/></svg>
+  <div style="position: absolute; left: 980px; top: 580px; padding: 3px 10px; background: #FFFFFF; border: 2px solid #2B2A33; border-radius: 999px; font-size: 12px; white-space: nowrap">설레는 다람쥐</div>
+  <div class="bounce" style="position: absolute; left: 1040px; top: 478px; padding: 4px 10px; background: #FFFFFF; border: 2.5px solid #2B2A33; border-radius: 12px 12px 12px 2px; font-family: 'Jua', sans-serif; font-size: 14px; animation-duration: 1.9s; animation-delay: .3s">ㅎㅎ 반가워요</div>
+
+  <svg style="position: absolute; left: 820px; top: 258px" width="160" height="136" viewBox="0 0 160 136" aria-hidden="true">
+    <rect x="22" y="70" width="10" height="62" fill="#9A6B45" stroke="#2B2A33" stroke-width="2.5"/>
+    <rect x="128" y="70" width="10" height="62" fill="#9A6B45" stroke="#2B2A33" stroke-width="2.5"/>
+    <rect x="6" y="6" width="148" height="92" rx="8" fill="#D9A066" stroke="#2B2A33" stroke-width="3"/>
+    <rect x="20" y="20" width="34" height="30" rx="3" fill="#FFF8EE" stroke="#2B2A33" stroke-width="2" transform="rotate(-4 37 35)"/>
+    <rect x="62" y="18" width="34" height="30" rx="3" fill="#F7CDD7" stroke="#2B2A33" stroke-width="2" transform="rotate(3 79 33)"/>
+    <rect x="106" y="22" width="34" height="30" rx="3" fill="#FFF1B8" stroke="#2B2A33" stroke-width="2" transform="rotate(-2 123 37)"/>
+    <rect x="38" y="56" width="34" height="30" rx="3" fill="#CFE3FA" stroke="#2B2A33" stroke-width="2" transform="rotate(2 55 71)"/>
+    <rect x="84" y="58" width="34" height="30" rx="3" fill="#FFF8EE" stroke="#2B2A33" stroke-width="2" transform="rotate(-3 101 73)"/>
+  </svg>
+  <div class="bounce" style="position: absolute; left: 976px; top: 244px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; background: #FFD27A; border: 2.5px solid #2B2A33; border-radius: 50%; font-family: 'Jua', sans-serif; font-size: 18px">!</div>
+  <div style="position: absolute; left: 834px; top: 218px; padding: 5px 14px; background: #FFF8EE; border: 2.5px solid #2B2A33; border-radius: 999px; font-family: 'Jua', sans-serif; font-size: 16px">사랑방 게시판</div>
+
+  <svg class="bottle" style="position: absolute; left: 340px; bottom: 92px" width="26" height="40" viewBox="0 0 26 40" aria-hidden="true"><rect x="9" y="2" width="8" height="8" rx="2" fill="#B07A4C" stroke="#2B2A33" stroke-width="2"/><path d="M8 10 h10 v4 q6 4 6 10 v10 a4 4 0 0 1 -4 4 h-14 a4 4 0 0 1 -4 -4 v-10 q0 -6 6 -10 z" fill="#D6F0E4" stroke="#2B2A33" stroke-width="2.2"/><rect x="7" y="20" width="12" height="12" rx="2" fill="#FFF8EE" stroke="#2B2A33" stroke-width="1.5"/></svg>
+  <svg class="bottle" style="position: absolute; left: 700px; bottom: 74px; animation-delay: .8s" width="26" height="40" viewBox="0 0 26 40" aria-hidden="true"><rect x="9" y="2" width="8" height="8" rx="2" fill="#B07A4C" stroke="#2B2A33" stroke-width="2"/><path d="M8 10 h10 v4 q6 4 6 10 v10 a4 4 0 0 1 -4 4 h-14 a4 4 0 0 1 -4 -4 v-10 q0 -6 6 -10 z" fill="#D6F0E4" stroke="#2B2A33" stroke-width="2.2"/><rect x="7" y="20" width="12" height="12" rx="2" fill="#F7CDD7" stroke="#2B2A33" stroke-width="1.5"/></svg>
+  <svg class="bottle" style="position: absolute; left: 870px; bottom: 120px; animation-delay: 1.6s" width="26" height="40" viewBox="0 0 26 40" aria-hidden="true"><rect x="9" y="2" width="8" height="8" rx="2" fill="#B07A4C" stroke="#2B2A33" stroke-width="2"/><path d="M8 10 h10 v4 q6 4 6 10 v10 a4 4 0 0 1 -4 4 h-14 a4 4 0 0 1 -4 -4 v-10 q0 -6 6 -10 z" fill="#D6F0E4" stroke="#2B2A33" stroke-width="2.2"/><rect x="7" y="20" width="12" height="12" rx="2" fill="#FFF8EE" stroke="#2B2A33" stroke-width="1.5"/></svg>
+  <div style="position: absolute; left: 520px; bottom: 124px; padding: 5px 14px; background: #FFF8EE; border: 2.5px solid #2B2A33; border-radius: 999px; font-family: 'Jua', sans-serif; font-size: 16px">유리병 바닷가</div>
+
+  <div style="position: absolute; right: 24px; top: 84px; width: 220px; box-sizing: border-box; padding: 8px; background: #FFF8EE; border: 2.5px solid #2B2A33; border-radius: 14px">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin: 0 2px 6px; font-family: 'Jua', sans-serif; font-size: 13px"><span>사랑방 마을</span><span style="color: #55535E">미니맵</span></div>
+    <div style="position: relative; height: 120px; overflow: hidden; background: #BFE0B0; border: 2px solid #2B2A33; border-radius: 8px">
+      <div style="position: absolute; left: 0; right: 0; top: 63px; height: 10px; background: #EADBB8"></div>
+      <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 26px; background: #8FCBE0"></div>
+      <div style="position: absolute; left: 92px; top: 16px; width: 22px; height: 18px; background: #C8405E; border: 1.5px solid #2B2A33; border-radius: 3px"></div>
+      <div style="position: absolute; left: 32px; top: 46px; width: 10px; height: 12px; background: #E2574C; border: 1.5px solid #2B2A33; border-radius: 3px"></div>
+      <div style="position: absolute; left: 130px; top: 44px; width: 20px; height: 12px; background: #D9A066; border: 1.5px solid #2B2A33; border-radius: 2px"></div>
+      <span style="position: absolute; left: 122px; top: 62px; width: 8px; height: 8px; background: #FFFFFF; border: 1.5px solid #2B2A33; border-radius: 50%"></span>
+      <span style="position: absolute; left: 160px; top: 82px; width: 8px; height: 8px; background: #FFFFFF; border: 1.5px solid #2B2A33; border-radius: 50%"></span>
+      <span class="ringpulse" style="position: absolute; left: 47px; top: 60px; width: 11px; height: 11px; background: #E8607A; border: 2px solid #2B2A33; border-radius: 50%"></span>
+    </div>
+  </div>
+
+  <div style="position: absolute; right: 24px; top: 268px; width: 220px; box-sizing: border-box; padding: 12px 14px; background: #FFF8EE; border: 2.5px solid #2B2A33; border-radius: 14px; display: flex; flex-direction: column; gap: 9px">
+    <div style="display: flex; align-items: center; gap: 6px; font-family: 'Jua', sans-serif; font-size: 16px">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h11v15a3 3 0 0 1-3 3H6"/><path d="M8 3a3 3 0 0 0-3 3v12a3 3 0 0 0 6 0V8H5"/><path d="M12 8h4M12 12h4"/></svg>
+      오늘의 퀘스트
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; font-size: 13px">
+      <span style="width: 16px; height: 16px; flex: none; box-sizing: border-box; border: 2px solid #2B2A33; border-radius: 4px; background: #FFFFFF"></span>
+      <span style="flex: 1">고민 편지 보내기 0/1</span>
+      <b style="color: #A8324E">♥+3</b>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; font-size: 13px">
+      <span style="width: 16px; height: 16px; flex: none; box-sizing: border-box; border: 2px solid #2B2A33; border-radius: 4px; background: #FFFFFF"></span>
+      <span style="flex: 1">답장 쓰기 1/2</span>
+      <b style="color: #A8324E">♥+10</b>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #55535E">
+      <span style="width: 16px; height: 16px; flex: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 2px solid #2B2A33; border-radius: 4px; background: #2E9E5B"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg></span>
+      <span style="flex: 1; text-decoration: line-through">공감 3번 누르기 3/3</span>
+      <b>완료</b>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 24px; bottom: 20px; width: 360px; box-sizing: border-box; padding: 10px 12px; background: rgba(43,42,51,.82); color: #FFFFFF; border: 2.5px solid #2B2A33; border-radius: 14px; font-size: 13px; line-height: 1.6">
+    <div><span style="color: #9FD7A8">[마을]</span> 설레는 다람쥐: 게시판에 새 고민 올라왔어요!</div>
+    <div><span style="color: #9FD7A8">[마을]</span> 비 오는 펭귄: 답장 고마워요</div>
+    <div><span style="color: #FFD27A">[알림]</span> 수줍은 고양이님이 사랑 5개를 먹었어요</div>
+    <label style="display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 4px 8px; background: rgba(255,255,255,.14); border-radius: 8px; color: #E4E2EA">
+      <span style="padding: 0 6px; background: #FFFFFF; color: #2B2A33; border-radius: 4px; font-size: 11px; font-weight: 700">Enter</span>
+      <input type="text" placeholder="채팅하기" aria-label="채팅 입력" style="flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: #FFFFFF; font-family: inherit; font-size: 13px">
+    </label>
+  </div>
+
+  <div style="position: absolute; left: 50%; bottom: 20px; margin-left: -158px; display: flex; gap: 8px; padding: 8px; background: #FFF8EE; border: 2.5px solid #2B2A33; border-radius: 16px; box-shadow: 0 5px 0 #2B2A33">
+    <button aria-label="편지 쓰기, 단축키 1" style="position: relative; width: 64px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: #F7CDD7; border: 3px solid #C8405E; border-radius: 12px; font-family: inherit; font-size: 11px; color: #2B2A33; cursor: pointer">
+      <span style="position: absolute; top: 2px; left: 5px; font-size: 11px; font-weight: 700">1</span>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+      편지
+    </button>
+    <button aria-label="유리병 줍기, 단축키 2" style="position: relative; width: 64px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: #FFFFFF; border: 2.5px solid #2B2A33; border-radius: 12px; font-family: inherit; font-size: 11px; color: #2B2A33; cursor: pointer">
+      <span style="position: absolute; top: 2px; left: 5px; font-size: 11px; font-weight: 700">2</span>
+      <svg width="16" height="24" viewBox="0 0 26 40" aria-hidden="true"><rect x="9" y="2" width="8" height="8" rx="2" fill="#B07A4C" stroke="#2B2A33" stroke-width="2.5"/><path d="M8 10 h10 v4 q6 4 6 10 v10 a4 4 0 0 1 -4 4 h-14 a4 4 0 0 1 -4 -4 v-10 q0 -6 6 -10 z" fill="#D6F0E4" stroke="#2B2A33" stroke-width="2.5"/></svg>
+      유리병
+    </button>
+    <button aria-label="게시판, 단축키 3" style="position: relative; width: 64px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: #FFFFFF; border: 2.5px solid #2B2A33; border-radius: 12px; font-family: inherit; font-size: 11px; color: #2B2A33; cursor: pointer">
+      <span style="position: absolute; top: 2px; left: 5px; font-size: 11px; font-weight: 700">3</span>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 16v5M17 16v5M7 8h4M13 11h4"/></svg>
+      게시판
+    </button>
+    <button aria-label="감정 표현, 단축키 4" style="position: relative; width: 64px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: #FFFFFF; border: 2.5px solid #2B2A33; border-radius: 12px; font-family: inherit; font-size: 11px; color: #2B2A33; cursor: pointer">
+      <span style="position: absolute; top: 2px; left: 5px; font-size: 11px; font-weight: 700">4</span>
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z" fill="#E8607A" stroke="#2B2A33" stroke-width="1.8"/></svg>
+      감정
+    </button>
+  </div>
+
+  <div class="toast" style="position: absolute; left: 50%; bottom: 116px; margin-left: -200px; width: 400px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #2B2A33; color: #FFFFFF; border-radius: 14px; font-size: 14px">
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z" fill="#E8607A" stroke="#FFFFFF" stroke-width="1.6"/></svg>
+    <span style="flex: 1">비 오는 펭귄이 내 답장에 공감했어요</span>
+    <b style="color: #FFD27A; font-family: 'Jua', sans-serif; font-weight: 400; font-size: 16px">+1 사랑</b>
+  </div>
+
+  <div style="position: absolute; left: 24px; top: 108px; width: 280px; box-sizing: border-box; padding: 12px 14px; background: #FFF8EE; border: 2.5px solid #2B2A33; border-radius: 16px; display: flex; gap: 12px; align-items: center">
+    <div style="width: 56px; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; background: #F7CDD7; border: 2px solid #2B2A33; border-radius: 14px">
+      <svg class="bob" width="36" height="46" viewBox="0 0 44 56" aria-hidden="true"><rect x="9" y="28" width="26" height="22" rx="10" fill="#E8607A" stroke="#2B2A33" stroke-width="2.5"/><path d="M10 31 h24 v6 h-24 z" fill="#FFD27A" stroke="#2B2A33" stroke-width="2"/><circle cx="22" cy="20" r="15" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2.5"/><circle cx="16.5" cy="20" r="2" fill="#2B2A33"/><circle cx="27.5" cy="20" r="2" fill="#2B2A33"/><ellipse cx="13" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/><ellipse cx="31" cy="25" rx="3" ry="1.8" fill="#F4A3B4"/><path d="M9 12 L11 1 L18 8 Z" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/><path d="M35 12 L33 1 L26 8 Z" fill="#FFE3CC" stroke="#2B2A33" stroke-width="2" stroke-linejoin="round"/></svg>
+    </div>
+    <div style="flex: 1; min-width: 0">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <span style="font-family: 'Jua', sans-serif; font-size: 16px">Lv.3 어린이</span>
+        <span style="font-size: 12px; color: #55535E">사랑 24 / 30</span>
+      </div>
+      <div style="margin-top: 6px; height: 12px; background: #FFFFFF; border: 2px solid #2B2A33; border-radius: 999px; overflow: hidden">
+        <div class="fill" style="width: 80%; height: 100%; background: #E8607A"></div>
+      </div>
+      <div style="margin-top: 6px; font-size: 12px; color: #55535E">사랑 6개를 더 먹으면 쑥 자라요</div>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 24px; top: 20px; display: flex; align-items: center; gap: 12px; padding: 10px 18px 10px 12px; background: #FFF8EE; border: 2.5px solid #2B2A33; border-radius: 16px">
+    <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z" fill="#E8607A" stroke="#2B2A33" stroke-width="1.6"/></svg>
+    <div>
+      <div style="font-family: 'Jua', sans-serif; font-size: 22px; line-height: 1.1">사랑방</div>
+      <div style="font-size: 13px; color: #55535E">사랑에 대한 고민을 편하게 나눠요</div>
+    </div>
+  </div>
+
+  <div style="position: absolute; right: 24px; top: 20px; display: flex; align-items: center; gap: 10px">
+    <div style="display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; background: #2B2A33; color: #FFFFFF; border: 2.5px solid #2B2A33; border-radius: 999px; font-family: 'Jua', sans-serif; font-size: 15px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="#FFD27A" aria-hidden="true"><path d="M20 15A8 8 0 0 1 9 4a8 8 0 1 0 11 11z"/></svg>
+      저녁 7:30
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; background: #FFF8EE; border: 2.5px solid #2B2A33; border-radius: 999px; font-size: 14px">
+      <span class="pulse" style="width: 9px; height: 9px; border-radius: 50%; background: #2E9E5B"></span>
+      지금 6명이 사랑방에 있어요
+    </div>
+    <button style="position: relative; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; background: #C8405E; color: #FFFFFF; border: 2.5px solid #2B2A33; border-radius: 999px; font-family: 'Jua', sans-serif; font-size: 16px; cursor: pointer">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+      내 편지함
+      <span style="position: absolute; top: -8px; right: -6px; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #FFD27A; color: #2B2A33; border: 2px solid #2B2A33; border-radius: 999px; font-size: 12px">2</span>
+    </button>
+  </div>
+
+  <div style="position: absolute; right: 24px; bottom: 20px; display: flex; align-items: center; gap: 14px; padding: 10px 14px; background: rgba(255,248,238,.94); border: 2.5px solid #2B2A33; border-radius: 14px; font-size: 13px">
+    <div style="display: grid; grid-template-columns: repeat(3, 26px); grid-template-rows: repeat(2, 26px); gap: 3px">
+      <span></span>
+      <span style="display: flex; align-items: center; justify-content: center; background: #FFFFFF; border: 2px solid #2B2A33; border-radius: 5px; font-size: 12px">↑</span>
+      <span></span>
+      <span style="display: flex; align-items: center; justify-content: center; background: #FFFFFF; border: 2px solid #2B2A33; border-radius: 5px; font-size: 12px">←</span>
+      <span style="display: flex; align-items: center; justify-content: center; background: #FFFFFF; border: 2px solid #2B2A33; border-radius: 5px; font-size: 12px">↓</span>
+      <span style="display: flex; align-items: center; justify-content: center; background: #FFFFFF; border: 2px solid #2B2A33; border-radius: 5px; font-size: 12px">→</span>
+    </div>
+    <div style="line-height: 1.6">
+      <div>방향키로 걸어 다녀요</div>
+      <div>장소 앞에서 <b>Space</b>를 눌러요</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
