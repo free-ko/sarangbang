@@ -10,6 +10,8 @@ export type Me = {
   is_admin: boolean;
   /** 내 편지에 새로 달린 답장 수 */
   unread_count?: number;
+  /** 가장 최근에 온 새 답장의 닉네임 */
+  latest_reply_from?: string | null;
   /** 오늘 퀘스트 진행도 */
   quests?: QuestProgress;
 };

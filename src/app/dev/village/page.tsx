@@ -5,20 +5,20 @@ import { Toaster } from "@/shared/ui/toast";
 import type { Me } from "@/features/profile/types";
 
 async function DevWorld({ searchParams }: { searchParams: PageProps<"/dev/village">["searchParams"] }) {
-  const { love } = await searchParams;
+  const { love, rt, name, color } = await searchParams;
   const n = Number(love ?? 6);
   const me: Me = {
-    nickname: "다정한 수달",
-    color: "#E8607A",
+    nickname: typeof name === "string" ? name : "다정한 수달",
+    color: (typeof color === "string" ? `#${color}` : "#E8607A") as Me["color"],
     love: n,
     level: [0, 10, 30, 60, 100].filter((x) => n >= x).length,
     is_admin: false,
   };
-  return <World me={me} />;
+  return <World me={me} realtime={rt === "1"} />;
 }
 
 /**
- * 개발 서버에서만 열리는 마을 미리보기. 로그인 · DB 없이 화면과 이동을 확인할 때 써요. ?love=30 처럼 사랑을 바꿔 볼 수 있어요.
+ * 개발 서버에서만 열리는 마을 미리보기. 로그인 · DB 없이 화면과 이동을 확인할 때 써요. ?love=30 처럼 사랑을, ?rt=1&name=설레는%20펭귄&color=6C8FD9 로 실시간 접속을 확인할 수 있어요.
  * 배포 빌드(production)에서는 404예요.
  */
 export default function DevVillagePage({ searchParams }: PageProps<"/dev/village">) {

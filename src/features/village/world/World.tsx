@@ -19,6 +19,7 @@ import { VillageArt, NpcBubble } from "./VillageArt";
 import { Character } from "./Character";
 import { burstHearts, floaty, say } from "./effects";
 import { useGameLoop, type Dir } from "./useGameLoop";
+import { useVillageChannel } from "../realtime/useVillageChannel";
 import { TitleCard, TopBar } from "../hud/TopBar";
 import { LevelCard, LevelSummary } from "../hud/LevelCard";
 import { Minimap } from "../hud/Minimap";
@@ -88,7 +89,13 @@ const npcMetStore = {
 
 let chatSeq = 0;
 
-export function World({ me }: { me: Me }) {
+type Props = {
+  me: Me;
+  /** 개발 미리보기(/dev)에서는 실시간 채널에 들어가지 않아요 */
+  realtime?: boolean;
+};
+
+export function World({ me, realtime = true }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
   const meRef = useRef<HTMLDivElement>(null);
@@ -114,6 +121,23 @@ export function World({ me }: { me: Me }) {
   const level = levelOf(love).lv;
   /** 창이 열려 있는 동안 레벨이 오르면, 창을 닫은 뒤 레벨업 창을 띄워요 (US-07) */
   const pendingLevel = useRef<number | null>(null);
+  const peerEls = useRef(new Map<string, HTMLDivElement>());
+
+  const channel = useVillageChannel({
+    scene: "village",
+    enabled: realtime,
+    me: { nickname: me.nickname, color: me.color, level },
+    onChat: (meta, text) => {
+      setChat((lines) => [...lines, { id: chatSeq++, kind: "마을", text: `${meta.nickname}: ${text}` }].slice(-4));
+      say(peerEls.current.get(meta.sid) ?? null, text, 3500);
+    },
+    onEmote: (sid) => {
+      const st = channel.states.current.get(sid);
+      say(peerEls.current.get(sid) ?? null, "♥", 2000);
+      if (st && worldRef.current) burstHearts(worldRef.current, st.x, st.y - 52);
+    },
+    onLevel: (sid, lv) => say(peerEls.current.get(sid) ?? null, `Lv.${lv} 됐어요!`, 3000),
+  });
   // 서버에서는 말풍선을 그리지 않고, 브라우저에서 저장값을 읽어요
   const npcMet = useSyncExternalStore(npcMetStore.subscribe, npcMetStore.get, () => true);
 
@@ -127,6 +151,19 @@ export function World({ me }: { me: Me }) {
     isFree: () => modalRef.current === null,
     onZoneChange: setZone,
     onArrive: (z) => openZone(z.id),
+    onTick: (dt, player, dir) => {
+      channel.tick(dt, player, dir);
+      // 다른 참여자 그리기
+      for (const [sid, st] of channel.states.current) {
+        const el = peerEls.current.get(sid);
+        if (!el) continue;
+        el.hidden = !st.known;
+        el.style.transform = `translate(${st.x}px,${st.y}px)`;
+        el.style.zIndex = String(Math.round(st.y));
+        el.classList.toggle("walking", !!(st.dx || st.dy));
+        el.querySelector(".flip")?.classList.toggle("left", st.face === "left");
+      }
+    },
   });
 
   const focusStage = useCallback(() => stageRef.current?.focus({ preventScroll: true }), []);
@@ -160,15 +197,20 @@ export function World({ me }: { me: Me }) {
     focusStage();
   }, [focusStage]);
 
-  const closeModal = useCallback(() => {
+  const closeModal = () => {
     const lv = pendingLevel.current;
     pendingLevel.current = null;
     setModal(lv ? { kind: "levelUp", level: lv } : null);
     if (!lv) focusStage();
-  }, [focusStage]);
+  };
+
+  const channelSendLevel = useRef(channel.sendLevel);
+  useEffect(() => {
+    channelSendLevel.current = channel.sendLevel;
+  });
 
   /** 사랑 · 퀘스트 · 새 답장 수를 서버 값으로 맞춰요 */
-  const refreshMe = useCallback(async () => {
+  const refreshMe = async () => {
     try {
       const fresh = await callRpc<Me | null>("get_me");
       if (!fresh) return;
@@ -178,11 +220,38 @@ export function World({ me }: { me: Me }) {
     } catch {
       // 다음 행동 때 다시 맞춰요
     }
-  }, []);
+  };
+
+  // 접속해 있는 동안 내 편지에 답장이 오면 알려 줘요 (US-05).
+  // replies 테이블은 RLS로 막혀 있어서 DB 변경을 직접 구독하지 않고, 20초마다 get_me로 확인해요.
+  const unreadRef = useRef(unread);
+  useEffect(() => {
+    unreadRef.current = unread;
+  }, [unread]);
+  useEffect(() => {
+    if (!realtime) return;
+    const id = window.setInterval(async () => {
+      if (document.hidden) return;
+      try {
+        const fresh = await callRpc<Me | null>("get_me");
+        const n = fresh?.unread_count ?? 0;
+        if (n > unreadRef.current) {
+          toast(fresh?.latest_reply_from ? `${fresh.latest_reply_from}님이 내 편지에 답장했어요` : "내 편지에 새 답장이 왔어요");
+        }
+        if (fresh) {
+          setUnread(n);
+          setLove(fresh.love);
+          setQuests(fresh.quests ?? {});
+        }
+      } catch {
+        // 다음 확인 때 다시 시도해요
+      }
+    }, 20000);
+    return () => window.clearInterval(id);
+  }, [realtime]);
 
   /** 편지 · 답장 · 공감으로 사랑을 먹었을 때 효과를 보여 줘요 */
-  const applyLove = useCallback(
-    (r: LoveResult, why: string) => {
+  const applyLove = (r: LoveResult, why: string) => {
       const quest = r.quest_done ? QUESTS.find((q) => q.id === r.quest_done) : undefined;
       const base = r.love_gained - (quest?.bonus ?? 0);
       const p = engine.player.current;
@@ -203,13 +272,12 @@ export function World({ me }: { me: Me }) {
         }, 1100);
       }
       setLove(r.love_total);
-      if (r.leveled_up) pendingLevel.current = r.level;
+      if (r.leveled_up) {
+        pendingLevel.current = r.level;
+        channelSendLevel.current(r.level);
+      }
       refreshMe();
-    },
-    // engine.player는 ref라서 바뀌지 않아요
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [addChat, refreshMe],
-  );
+  };
 
   function openZone(id: ZoneId) {
     engine.clearKeys();
@@ -234,6 +302,7 @@ export function World({ me }: { me: Me }) {
   const emote = () => {
     const p = engine.player.current;
     say(meRef.current, "♥", 2000);
+    channel.sendEmote();
     if (worldRef.current) burstHearts(worldRef.current, p.x, p.y - (CHAR_SIZE[level] ?? 52));
   };
 
@@ -250,6 +319,7 @@ export function World({ me }: { me: Me }) {
   const sendChat = (text: string) => {
     addChat("마을", `${me.nickname}: ${text}`);
     say(meRef.current, text, 3500);
+    channel.sendChat(text);
   };
 
   // 키보드
@@ -336,6 +406,20 @@ export function World({ me }: { me: Me }) {
             {!npcMet && <NpcBubble />}
           </div>
 
+          {channel.peers.map((p) => (
+            <Character
+              key={p.sid}
+              ref={(el) => {
+                if (el) {
+                  el.hidden = !channel.states.current.get(p.sid)?.known;
+                  peerEls.current.set(p.sid, el);
+                } else peerEls.current.delete(p.sid);
+              }}
+              name={p.nickname}
+              level={p.level}
+              color={p.color}
+            />
+          ))}
           <Character ref={meRef} name={me.nickname} level={level} color={me.color} me />
 
           <div ref={promptRef} className="prompt" hidden>
@@ -347,7 +431,7 @@ export function World({ me }: { me: Me }) {
           <LevelCard love={love} color={me.color} />
           <TopBar
             sceneName="마을"
-            people={1}
+            people={channel.peers.length + 1}
             unread={unread}
             muted={muted}
             onInbox={() => setModal({ kind: "inbox" })}
@@ -361,6 +445,23 @@ export function World({ me }: { me: Me }) {
           <KeyGuide />
         </div>
       </div>
+
+      {channel.status === "offline" && (
+        <div className="confirm" role="status">
+          <span>연결이 끊겼어요. 다시 연결하고 있어요</span>
+        </div>
+      )}
+      {channel.status === "full" && (
+        <div className="modal">
+          <div className="panel" role="alertdialog" aria-modal="true" style={{ alignItems: "center", textAlign: "center" }}>
+            <h2 style={{ margin: 0, fontFamily: "var(--display)", fontWeight: 400, fontSize: 26 }}>지금 마을이 가득 찼어요</h2>
+            <p style={{ margin: 0 }}>잠시 뒤에 다시 와 주세요.</p>
+            <button type="button" className="btn primary" onClick={() => window.location.reload()}>
+              다시 들어가 보기
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="touch" aria-label="휴대폰 조작 버튼">
         <div className="dpad">

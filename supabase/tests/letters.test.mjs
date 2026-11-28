@@ -55,6 +55,7 @@ export default async function lettersTest({ as, rpc, check, addUser, raw }) {
   const meA = (await rpc(A, "get_me")).data;
   check("글쓴이 사랑: 5+3+공감1 = 9", meA.love === 9, meA);
   check("새 답장 2개", meA.unread_count === 2, meA);
+  check("가장 최근 답장 닉네임", meA.latest_reply_from === "설레는 펭귄", meA);
   check("오늘 퀘스트 send 1", meA.quests.send === 1, meA.quests);
 
   const mine = (await rpc(A, "get_my_letters")).data;

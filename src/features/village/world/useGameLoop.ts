@@ -23,6 +23,8 @@ type Options = {
   onZoneChange: (zone: Zone | null) => void;
   /** 단축키로 걸어간 장소에 도착했을 때 */
   onArrive: (zone: Zone) => void;
+  /** 매 프레임 내 위치를 계산한 뒤 불려요 (다른 참여자 그리기 · 이동 신호 보내기) */
+  onTick?: (dt: number, player: Player, dir: { dx: number; dy: number }) => void;
 };
 
 /**
@@ -72,6 +74,9 @@ export function useGameLoop(opts: Options) {
         p.moving = true;
         if (auto.current) auto.current.still = Math.hypot(p.x - px, p.y - py) < 0.5 ? auto.current.still + dt : 0;
       } else p.moving = false;
+
+      // 실시간으로 보낼 방향: -1 · 0 · 1 (D-13)
+      o.onTick?.(dt, p, { dx: p.moving ? Math.sign(Math.round(dx * 10)) : 0, dy: p.moving ? Math.sign(Math.round(dy * 10)) : 0 });
 
       // 내 캐릭터 그리기
       const el = o.meRef.current;

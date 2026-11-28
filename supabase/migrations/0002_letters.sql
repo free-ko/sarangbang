@@ -554,6 +554,13 @@ begin
     'quests', (
       select coalesce(json_object_agg(q.quest_id, q.progress), '{}'::json)
       from quest_progress q where q.user_id = v_uid and q.day = kst_today()
+    ),
+    -- 가장 최근에 온 새 답장의 닉네임 ("○○님이 내 편지에 답장했어요" 알림용, US-05)
+    'latest_reply_from', (
+      select r.author_nickname from replies r join letters l on l.id = r.letter_id
+      where l.author_id = v_uid and l.deleted_at is null and r.deleted_at is null
+        and r.created_at > l.author_seen_at
+      order by r.created_at desc limit 1
     )
   );
 end;
