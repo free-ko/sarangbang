@@ -5,7 +5,7 @@ import type { LoveResult } from "@/shared/supabase/rpc";
 import { sound } from "@/shared/sound/sound";
 import { toast } from "@/shared/ui/toast";
 import { nowMs, toLocalMs } from "@/shared/time";
-import { COUPLE, MEET_DIST, SCENE_NAME, SPOTS, type SceneId, type SpotId } from "@/features/village/world/constants";
+import { COUPLE, MEET_DIST, SPOTS, type SceneId, type SpotId } from "@/features/village/world/constants";
 import { usePrivateChannel } from "@/features/village/realtime/usePrivateChannel";
 import { brokenHeartHtml } from "./icons";
 import { bumpStood, OUTINGS, pick, WAITING_LINES, type OutingKind } from "./lines";
@@ -706,6 +706,5 @@ export function useMeetup(ctxIn: MeetupCtx) {
       else if (ev === "promise_answer") receiveAnswer("promise", p);
       else if (ev === "outing_answer") receiveAnswer("outing", p);
     },
-    sceneName: (s: SceneId) => SCENE_NAME[s],
   };
 }

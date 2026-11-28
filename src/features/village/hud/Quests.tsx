@@ -25,19 +25,3 @@ export function QuestList({ progress }: { progress: QuestProgress }) {
     </div>
   );
 }
-
-export function QuestCard({ progress }: { progress: QuestProgress }) {
-  return (
-    <div className="hud hud-opt card" style={{ right: 24, top: 268, width: 220, boxSizing: "border-box", padding: "12px 14px", borderRadius: 14, display: "flex", flexDirection: "column", gap: 9 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "var(--display)", fontSize: 16 }}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M8 3h11v15a3 3 0 0 1-3 3H6" />
-          <path d="M8 3a3 3 0 0 0-3 3v12a3 3 0 0 0 6 0V8H5" />
-          <path d="M12 8h4M12 12h4" />
-        </svg>
-        오늘의 퀘스트
-      </div>
-      <QuestList progress={progress} />
-    </div>
-  );
-}

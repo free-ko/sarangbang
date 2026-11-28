@@ -21,10 +21,10 @@ import { GOOD_REPLIES } from "@/features/meetup/lines";
 import { useMeetup } from "@/features/meetup/useMeetup";
 import { CinemaModal } from "@/features/cinema/CinemaModal";
 import { CinemaScreen } from "@/features/cinema/CinemaScreen";
-import { cinemaSec, getCinema, mmss, type CinemaAction, type CinemaResponse, type CinemaState } from "@/features/cinema/cinema";
+import { cinemaError, cinemaSec, getCinema, mmss, setCinema, type CinemaAction, type CinemaResponse, type CinemaState } from "@/features/cinema/cinema";
 import { QUESTS, type QuestProgress } from "@/features/quests/quests";
 import { useWeather } from "@/features/weather/weather";
-import { EMPTY_MUSIC, getMusic, type MusicAction, type MusicResponse, type MusicState } from "@/features/music/music";
+import { EMPTY_MUSIC, getMusic, setMusic, type MusicAction, type MusicResponse, type MusicState } from "@/features/music/music";
 import { MusicModal } from "@/features/music/MusicModal";
 import { CafeMusicArt } from "@/features/music/CafeMusicArt";
 import { OfferModal } from "@/features/meetup/OfferModal";
@@ -686,6 +686,25 @@ export function World({ me, realtime = true }: Props) {
     channelRef.current?.send("music_sync", {});
   }
 
+  /** 스크린 위 버튼으로 일시정지 · 다시 재생. 카페에 있는 모두에게 같이 적용돼요 */
+  async function toggleMusicPause() {
+    try {
+      const action = musicRef.current.paused_at === null ? "pause" : "resume";
+      onMusicChanged(await setMusic(action), action);
+    } catch (e) {
+      toast(cinemaError(e));
+    }
+  }
+
+  async function toggleCinemaPause() {
+    try {
+      const action = cineRef.current.paused_at === null ? "pause" : "resume";
+      onCinemaChanged(await setCinema(action), action);
+    } catch (e) {
+      toast(cinemaError(e));
+    }
+  }
+
   /** 카페 음악 코너로 가서 창을 열어요 */
   function goMusicCorner() {
     const walk = () => engine.walkTo("cafeMusic", 164, 432);
@@ -998,12 +1017,19 @@ export function World({ me, realtime = true }: Props) {
               <CafeArt />
               <CafeMusicArt
                 playing={!!music.video_id && music.paused_at === null}
-                screen={(p) => <CinemaScreen state={music} offset={musicOffset} onDuration={setMusicDuration} liveText={music.title ?? "카페 음악"} {...p} />}
+                screen={(p) => <CinemaScreen
+                    state={music}
+                    offset={musicOffset}
+                    onDuration={setMusicDuration}
+                    liveText={music.title ?? "카페 음악"}
+                    onTogglePause={() => void toggleMusicPause()}
+                    {...p}
+                  />}
               />
             </>
           )}
           {weather && (scene === "village" || scene === "street") && <WeatherLayer weather={weather} />}
-          {scene === "cinema" && <CinemaArt screen={<CinemaScreen state={cine} offset={cineOffset} onDuration={setCineDuration} />} beamOn={!!cine.video_id && cine.paused_at === null} />}
+          {scene === "cinema" && <CinemaArt screen={<CinemaScreen state={cine} offset={cineOffset} onDuration={setCineDuration} onTogglePause={() => void toggleCinemaPause()} />} beamOn={!!cine.video_id && cine.paused_at === null} />}
 
           {roomSpot && (
             <>

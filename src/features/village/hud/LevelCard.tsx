@@ -32,13 +32,6 @@ export function LevelSummary({ love, color }: { love: number; color: string }) {
   );
 }
 
-export function LevelCard({ love, color }: { love: number; color: string }) {
-  return (
-    <div className="hud hud-opt card" style={{ left: 24, top: 108, width: 290, boxSizing: "border-box", padding: "12px 14px", display: "flex", gap: 12, alignItems: "center" }}>
-      <LevelSummary love={love} color={color} />
-    </div>
-  );
-}
 
 /** 왼쪽 위 작은 레벨 표시. 누르면 사랑방 주인 창처럼 자세한 성장 단계를 볼 수 있어요 */
 export function LevelChip({ love, color, onOpen }: { love: number; color: string; onOpen: () => void }) {

@@ -59,17 +59,3 @@ export function TopBar({ peopleText, unread, onInbox }: Props) {
     </div>
   );
 }
-
-export function TitleCard() {
-  return (
-    <div className="hud card" style={{ left: 24, top: 20, display: "flex", alignItems: "center", gap: 12, padding: "10px 18px 10px 12px" }}>
-      <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z" fill="#E8607A" stroke="#2B2A33" strokeWidth="1.6" />
-      </svg>
-      <div>
-        <div style={{ fontFamily: "var(--display)", fontSize: 22, lineHeight: 1.1 }}>사랑방</div>
-        <div style={{ fontSize: 13, color: "var(--ink-soft)" }}>사랑에 대한 고민을 편하게 나눠요</div>
-      </div>
-    </div>
-  );
-}
