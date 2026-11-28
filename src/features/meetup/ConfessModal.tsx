@@ -1,0 +1,112 @@
+"use client";
+
+import { useState } from "react";
+import { Modal } from "@/shared/ui/Modal";
+import { HeartIcon } from "@/shared/ui/icons";
+import { SPOTS, type SpotId } from "@/features/village/world/constants";
+import { CONFESS_COMMON, CONFESS_SUBWAY, OUTINGS, type OutingKind } from "./lines";
+
+type Props = {
+  name: string;
+  inSubway: boolean;
+  /** 이미 약속이 있으면 그 상대 이름 */
+  promiseWith: string | null;
+  /** 이미 같이 나가는 중이면 그 상대 이름 */
+  outingWith: string | null;
+  onConfess: (line: string) => void;
+  onPromise: (spot: SpotId) => void;
+  onOuting: (kind: OutingKind) => void;
+  onClose: () => void;
+};
+
+/** 고백 창 (US-19). 맨 위에 카페 약속 잡기(US-23), 그 아래 같이 가자고 하기(US-28 · 29) */
+export function ConfessModal({ name, inSubway, promiseWith, outingWith, onConfess, onPromise, onOuting, onClose }: Props) {
+  const [own, setOwn] = useState("");
+  const [err, setErr] = useState(false);
+  const groups: [string, string[]][] = inSubway
+    ? [
+        ["지하철에서", CONFESS_SUBWAY],
+        ["언제든", CONFESS_COMMON],
+      ]
+    : [
+        ["언제든", CONFESS_COMMON],
+        ["지하철에서", CONFESS_SUBWAY],
+      ];
+  const sendOwn = () => {
+    const t = own.trim();
+    if (!t) return setErr(true);
+    onConfess(t);
+  };
+
+  return (
+    <Modal title="고백하기" sub={`${name}님에게 마음을 전해요`} icon={<HeartIcon size={40} className="a-beat" />} onClose={onClose}>
+      <div className="reward" style={{ flexDirection: "column", alignItems: "stretch", gap: 10, background: "var(--lemon)" }}>
+        <span>
+          <b>카페 약속 잡기</b> · 둘만 이야기할 수 있는 조용한 자리로 불러요. 상대가 수락하면 2분 안에 만나야 해요.
+        </span>
+        <div className="chips">
+          {(Object.keys(SPOTS) as SpotId[]).map((k) => (
+            <button key={k} type="button" className="chip line" disabled={!!promiseWith} onClick={() => onPromise(k)}>
+              {SPOTS[k].name}로 와 주세요
+            </button>
+          ))}
+        </div>
+        {promiseWith && <span className="small">이미 {promiseWith}님과 약속이 있어요</span>}
+      </div>
+      <div className="field">
+        <div className="flabel">같이 가자고 하기</div>
+        <div className="chips">
+          {(Object.keys(OUTINGS) as OutingKind[]).map((k) => (
+            <button key={k} type="button" className="chip line" disabled={!!outingWith} onClick={() => onOuting(k)}>
+              {OUTINGS[k].ask}
+            </button>
+          ))}
+        </div>
+        {outingWith && <span className="small">지금은 {outingWith}님과 함께 있어요</span>}
+      </div>
+      {groups.map(([t, list]) => (
+        <div key={t} className="field">
+          <div className="flabel">{t}</div>
+          <div className="chips">
+            {list.map((l) => (
+              <button key={l} type="button" className="chip line" onClick={() => onConfess(l)}>
+                {l}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      <div className="field">
+        <label className="flabel" htmlFor="ownLine">
+          직접 쓰기
+        </label>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <input
+            id="ownLine"
+            className="fb-input"
+            style={{ flex: 1, minWidth: 180 }}
+            type="text"
+            maxLength={30}
+            autoComplete="off"
+            placeholder="30자 안에서 마음을 적어요"
+            value={own}
+            onChange={(e) => {
+              setOwn(e.target.value);
+              setErr(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                sendOwn();
+              }
+            }}
+          />
+          <button type="button" className="btn primary" onClick={sendOwn}>
+            전하기
+          </button>
+        </div>
+        {err && <p className="err">한 글자 이상 적어 주세요.</p>}
+      </div>
+    </Modal>
+  );
+}

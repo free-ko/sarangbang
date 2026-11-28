@@ -9,6 +9,8 @@ type Props = {
   icon?: ReactNode;
   wide?: boolean;
   dark?: boolean;
+  /** 배경을 거의 어둡게 하지 않고 화면 아래쪽에 붙는 창 (둘만의 자리 · 영화관) */
+  soft?: boolean;
   /** 닫기 (확인이 끝난 뒤) */
   onClose: () => void;
   /** 쓰던 내용이 있으면 true. 닫기 전에 "창을 닫을까요?"를 물어요 (US-11) */
@@ -19,7 +21,7 @@ type Props = {
 };
 
 /** 연습 버전 openModal()과 같은 모양의 창이에요. 열릴 때 첫 입력칸이나 버튼으로 포커스를 옮겨요. */
-export function Modal({ title, sub, icon, wide, dark, onClose, isDirty, header = true, children }: Props) {
+export function Modal({ title, sub, icon, wide, dark, soft, onClose, isDirty, header = true, children }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [confirming, setConfirming] = useState(false);
 
@@ -50,7 +52,7 @@ export function Modal({ title, sub, icon, wide, dark, onClose, isDirty, header =
 
   return (
     <div
-      className="modal"
+      className={soft ? "modal soft" : "modal"}
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) requestClose.current();
       }}

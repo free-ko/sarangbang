@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type Ref } from "react";
 import type { Me } from "@/features/profile/types";
 import { ProfileModal } from "@/features/profile/ProfileModal";
 import { NpcModal } from "@/features/npc/NpcModal";
@@ -11,16 +11,51 @@ import { InboxModal } from "@/features/letters/InboxModal";
 import { FeedbackModal } from "@/features/feedback/FeedbackModal";
 import { LevelUpModal } from "@/features/growth/LevelUpModal";
 import { levelOf } from "@/features/growth/levels";
+import { JukeboxModal } from "@/features/jukebox/JukeboxModal";
+import { FortuneModal } from "@/features/fortune/FortuneModal";
+import type { LuckyPlace } from "@/features/fortune/fortune";
+import { TravelModal } from "@/features/travel/TravelModal";
+import { ConfessModal } from "@/features/meetup/ConfessModal";
+import { ReplyModal } from "@/features/meetup/ReplyModal";
+import { GOOD_REPLIES } from "@/features/meetup/lines";
+import { useMeetup } from "@/features/meetup/useMeetup";
+import { CinemaModal } from "@/features/cinema/CinemaModal";
+import { CinemaScreen } from "@/features/cinema/CinemaScreen";
+import { getCinema, type CinemaAction, type CinemaResponse, type CinemaState } from "@/features/cinema/cinema";
 import { QUESTS, type QuestProgress } from "@/features/quests/quests";
 import { callRpc, type LoveResult } from "@/shared/supabase/rpc";
+import { mutedStore, sound } from "@/shared/sound/sound";
 import { heartHtml } from "@/shared/ui/icons";
 import { toast } from "@/shared/ui/toast";
-import { CHAR_SIZE, COMPACT_WIDTH, HOTKEY_TARGETS, WORLD_W, type Zone, type ZoneId } from "./constants";
+import { nowMs, perfMs, random } from "@/shared/time";
+import {
+  arriveMsg,
+  arrivePos,
+  BUMP_DIST,
+  CHAR_SIZE,
+  CHAT_TAG,
+  COMPACT_WIDTH,
+  CONFESS_DIST,
+  COUPLE,
+  COUPLE_KEEP_OUT,
+  HOTKEY_TARGETS,
+  peopleText,
+  ROOM_KEEP_OUT,
+  SPOTS,
+  WORLD_H,
+  WORLD_W,
+  type SceneId,
+  type SpotId,
+  type Zone,
+  type ZoneId,
+} from "./constants";
+import { charDistance } from "./collision";
 import { VillageArt, NpcBubble } from "./VillageArt";
+import { CafeArt, CinemaArt, StreetArt, SubwayArt } from "./SceneArt";
 import { Character } from "./Character";
-import { burstHearts, floaty, say } from "./effects";
-import { useGameLoop, type Dir } from "./useGameLoop";
-import { useVillageChannel } from "../realtime/useVillageChannel";
+import { bigHeart, burstHearts, floaty, say } from "./effects";
+import { useGameLoop, type Dir, type PromptOverride } from "./useGameLoop";
+import { useVillageChannel, type PeerMeta } from "../realtime/useVillageChannel";
 import { TitleCard, TopBar } from "../hud/TopBar";
 import { LevelCard, LevelSummary } from "../hud/LevelCard";
 import { Minimap } from "../hud/Minimap";
@@ -39,6 +74,12 @@ type ModalKind =
   | { kind: "inbox" }
   | { kind: "feedback" }
   | { kind: "levelUp"; level: number }
+  | { kind: "jukebox" }
+  | { kind: "fortune" }
+  | { kind: "travel" }
+  | { kind: "confess"; sid: string; name: string }
+  | { kind: "reply"; sid: string; name: string; line: string }
+  | { kind: "cinema" }
   | null;
 
 const KEYMAP: Record<string, Dir> = {
@@ -56,12 +97,14 @@ const KEYMAP: Record<string, Dir> = {
   S: "down",
 };
 
-/** 아직 만들지 않은 장소. 기능을 붙일 때마다 여기서 지워요 */
-const COMING_SOON: Partial<Record<ZoneId, string>> = {
-  song: "주크박스",
-  fortune: "사랑 점집",
-  station: "지하철",
-};
+/** 단축키로 바로 여는 창 (마을이 아닌 장면에서는 걸어가지 않고 바로 열어요) */
+const HOTKEY_ZONE: Record<string, ZoneId> = { "1": "mail", "2": "beach", "3": "board", "5": "song", "6": "fortune" };
+const LUCKY_KEY: Record<LuckyPlace, HotbarKey> = { mail: "1", beach: "2", board: "3", song: "5" };
+
+/** 같은 사람에게 다시 고백할 수 있는 간격 (D-17) */
+const CONFESS_GAP_MS = 30_000;
+/** 같은 사람과 다시 부딪힘 효과를 낼 수 있는 간격 (R-19) */
+const BUMP_GAP_MS = 1500;
 
 const NPC_MET_KEY = "sarangbang:npcMet";
 
@@ -90,6 +133,7 @@ const npcMetStore = {
 };
 
 let chatSeq = 0;
+const EMPTY_CINEMA: CinemaState = { video_id: null, started_at: null, paused_at: null };
 
 type Props = {
   me: Me;
@@ -104,6 +148,7 @@ export function World({ me, realtime = true }: Props) {
   const promptRef = useRef<HTMLDivElement>(null);
   const promptTextRef = useRef<HTMLSpanElement>(null);
   const mapMeRef = useRef<HTMLSpanElement>(null);
+  const fadeRef = useRef<HTMLDivElement>(null);
   const chatInputRef = useRef<HTMLInputElement>(null);
   const mChatInputRef = useRef<HTMLInputElement>(null);
 
@@ -113,66 +158,184 @@ export function World({ me, realtime = true }: Props) {
     modalRef.current = modal;
   }, [modal]);
 
+  const [scene, setScene] = useState<SceneId>("village");
+  const sceneRef = useRef<SceneId>("village");
+  const transitRef = useRef(false);
+  const [lonely, setLonely] = useState(false);
+
   const [compact, setCompact] = useState(false);
   const [zone, setZone] = useState<Zone | null>(null);
+  const [nearName, setNearName] = useState<string | null>(null);
   const [chat, setChat] = useState<ChatLine[]>(() => [{ id: chatSeq++, kind: "알림", text: `${me.nickname}님이 사랑방에 들어왔어요` }]);
-  const [muted, setMuted] = useState(false);
+  const muted = useSyncExternalStore(mutedStore.subscribe, mutedStore.get, () => false);
   const [love, setLove] = useState(me.love);
   const [quests, setQuests] = useState<QuestProgress>(me.quests ?? {});
   const [unread, setUnread] = useState(me.unread_count ?? 0);
+  const [cine, setCine] = useState<CinemaState>(EMPTY_CINEMA);
+  const [cineOffset, setCineOffset] = useState(0);
   const level = levelOf(love).lv;
   /** 창이 열려 있는 동안 레벨이 오르면, 창을 닫은 뒤 레벨업 창을 띄워요 (US-07) */
   const pendingLevel = useRef<number | null>(null);
   const peerEls = useRef(new Map<string, HTMLDivElement>());
+  const peerDots = useRef(new Map<string, HTMLSpanElement>());
+  const nearPeer = useRef<{ sid: string; name: string; x: number; y: number; level: number } | null>(null);
+  const lastBump = useRef(new Map<string, number>());
+  const lastConfess = useRef(new Map<string, number>());
+  const lastDots = useRef(0);
+
+  // 채널 · 카페 약속은 서로를 불러요. 렌더 순서 때문에 채널은 ref로 꺼내 써요
+  const channelRef = useRef<ReturnType<typeof useVillageChannel> | null>(null);
+  const peersRef = useRef<PeerMeta[]>([]);
+
+  const addChat = useCallback((kind: string, text: string) => {
+    setChat((lines) => [...lines, { id: chatSeq++, kind, text }].slice(-4));
+  }, []);
+
+  const headOf = (lv: number) => CHAR_SIZE[lv] ?? 52;
+  const elOf = (sid: string) => (sid === channelRef.current?.mySid() ? meRef.current : (peerEls.current.get(sid) ?? null));
+  const posOf = (sid: string) => {
+    if (sid === channelRef.current?.mySid()) return engine.player.current;
+    const st = channelRef.current?.states.current.get(sid);
+    return st?.known ? st : null;
+  };
+  const nameOf = (sid: string) => (sid === channelRef.current?.mySid() ? me.nickname : (peersRef.current.find((p) => p.sid === sid)?.nickname ?? null));
+
+  const meetup = useMeetup({
+    mySid: () => channelRef.current?.mySid() ?? "",
+    scene: () => sceneRef.current,
+    me: () => engine.player.current,
+    peerName: (sid) => nameOf(sid),
+    peerPos: (sid) => {
+      const st = channelRef.current?.states.current.get(sid);
+      return st?.known ? { x: st.x, y: st.y, face: st.face } : null;
+    },
+    sendScene: (event, payload) => channelRef.current?.send(event, payload),
+    goScene: (s) => goScene(s),
+    teleport: (x, y, face) => {
+      engine.teleport(x, y, face);
+      channelRef.current?.resync();
+    },
+    sayMe: (text, ms) => say(meRef.current, text, ms),
+    sayPeer: (sid, text, ms) => say(peerEls.current.get(sid) ?? null, text, ms),
+    bigHeart: (x, y) => worldRef.current && bigHeart(worldRef.current, x, y),
+    burst: (x, y) => worldRef.current && burstHearts(worldRef.current, x, y),
+    floatyMe: (html, cls) => {
+      const p = engine.player.current;
+      if (worldRef.current) floaty(worldRef.current, p.x, p.y - headOf(level) - 20, html, cls);
+    },
+    addChat,
+    applyLove: (r, why) => applyLove(r, why),
+    openCinema: () => setModal({ kind: "cinema" }),
+    setLonely,
+  });
+  const meetupRef = useRef(meetup);
 
   const channel = useVillageChannel({
-    scene: "village",
+    scene,
     enabled: realtime,
-    me: { nickname: me.nickname, color: me.color, level },
+    me: { nickname: me.nickname, color: me.color, level, seat: meetup.seat, with: meetup.partnerSid },
     onChat: (meta, text) => {
-      setChat((lines) => [...lines, { id: chatSeq++, kind: "마을", text: `${meta.nickname}: ${text}` }].slice(-4));
+      addChat(CHAT_TAG[sceneRef.current], `${meta.nickname}: ${text}`);
       say(peerEls.current.get(meta.sid) ?? null, text, 3500);
     },
     onEmote: (sid) => {
-      const st = channel.states.current.get(sid);
+      const st = channelRef.current?.states.current.get(sid);
       say(peerEls.current.get(sid) ?? null, "♥", 2000);
       if (st && worldRef.current) burstHearts(worldRef.current, st.x, st.y - 52);
     },
     onLevel: (sid, lv) => say(peerEls.current.get(sid) ?? null, `Lv.${lv} 됐어요!`, 3000),
+    onEvent: (ev, p) => onSceneEvent(ev, p),
   });
+  useEffect(() => {
+    channelRef.current = channel;
+    peersRef.current = channel.peers;
+    meetupRef.current = meetup;
+  });
+
   // 서버에서는 말풍선을 그리지 않고, 브라우저에서 저장값을 읽어요
   const npcMet = useSyncExternalStore(npcMetStore.subscribe, npcMetStore.get, () => true);
 
   const engine = useGameLoop({
-    scene: "village",
+    sceneRef,
     level,
     meRef,
     promptRef,
     promptTextRef,
     mapMeRef,
-    isFree: () => modalRef.current === null,
+    isFree: () => modalRef.current === null && !transitRef.current && !meetupRef.current.blocking(),
     onZoneChange: setZone,
     onArrive: (z) => openZone(z.id),
     onTick: (dt, player, dir) => {
-      channel.tick(dt, player, dir);
-      // 다른 참여자 그리기
-      for (const [sid, st] of channel.states.current) {
-        const el = peerEls.current.get(sid);
-        if (!el) continue;
+      const ch = channelRef.current;
+      if (!ch) return;
+      ch.tick(dt, player, dir);
+      meetupRef.current.tick();
+      const mySid = ch.mySid();
+      const partner = meetupRef.current.partnerSid;
+      const t = perfMs();
+      const showDots = sceneRef.current === "village";
+      const dotsDue = t - lastDots.current > 3000;
+      if (dotsDue) lastDots.current = t;
+      let near: typeof nearPeer.current = null;
+      let nearD = CONFESS_DIST;
+      for (const p of peersRef.current) {
+        const st = ch.states.current.get(p.sid);
+        const el = peerEls.current.get(p.sid);
+        if (!st || !el) continue;
         el.hidden = !st.known;
         el.style.transform = `translate(${st.x}px,${st.y}px)`;
         el.style.zIndex = String(Math.round(st.y));
         el.classList.toggle("walking", !!(st.dx || st.dy));
         el.querySelector(".flip")?.classList.toggle("left", st.face === "left");
+        const dot = peerDots.current.get(p.sid);
+        if (dot) {
+          dot.hidden = !showDots || !st.known;
+          dot.style.left = `${(st.x / WORLD_W) * 100}%`;
+          dot.style.top = `${(st.y / WORLD_H) * 100}%`;
+        }
+        // 둘만의 자리에 앉은 두 사람 위로는 "…" 말풍선만 보여요 (R-29)
+        const inRoomTogether = p.seat && p.seat in SPOTS && p.with !== mySid;
+        if (inRoomTogether && dotsDue) say(el, "…", 2600);
+        if (!st.known || p.sid === partner || p.with === mySid || p.seat) continue;
+        const d = charDistance(st, player.x, player.y);
+        if (d < nearD) {
+          nearD = d;
+          near = { sid: p.sid, name: p.nickname, x: st.x, y: st.y, level: p.level };
+        }
       }
+      if (near?.sid !== nearPeer.current?.sid) setNearName(near?.name ?? null);
+      nearPeer.current = near;
+    },
+    blockAt: (nx, ny, x, y) => {
+      const ch = channelRef.current;
+      if (!ch) return false;
+      const mySid = ch.mySid();
+      const partner = meetupRef.current.partnerSid;
+      for (const p of peersRef.current) {
+        const st = ch.states.current.get(p.sid);
+        // 다른 사람의 둘만의 자리 · 커플석 근처에는 들어갈 수 없어요 (R-29, US-29)
+        if (p.seat && p.with !== mySid) {
+          const c = p.seat === "couple" ? { x: COUPLE.x, y: COUPLE.y, r: COUPLE_KEEP_OUT } : p.seat in SPOTS ? { ...SPOTS[p.seat as SpotId], r: ROOM_KEEP_OUT } : null;
+          if (c && Math.hypot(nx - c.x, ny - c.y) < c.r && Math.hypot(nx - c.x, ny - c.y) < Math.hypot(x - c.x, y - c.y)) return true;
+        }
+        if (!st?.known || p.sid === partner || p.with === mySid) continue;
+        const d = charDistance(st, nx, ny);
+        if (d < BUMP_DIST && d < charDistance(st, x, y)) {
+          bump(p.sid, st);
+          return true;
+        }
+      }
+      return false;
+    },
+    follow: () => meetupRef.current.followTarget(),
+    onFollowBreak: () => meetupRef.current.followBreak(),
+    promptOverride: (): PromptOverride | null => {
+      const n = nearPeer.current;
+      return n ? { text: `${n.name}에게 고백하기`, x: n.x, y: n.y - headOf(n.level) * 1.13 - 52 } : null;
     },
   });
 
   const focusStage = useCallback(() => stageRef.current?.focus({ preventScroll: true }), []);
-
-  const addChat = useCallback((kind: string, text: string) => {
-    setChat((lines) => [...lines, { id: chatSeq++, kind, text }].slice(-4));
-  }, []);
 
   // 마을 크기 맞춤: 화면 너비 ÷ 1280 비율로 줄여 그려요. 좁으면 HUD를 마을 아래로 옮겨요.
   useEffect(() => {
@@ -198,6 +361,22 @@ export function World({ me, realtime = true }: Props) {
   useEffect(() => {
     focusStage();
   }, [focusStage]);
+
+  // 영화관에 들어오면 지금 상영 상태부터 맞춰요 (나중에 들어온 사람도 지금 위치부터 봐요)
+  useEffect(() => {
+    if (scene !== "cinema" || !realtime) return;
+    let cancelled = false;
+    getCinema()
+      .then((r) => {
+        if (cancelled) return;
+        setCineOffset(r.server_now - nowMs());
+        setCine({ video_id: r.video_id, started_at: r.started_at, paused_at: r.paused_at });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [scene, realtime]);
 
   const closeModal = () => {
     const lv = pendingLevel.current;
@@ -252,50 +431,270 @@ export function World({ me, realtime = true }: Props) {
     return () => window.clearInterval(id);
   }, [realtime]);
 
-  /** 편지 · 답장 · 공감으로 사랑을 먹었을 때 효과를 보여 줘요 */
-  const applyLove = (r: LoveResult, why: string) => {
-      const quest = r.quest_done ? QUESTS.find((q) => q.id === r.quest_done) : undefined;
-      const base = r.love_gained - (quest?.bonus ?? 0);
-      const p = engine.player.current;
-      const head = CHAR_SIZE[levelOf(r.love_total).lv] ?? 52;
-      const world = worldRef.current;
-      if (base > 0) {
-        addChat("알림", `${why} 사랑 ${base}개를 먹었어요`);
-        if (world) {
-          floaty(world, p.x + 30, p.y - head - 20, `+${base} 사랑`);
-          burstHearts(world, p.x, p.y - head);
-        }
+  /** 편지 · 답장 · 공감 · 약속으로 사랑을 먹었을 때 효과를 보여 줘요 */
+  function applyLove(r: LoveResult, why: string) {
+    const quest = r.quest_done ? QUESTS.find((q) => q.id === r.quest_done) : undefined;
+    const base = r.love_gained - (quest?.bonus ?? 0);
+    const p = engine.player.current;
+    const head = headOf(levelOf(r.love_total).lv);
+    const world = worldRef.current;
+    if (base > 0) {
+      addChat("알림", `${why} 사랑 ${base}개를 먹었어요`);
+      if (world) {
+        floaty(world, p.x + 30, p.y - head - 20, `+${base} 사랑`);
+        burstHearts(world, p.x, p.y - head);
       }
-      if (quest) {
-        window.setTimeout(() => {
-          toast(`퀘스트를 깼어요: ${quest.label}`);
-          addChat("알림", `퀘스트 보너스로 사랑 ${quest.bonus}개를 먹었어요`);
-          if (world) floaty(world, p.x - 30, p.y - head - 20, `+${quest.bonus} ${heartHtml(16)}`);
-        }, 1100);
+    }
+    if (quest) {
+      window.setTimeout(() => {
+        toast(`퀘스트를 깼어요: ${quest.label}`);
+        addChat("알림", `퀘스트 보너스로 사랑 ${quest.bonus}개를 먹었어요`);
+        if (world) floaty(world, p.x - 30, p.y - head - 20, `+${quest.bonus} ${heartHtml(16)}`);
+      }, 1100);
+    }
+    setLove(r.love_total);
+    if (r.leveled_up) {
+      pendingLevel.current = r.level;
+      channelSendLevel.current(r.level);
+      if (!modalRef.current) {
+        pendingLevel.current = null;
+        setModal({ kind: "levelUp", level: r.level });
       }
-      setLove(r.love_total);
-      if (r.leveled_up) {
-        pendingLevel.current = r.level;
-        channelSendLevel.current(r.level);
-      }
-      refreshMe();
+    }
+    void refreshMe();
+  }
+
+  const recordQuest = (id: "song" | "fortune") => {
+    if ((quests[id] ?? 0) >= 1) return;
+    callRpc<LoveResult>("record_quest", { p_quest_id: id })
+      .then((r) => applyLove(r, ""))
+      .catch(() => {});
   };
+
+  // ── 장면 이동 (T16 · T22) ──
+  function goScene(next: SceneId) {
+    const prev = sceneRef.current;
+    if (transitRef.current || prev === next) return;
+    meetupRef.current.beforeScene(next, prev);
+    transitRef.current = true;
+    engine.cancelAuto();
+    engine.clearKeys();
+    sound("door");
+    fadeRef.current?.classList.add("on");
+    window.setTimeout(() => {
+      sceneRef.current = next;
+      const [x, y] = arrivePos(next, prev);
+      engine.teleport(x, y, "right");
+      setScene(next);
+      setZone(null);
+      fadeRef.current?.classList.remove("on");
+      transitRef.current = false;
+      const msg = meetupRef.current.isMovieDate() && next === "cinema" ? `${meetupRef.current.outingWith}님과 영화관에 왔어요` : arriveMsg(next, prev);
+      toast(msg);
+      addChat("알림", msg);
+      meetupRef.current.afterScene(next);
+      focusStage();
+    }, 450);
+  }
+
+  // ── 고백 (T17) ──
+  function showConfess(fromSid: string, toSid: string, line: string) {
+    const a = posOf(fromSid);
+    const b = posOf(toSid);
+    say(elOf(fromSid), line, 3500);
+    sound("chime");
+    const world = worldRef.current;
+    if (world && a) {
+      const mx = b ? (a.x + b.x) / 2 : a.x;
+      const my = Math.min(a.y, b?.y ?? a.y) - headOf(level);
+      bigHeart(world, mx, my - 30);
+      floaty(world, mx, my - 60, "띠롱♪");
+      burstHearts(world, a.x, a.y - headOf(level));
+    }
+    addChat(CHAT_TAG[sceneRef.current], `${nameOf(fromSid) ?? "누군가"} → ${nameOf(toSid) ?? "누군가"}: ${line}`);
+  }
+
+  function confess(sid: string, line: string) {
+    const ch = channelRef.current;
+    if (!ch) return;
+    const last = lastConfess.current.get(sid) ?? 0;
+    if (nowMs() - last < CONFESS_GAP_MS) {
+      toast("조금 있다가 다시 해 주세요");
+      return;
+    }
+    lastConfess.current.set(sid, nowMs());
+    closeModal();
+    ch.send("confess", { from: ch.mySid(), to: sid, line: line.slice(0, 30) });
+    showConfess(ch.mySid(), sid, line.slice(0, 30));
+  }
+
+  function replyConfess(toSid: string, reply: string) {
+    const ch = channelRef.current;
+    closeModal();
+    if (!ch) return;
+    ch.send("confess_reply", { from: ch.mySid(), to: toSid, reply });
+    say(meRef.current, reply, 3500);
+    const p = engine.player.current;
+    if (GOOD_REPLIES.has(reply) && worldRef.current) burstHearts(worldRef.current, p.x, p.y - headOf(level));
+    addChat(CHAT_TAG[sceneRef.current], `${me.nickname}: ${reply}`);
+  }
+
+  function bump(sid: string, st: { x: number; y: number }) {
+    const now = perfMs();
+    if (now - (lastBump.current.get(sid) ?? 0) < BUMP_GAP_MS) return;
+    lastBump.current.set(sid, now);
+    const p = engine.player.current;
+    if (worldRef.current) floaty(worldRef.current, (p.x + st.x) / 2, Math.min(p.y, st.y) - headOf(level) - 10, "쿵!", "bump");
+    sound("bump");
+  }
+
+  // ── 영화관 (T23) ──
+  function onCinemaChanged(res: CinemaResponse, action: CinemaAction | "remote") {
+    setCineOffset(res.server_now - nowMs());
+    const next = { video_id: res.video_id, started_at: res.started_at, paused_at: res.paused_at };
+    setCine(next);
+    if (action !== "remote") channelRef.current?.send("cinema_sync", next);
+    announceCinema(action === "remote" ? null : action, next);
+  }
+
+  function announceCinema(action: CinemaAction | null, next: CinemaState, prev?: CinemaState) {
+    const a =
+      action ??
+      (next.video_id !== prev?.video_id
+        ? "play_new"
+        : next.paused_at !== null && prev?.paused_at === null
+          ? "pause"
+          : next.paused_at === null && prev?.paused_at !== null
+            ? "resume"
+            : "restart");
+    if (!next.video_id) return toast("상영이 끝났어요");
+    if (a === "play_new") {
+      sound("chime");
+      toast("상영을 시작했어요. 영화관에 있는 모두가 같은 장면을 봐요");
+      addChat("알림", "영화관에서 새 영상을 상영해요");
+    } else if (a === "pause") toast("일시정지했어요. 모두의 화면이 같이 멈춰요");
+    else if (a === "resume") toast("다시 재생해요. 모두의 화면이 같이 움직여요");
+    else toast("처음부터 다시 봐요");
+  }
+
+  function cinemaReact(text: string, fromSid?: string) {
+    const world = worldRef.current;
+    if (fromSid) say(peerEls.current.get(fromSid) ?? null, text, 2000);
+    else {
+      say(meRef.current, text, 2000);
+      channelRef.current?.send("cinema_react", { sid: channelRef.current.mySid(), text });
+    }
+    if (world) floaty(world, 560 + random() * 100, 300, text.startsWith("♥") ? heartHtml(30) : text.replace(/[<>&]/g, ""), text.startsWith("♥") ? "h" : "");
+  }
+
+  function onSceneEvent(ev: string, p: Record<string, unknown>) {
+    const mySid = channelRef.current?.mySid();
+    if (ev === "confess" && typeof p.from === "string" && typeof p.to === "string" && typeof p.line === "string") {
+      const line = p.line.slice(0, 30);
+      showConfess(p.from, p.to, line);
+      if (p.to === mySid) {
+        const name = nameOf(p.from) ?? "누군가";
+        if (modalRef.current) toast(`${name}님이 고백했어요: ${line}`);
+        else setModal({ kind: "reply", sid: p.from, name, line });
+      }
+    } else if (ev === "confess_reply" && typeof p.from === "string" && typeof p.reply === "string") {
+      const reply = p.reply.slice(0, 20);
+      say(peerEls.current.get(p.from) ?? null, reply, 3500);
+      const st = posOf(p.from);
+      if (GOOD_REPLIES.has(reply) && st && worldRef.current) burstHearts(worldRef.current, st.x, st.y - 52);
+      addChat(CHAT_TAG[sceneRef.current], `${nameOf(p.from) ?? "누군가"}: ${reply}`);
+    } else if (ev === "cinema_sync") {
+      const v = p.video_id;
+      if (v !== null && (typeof v !== "string" || !/^[\w-]{11}$/.test(v))) return;
+      const num = (x: unknown) => (typeof x === "number" ? x : null);
+      const next = { video_id: v as string | null, started_at: num(p.started_at), paused_at: num(p.paused_at) };
+      setCine((prev) => {
+        announceCinema(null, next, prev);
+        return next;
+      });
+    } else if (ev === "cinema_react" && typeof p.sid === "string" && typeof p.text === "string") {
+      cinemaReact(p.text.slice(0, 12), p.sid);
+    } else meetupRef.current.onSceneEvent(ev, p);
+  }
+
+  // ── 장소 열기 ──
+  function goLucky(place: LuckyPlace) {
+    closeModal();
+    const key = LUCKY_KEY[place];
+    if (sceneRef.current !== "village") {
+      goScene("village");
+      window.setTimeout(() => hotbar(key), 700);
+    } else hotbar(key);
+  }
 
   function openZone(id: ZoneId) {
     engine.clearKeys();
-    if (id === "npc") {
-      setModal({ kind: "npc" });
-      if (!npcMet) npcMetStore.set();
-      return;
+    const sayMe = (t: string, ms = 1500) => say(meRef.current, t, ms);
+    switch (id) {
+      case "npc":
+        setModal({ kind: "npc" });
+        if (!npcMet) npcMetStore.set();
+        return;
+      case "mail":
+        return setModal({ kind: "letter" });
+      case "beach":
+        return setModal({ kind: "bottle" });
+      case "board":
+        return setModal({ kind: "board" });
+      case "song":
+        return setModal({ kind: "jukebox" });
+      case "fortune":
+        return setModal({ kind: "fortune" });
+      case "station":
+      case "tStation":
+        sayMe("지하철 타러 가요!");
+        return goScene("subway");
+      case "exit1":
+        sayMe("저 내려요!", 1800);
+        return goScene("village");
+      case "exit2":
+        sayMe("저 내려요!", 1800);
+        return goScene("street");
+      case "cafe":
+        sayMe("커피 한 잔 하러 가요");
+        return goScene("cafe");
+      case "cinema":
+        sayMe("영화 보러 가요");
+        return goScene("cinema");
+      case "lot":
+        sayMe("여긴 뭐가 생길까?", 2000);
+        return toast("아직 빈 가게예요. 생겼으면 하는 곳이 있으면 의견 게시판에 남겨 주세요");
+      case "spot_window":
+      case "spot_sofa":
+      case "spot_corner": {
+        const k = id.slice(5) as SpotId;
+        const m = meetupRef.current;
+        if (m.promiseSpot === k) return toast(`여기서 ${m.promiseWith}님을 기다려요`);
+        return toast("약속한 사람과 둘이 앉는 자리예요. 사람 옆에서 Space를 눌러 약속을 잡아 보세요");
+      }
+      case "cafeExit":
+      case "cinemaExit":
+        return goScene("street");
+      case "cineScreen":
+        return setModal({ kind: "cinema" });
+      case "popcorn": {
+        sayMe("팝콘 하나 주세요!", 1800);
+        sound("pop");
+        window.setTimeout(() => {
+          const p = engine.player.current;
+          if (worldRef.current) floaty(worldRef.current, p.x, p.y - headOf(level) - 20, "팝콘 냠냠");
+        }, 700);
+        return;
+      }
     }
-    if (id === "mail") return setModal({ kind: "letter" });
-    if (id === "beach") return setModal({ kind: "bottle" });
-    if (id === "board") return setModal({ kind: "board" });
-    const place = COMING_SOON[id];
-    if (place) toast(`${place} 문은 곧 열려요`);
   }
 
   const interact = () => {
+    const n = nearPeer.current;
+    if (n) {
+      engine.clearKeys();
+      return setModal({ kind: "confess", sid: n.sid, name: n.name });
+    }
     const z = engine.currentZone();
     if (z) openZone(z.id);
     else toast("장소 가까이 가면 Space로 열 수 있어요");
@@ -305,21 +704,23 @@ export function World({ me, realtime = true }: Props) {
     const p = engine.player.current;
     say(meRef.current, "♥", 2000);
     channel.sendEmote();
-    if (worldRef.current) burstHearts(worldRef.current, p.x, p.y - (CHAR_SIZE[level] ?? 52));
+    if (worldRef.current) burstHearts(worldRef.current, p.x, p.y - headOf(level));
   };
 
-  const hotbar = (key: HotbarKey) => {
+  function hotbar(key: HotbarKey) {
     if (key === "4") return emote();
-    if (key === "7") return toast("이동 메뉴는 곧 열려요");
+    if (key === "7") return setModal({ kind: "travel" });
+    // 마을이 아닌 장면에서는 걸어가지 않고 바로 열어요 (US-18)
+    if (sceneRef.current !== "village") return openZone(HOTKEY_ZONE[key]);
     const t = HOTKEY_TARGETS[key];
     if (engine.currentZone()?.id === t.zone) return openZone(t.zone);
     const [tx, ty] = t.target(engine.player.current.x);
     engine.walkTo(t.zone, tx, ty);
     toast(`${t.place}까지 걸어가요`);
-  };
+  }
 
   const sendChat = (text: string) => {
-    addChat("마을", `${me.nickname}: ${text}`);
+    addChat(CHAT_TAG[sceneRef.current], `${me.nickname}: ${text}`);
     say(meRef.current, text, 3500);
     channel.sendChat(text);
   };
@@ -334,7 +735,7 @@ export function World({ me, realtime = true }: Props) {
     const onDown = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT");
-      if (typing || modalRef.current) return;
+      if (typing || modalRef.current || meetupRef.current.blocking()) return;
       const dir = KEYMAP[e.key];
       if (dir) {
         keys[dir] = true;
@@ -344,7 +745,7 @@ export function World({ me, realtime = true }: Props) {
       if (e.key === " " || e.code === "Space") {
         if (t && t.tagName === "BUTTON" && t !== stageRef.current) return;
         e.preventDefault();
-        if (!e.repeat) handlers.current.interact();
+        if (!e.repeat && !transitRef.current) handlers.current.interact();
         return;
       }
       if (e.key === "Enter") {
@@ -353,7 +754,7 @@ export function World({ me, realtime = true }: Props) {
         (document.body.classList.contains("compact") ? mChatInputRef : chatInputRef).current?.focus();
         return;
       }
-      if (["1", "2", "3", "4", "5", "6", "7"].includes(e.key)) {
+      if (["1", "2", "3", "4", "5", "6", "7"].includes(e.key) && !transitRef.current) {
         e.preventDefault();
         handlers.current.hotbar(e.key as HotbarKey);
       }
@@ -391,11 +792,21 @@ export function World({ me, realtime = true }: Props) {
     onLostPointerCapture: () => (engine.keys.current[dir] = false),
   });
 
+  const peerDotRef =
+    (sid: string): Ref<HTMLSpanElement> =>
+    (el) => {
+      if (el) peerDots.current.set(sid, el);
+      else peerDots.current.delete(sid);
+    };
+
+  const roomSpot = meetup.seat && meetup.seat in SPOTS ? SPOTS[meetup.seat as SpotId] : null;
+  const people = channel.peers.length + 1;
+
   return (
     <div className="wrap">
       <div
         ref={stageRef}
-        className="stage"
+        className={lonely ? "stage lonely" : "stage"}
         tabIndex={0}
         aria-label="사랑방 마을. 방향키로 움직이고 Space로 장소를 열어요."
         onPointerDown={(e) => {
@@ -403,10 +814,29 @@ export function World({ me, realtime = true }: Props) {
         }}
       >
         <div ref={worldRef} className="world">
-          <div className="scene">
-            <VillageArt />
-            {!npcMet && <NpcBubble />}
-          </div>
+          {scene === "village" && (
+            <div className="scene">
+              <VillageArt />
+              {!npcMet && <NpcBubble />}
+            </div>
+          )}
+          {scene === "subway" && <SubwayArt />}
+          {scene === "street" && <StreetArt />}
+          {scene === "cafe" && <CafeArt />}
+          {scene === "cinema" && <CinemaArt screen={<CinemaScreen state={cine} offset={cineOffset} />} beamOn={!!cine.video_id && cine.paused_at === null} />}
+
+          {roomSpot && (
+            <>
+              <div className="room-shade" style={{ "--cx": `${roomSpot.x}px`, "--cy": `${roomSpot.y - 20}px` } as React.CSSProperties} />
+              <div className="room-lock" style={{ left: roomSpot.x, top: roomSpot.y - 140 }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" strokeWidth="2" aria-hidden="true">
+                  <rect x="5" y="10" width="14" height="10" rx="2" fill="#FFD27A" />
+                  <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                </svg>
+                둘만의 자리
+              </div>
+            </>
+          )}
 
           {channel.peers.map((p) => (
             <Character
@@ -432,20 +862,40 @@ export function World({ me, realtime = true }: Props) {
           <TitleCard />
           <LevelCard love={love} color={me.color} />
           <TopBar
-            sceneName="마을"
-            people={channel.peers.length + 1}
+            peopleText={peopleText(scene, people)}
             unread={unread}
             muted={muted}
             onInbox={() => setModal({ kind: "inbox" })}
             onFeedback={() => setModal({ kind: "feedback" })}
-            onToggleSound={() => setMuted((m) => !m)}
+            onToggleSound={() => {
+              mutedStore.set(!muted);
+              if (muted) window.setTimeout(() => sound("chime"), 0);
+            }}
           />
-          <Minimap meDotRef={mapMeRef} />
+          {scene === "village" && (
+            <Minimap
+              meDotRef={mapMeRef}
+              peers={channel.peers.map((p) => p.sid)}
+              peerDotRef={peerDotRef}
+            />
+          )}
           <QuestCard progress={quests} />
           <ChatBox lines={chat} inputRef={chatInputRef} onSend={sendChat} onDone={focusStage} />
           <Hotbar onAct={hotbar} />
           <KeyGuide />
         </div>
+        <div ref={fadeRef} className="fade" />
+        <div className="rain" aria-hidden="true" />
+        {meetup.bar && (
+          <div className="promise-bar" role="status">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFD27A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" />
+              <path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17" />
+              <path d="M8 3v3M12 3v3" />
+            </svg>
+            <span>{meetup.bar}</span>
+          </div>
+        )}
       </div>
 
       {channel.status === "offline" && (
@@ -508,7 +958,7 @@ export function World({ me, realtime = true }: Props) {
           </button>
         </div>
         <button type="button" className="act" onClick={interact}>
-          {zone ? zone.label : "가까이 가서 눌러요"}
+          {nearName ? "고백하기" : zone ? zone.label : "가까이 가서 눌러요"}
         </button>
       </div>
 
@@ -548,9 +998,10 @@ export function World({ me, realtime = true }: Props) {
           nickname={me.nickname}
           onClose={closeModal}
           onSent={(r) => {
+            // 레벨이 오르면 closeModal이 레벨업 창을 띄우게 사랑을 먼저 반영해요
+            applyLove(r, "편지를 보내서");
             closeModal();
             toast("우체통에 편지를 넣었어요");
-            applyLove(r, "편지를 보내서");
           }}
         />
       )}
@@ -561,6 +1012,73 @@ export function World({ me, realtime = true }: Props) {
       )}
       {modal?.kind === "inbox" && <InboxModal onClose={closeModal} onWrite={() => setModal({ kind: "letter" })} onRead={() => setUnread(0)} />}
       {modal?.kind === "feedback" && <FeedbackModal isAdmin={me.is_admin} onClose={closeModal} />}
+      {modal?.kind === "jukebox" && (
+        <JukeboxModal
+          questDone={(quests.song ?? 0) >= 1}
+          onClose={closeModal}
+          onListen={(s) => {
+            addChat("알림", `지금 듣는 노래: ${s.title} - ${s.artist}`);
+            say(meRef.current, `♪ ${s.title}`, 3500);
+            recordQuest("song");
+          }}
+        />
+      )}
+      {modal?.kind === "fortune" && (
+        <FortuneModal
+          onClose={closeModal}
+          onGoLucky={goLucky}
+          onSeen={(summary) => {
+            if ((quests.fortune ?? 0) >= 1) return;
+            addChat("알림", summary);
+            recordQuest("fortune");
+          }}
+        />
+      )}
+      {modal?.kind === "travel" && (
+        <TravelModal
+          scene={scene}
+          hasPromise={meetup.hasPromise}
+          onClose={closeModal}
+          onGo={(s) => {
+            closeModal();
+            goScene(s);
+          }}
+        />
+      )}
+      {modal?.kind === "confess" && (
+        <ConfessModal
+          name={modal.name}
+          inSubway={scene === "subway"}
+          promiseWith={meetup.promiseWith}
+          outingWith={meetup.outingWith}
+          onClose={closeModal}
+          onConfess={(line) => confess(modal.sid, line)}
+          onPromise={(spot) => {
+            closeModal();
+            void meetup.askPromise(modal.sid, modal.name, spot);
+          }}
+          onOuting={(kind) => {
+            closeModal();
+            void meetup.askOuting(modal.sid, modal.name, kind);
+          }}
+        />
+      )}
+      {modal?.kind === "reply" && <ReplyModal name={modal.name} line={modal.line} onClose={closeModal} onReply={(r) => replyConfess(modal.sid, r)} />}
+      {modal?.kind === "cinema" && (
+        <CinemaModal
+          state={cine}
+          offset={cineOffset}
+          people={people}
+          dateWith={meetup.isMovieDate() ? meetup.outingWith : null}
+          onClose={closeModal}
+          onChanged={onCinemaChanged}
+          onReact={(t) => cinemaReact(t)}
+          onEndDate={() => {
+            closeModal();
+            meetup.endMovie();
+          }}
+        />
+      )}
       {modal?.kind === "levelUp" && (
         <LevelUpModal
           level={modal.level}
@@ -569,13 +1087,14 @@ export function World({ me, realtime = true }: Props) {
           onBrag={() => {
             const l = levelOf(love);
             closeModal();
-            addChat("마을", `${me.nickname}: Lv.${l.lv} ${l.name}가 됐어요!`);
+            addChat(CHAT_TAG[sceneRef.current], `${me.nickname}: Lv.${l.lv} ${l.name}가 됐어요!`);
             say(meRef.current, `Lv.${l.lv} 됐어요!`, 3000);
             const p = engine.player.current;
-            if (worldRef.current) burstHearts(worldRef.current, p.x, p.y - (CHAR_SIZE[l.lv] ?? 52));
+            if (worldRef.current) burstHearts(worldRef.current, p.x, p.y - headOf(l.lv));
           }}
         />
       )}
+      {meetup.ui}
     </div>
   );
 }

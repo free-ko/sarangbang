@@ -3,12 +3,36 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createClient } from "@/shared/supabase/client";
+import { callRpc } from "@/shared/supabase/rpc";
 import { SPEED, type SceneId } from "../world/constants";
 import { moveWithin } from "../world/collision";
 import type { Player } from "../world/useGameLoop";
 
-/** presence에 싣는 내용. 사용자 id는 넣지 않아요 (R-02) */
-export type PeerMeta = { sid: string; nickname: string; color: string; level: number };
+/**
+ * presence에 싣는 내용. 사용자 id는 넣지 않아요 (R-02).
+ * seat: 둘만의 자리(window · sofa · corner)나 커플석(couple)에 앉아 있으면 그 자리, with: 같이 있는 사람 sid
+ */
+export type PeerMeta = {
+  sid: string;
+  nickname: string;
+  color: string;
+  level: number;
+  seat?: string | null;
+  with?: string | null;
+};
+
+/** 장면 채널로 주고받는 그 밖의 방송 (PRD 10. 실시간) */
+export const SCENE_EVENTS = [
+  "confess",
+  "confess_reply",
+  "promise_request",
+  "promise_answer",
+  "outing_request",
+  "outing_answer",
+  "cinema_sync",
+  "cinema_react",
+] as const;
+export type SceneEvent = (typeof SCENE_EVENTS)[number];
 
 /** 다른 참여자의 그리기 상태. 게임 루프가 매 프레임 바꿔요 */
 export type PeerState = {
@@ -36,6 +60,10 @@ type Handlers = {
   onChat: (meta: PeerMeta, text: string) => void;
   onEmote: (sid: string) => void;
   onLevel: (sid: string, level: number) => void;
+  /** SCENE_EVENTS 방송을 받았을 때 */
+  onEvent?: (event: SceneEvent, payload: Record<string, unknown>) => void;
+  /** 채널에 들어가서 sid를 서버에 등록한 뒤 */
+  onJoined?: () => void;
 };
 
 type Options = {
@@ -84,7 +112,8 @@ export function useVillageChannel({ scene, me, enabled, ...handlers }: Options) 
       const leftover = supabase.getChannels().find((c) => c.topic === `realtime:${scene}`);
       if (leftover) await supabase.removeChannel(leftover);
       if (cancelled) return;
-      sid.current = crypto.randomUUID();
+      // sid는 이번 접속(페이지를 연 동안) 하나만 써요. 장면을 옮겨도 같아서 약속 · 같이 나가기 상대를 계속 알아볼 수 있어요
+      if (!sid.current) sid.current = crypto.randomUUID();
       channel = supabase.channel(scene, {
         config: { presence: { key: sid.current }, broadcast: { self: false } },
       });
@@ -99,7 +128,7 @@ export function useVillageChannel({ scene, me, enabled, ...handlers }: Options) 
         .map((metas) => metas[0])
         .filter((m): m is PeerMeta & { presence_ref: string } => !!m && m.sid !== sid.current);
       for (const key of peerStates.keys()) if (!list.some((m) => m.sid === key)) peerStates.delete(key);
-      setPeers(list.map(({ sid, nickname, color, level }) => ({ sid, nickname, color, level })));
+      setPeers(list.map(({ sid, nickname, color, level, seat, with: w }) => ({ sid, nickname, color, level, seat: seat ?? null, with: w ?? null })));
       return list.length + 1;
     };
 
@@ -132,7 +161,11 @@ export function useVillageChannel({ scene, me, enabled, ...handlers }: Options) 
       .on("broadcast", { event: "level" }, ({ payload }) => {
         const { sid: from, level } = payload as { sid: string; level: number };
         handlersRef.current.onLevel(from, level);
-      })
+      });
+    for (const ev of SCENE_EVENTS) {
+      channel.on("broadcast", { event: ev }, ({ payload }) => handlersRef.current.onEvent?.(ev, payload as Record<string, unknown>));
+    }
+    channel
       .subscribe(async (s) => {
         if (s === "SUBSCRIBED") {
           // 가득 찼으면 들어가지 않아요 (D-11)
@@ -141,8 +174,16 @@ export function useVillageChannel({ scene, me, enabled, ...handlers }: Options) 
             await channel.unsubscribe();
             return;
           }
+          // 다른 사람이 나에게 약속 · 같이 나가기를 신청할 수 있게 sid를 서버에만 등록해요
+          try {
+            await callRpc("register_session", { p_sid: sid.current });
+          } catch {
+            // 등록에 실패해도 돌아다니는 데는 문제가 없어요
+          }
+          if (cancelled) return;
           await channel.track({ sid: sid.current, ...meRef.current });
           setStatus("online");
+          handlersRef.current.onJoined?.();
           sent.current.at = 0; // 들어오자마자 내 위치를 알려요
           sent.current.pending = true;
         } else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT" || s === "CLOSED") {
@@ -168,7 +209,7 @@ export function useVillageChannel({ scene, me, enabled, ...handlers }: Options) 
     const ch = channelRef.current;
     if (!ch || status !== "online") return;
     ch.track({ sid: sid.current, ...meRef.current });
-  }, [me.level, me.nickname, me.color, status]);
+  }, [me.level, me.nickname, me.color, me.seat, me.with, status]);
 
   /** 매 프레임: 내 이동 신호를 보내고 다른 참여자 위치를 계산해요 */
   const tick = useCallback(
@@ -236,6 +277,14 @@ export function useVillageChannel({ scene, me, enabled, ...handlers }: Options) 
     status,
     states,
     tick,
+    /** 지금 접속의 sid */
+    mySid: () => sid.current,
+    send,
+    /** 자리에 앉거나 순간 이동한 뒤 내 위치를 바로 알려요 */
+    resync: () => {
+      sent.current.pending = true;
+      sent.current.at = 0;
+    },
     sendChat: (text: string) => send("chat", { text: text.slice(0, 40) }),
     sendEmote: () => send("emote", {}),
     sendLevel: (level: number) => send("level", { level }),

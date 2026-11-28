@@ -34,8 +34,8 @@ const SoundOff = () => (
 );
 
 type Props = {
-  sceneName: string;
-  people: number;
+  /** 예: 마을 주민 3명이 있어요 */
+  peopleText: string;
   unread: number;
   muted: boolean;
   onInbox: () => void;
@@ -43,7 +43,7 @@ type Props = {
   onToggleSound: () => void;
 };
 
-export function TopBar({ sceneName, people, unread, muted, onInbox, onFeedback, onToggleSound }: Props) {
+export function TopBar({ peopleText, unread, muted, onInbox, onFeedback, onToggleSound }: Props) {
   const clock = useClock();
   return (
     <div className="hud" style={{ right: 24, top: 20, display: "flex", alignItems: "center", gap: 10 }}>
@@ -55,9 +55,7 @@ export function TopBar({ sceneName, people, unread, muted, onInbox, onFeedback, 
       </div>
       <div className="pill" style={{ background: "var(--paper)" }}>
         <span className="a-pulse" style={{ width: 9, height: 9, borderRadius: "50%", background: "var(--leaf)" }} />
-        <span>
-          {sceneName} 주민 {people}명이 있어요
-        </span>
+        <span>{peopleText}</span>
       </div>
       <button type="button" className="pill" onClick={onInbox} style={{ position: "relative", height: 48, padding: "0 18px", background: "var(--rose)", color: "var(--white)", fontFamily: "var(--display)", fontSize: 16, cursor: "pointer" }}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

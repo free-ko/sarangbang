@@ -10,8 +10,12 @@ export type Player = { x: number; y: number; face: "left" | "right"; moving: boo
 
 type AutoWalk = { zone: ZoneId; tx: number; ty: number; still: number };
 
+/** 장소 안내 말풍선 대신 보여 줄 안내 (예: 옆 사람에게 고백하기) */
+export type PromptOverride = { text: string; x: number; y: number };
+
 type Options = {
-  scene: SceneId;
+  /** 지금 장면. 장면을 옮길 때 렌더를 기다리지 않게 ref로 받아요 */
+  sceneRef: RefObject<SceneId>;
   level: number;
   meRef: RefObject<HTMLDivElement | null>;
   promptRef: RefObject<HTMLDivElement | null>;
@@ -25,6 +29,12 @@ type Options = {
   onArrive: (zone: Zone) => void;
   /** 매 프레임 내 위치를 계산한 뒤 불려요 (다른 참여자 그리기 · 이동 신호 보내기) */
   onTick?: (dt: number, player: Player, dir: { dx: number; dy: number }) => void;
+  /** 다른 참여자 · 들어갈 수 없는 자리 때문에 (nx, ny)로 못 가면 true */
+  blockAt?: (nx: number, ny: number, x: number, y: number) => boolean;
+  /** 같이 산책할 때 따라갈 위치. 방향키를 누르면 onFollowBreak가 불려요 */
+  follow?: () => { x: number; y: number; face: "left" | "right" } | null;
+  onFollowBreak?: () => void;
+  promptOverride?: () => PromptOverride | null;
 };
 
 /**
@@ -54,6 +64,24 @@ export function useGameLoop(opts: Options) {
 
       let dx = free ? Number(k.right) - Number(k.left) : 0;
       let dy = free ? Number(k.down) - Number(k.up) : 0;
+      const scene = o.sceneRef.current;
+      const target = free ? (o.follow?.() ?? null) : null;
+      if (target && (dx || dy)) o.onFollowBreak?.();
+      else if (target) {
+        // 앞장선 사람 옆 48px 뒤로 따라가요 (R-40)
+        const fx = target.x + (target.face === "left" ? 48 : -48) - p.x;
+        const fy = target.y + 6 - p.y;
+        const fd = Math.hypot(fx, fy);
+        if (fd > 8) {
+          const st = Math.min(SPEED * 0.95 * dt, fd);
+          moveWithin(scene, p, p.x + (fx / fd) * st, p.y + (fy / fd) * st);
+          p.face = fx < 0 ? "left" : "right";
+          p.moving = true;
+        } else {
+          p.moving = false;
+          p.face = target.face;
+        }
+      }
       if (dx || dy) auto.current = null;
       else if (auto.current && free) {
         const ax = auto.current.tx - p.x;
@@ -69,11 +97,13 @@ export function useGameLoop(opts: Options) {
         const len = Math.hypot(dx, dy);
         const px = p.x;
         const py = p.y;
-        moveWithin(o.scene, p, p.x + (dx / len) * SPEED * dt, p.y + (dy / len) * SPEED * dt);
+        const nx = p.x + (dx / len) * SPEED * dt;
+        const ny = p.y + (dy / len) * SPEED * dt;
+        if (!o.blockAt?.(nx, ny, p.x, p.y)) moveWithin(scene, p, nx, ny);
         if (Math.abs(dx) > 0.1) p.face = dx < 0 ? "left" : "right";
         p.moving = true;
         if (auto.current) auto.current.still = Math.hypot(p.x - px, p.y - py) < 0.5 ? auto.current.still + dt : 0;
-      } else p.moving = false;
+      } else if (!(target && free)) p.moving = false;
 
       // 실시간으로 보낼 방향: -1 · 0 · 1 (D-13)
       o.onTick?.(dt, p, { dx: p.moving ? Math.sign(Math.round(dx * 10)) : 0, dy: p.moving ? Math.sign(Math.round(dy * 10)) : 0 });
@@ -93,7 +123,7 @@ export function useGameLoop(opts: Options) {
       }
 
       // 장소 감지
-      const zone = findZone(o.scene, p.x, p.y);
+      const zone = findZone(scene, p.x, p.y);
       if (zone?.id !== zoneRef.current?.id) {
         zoneRef.current = zone;
         o.onZoneChange(zone);
@@ -116,7 +146,13 @@ export function useGameLoop(opts: Options) {
       const prompt = o.promptRef.current;
       const text = o.promptTextRef.current;
       if (prompt && text) {
-        if (zone && free && !auto.current) {
+        const over = free && !auto.current ? (o.promptOverride?.() ?? null) : null;
+        if (over) {
+          prompt.hidden = false;
+          text.textContent = over.text;
+          prompt.style.left = `${over.x}px`;
+          prompt.style.top = `${over.y}px`;
+        } else if (zone && free && !auto.current) {
           prompt.hidden = false;
           text.textContent = zone.label;
           const size = CHAR_SIZE[o.level] ?? CHAR_SIZE[2];
@@ -145,6 +181,19 @@ export function useGameLoop(opts: Options) {
       auto.current = { zone, tx, ty, still: 0 };
     },
     isAutoWalking: () => auto.current !== null,
+    cancelAuto() {
+      auto.current = null;
+    },
+    /** 장면을 옮기거나 자리에 앉을 때 바로 그 위치로 옮겨요 */
+    teleport(x: number, y: number, face: "left" | "right" = "right") {
+      const p = player.current;
+      p.x = x;
+      p.y = y;
+      p.face = face;
+      p.moving = false;
+      auto.current = null;
+      zoneRef.current = null;
+    },
     clearKeys() {
       const k = keys.current;
       k.left = k.right = k.up = k.down = false;

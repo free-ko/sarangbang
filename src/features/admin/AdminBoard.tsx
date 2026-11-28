@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { callRpc } from "@/shared/supabase/rpc";
 import { errorText } from "@/features/letters/api";
 import Link from "next/link";
+import { adminStopCinema } from "@/features/cinema/cinema";
 
 type AdminReply = { id: string; body: string; author_nickname: string; deleted: boolean };
 type AdminLetter = {
@@ -68,6 +69,23 @@ export function AdminBoard() {
         <Link className="btn small" href="/">
           마을로 돌아가기
         </Link>
+      </div>
+      <div className="card row-between" style={{ padding: 16, gap: 12, flexWrap: "wrap" }}>
+        <span>영화관에 맞지 않는 영상이 상영 중이면 멈추고 내릴 수 있어요. 누가 올렸는지는 볼 수 없어요 (R-38).</span>
+        <button
+          type="button"
+          className="btn small"
+          onClick={async () => {
+            try {
+              await adminStopCinema();
+              window.alert("상영을 멈추고 영상을 내렸어요. 영화관에 다시 들어오는 사람부터 빈 스크린이 보여요.");
+            } catch (e) {
+              setError(errorText(e));
+            }
+          }}
+        >
+          영화관 상영 멈추기
+        </button>
       </div>
       <p className="note">신고가 많은 글부터 보여요. 운영자도 글쓴이는 볼 수 없어요. 지운 글은 모든 참여자 화면에서 사라지고 기록만 남아요.</p>
       {error && <p className="err">{error}</p>}
