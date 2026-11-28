@@ -165,6 +165,27 @@ export function TreeArt({ wishes, total, festive = false }: { wishes: Wish[]; to
         </div>
       )}
 
+      {/* 나가는 문: 오른쪽 아래 꽃 아치 (간판이 아치에 붙어 있어요) */}
+      <svg className="abs" style={{ left: 1086, top: 512, zIndex: 600 }} width="128" height="118" viewBox="0 0 128 118" aria-hidden="true">
+        <rect x="10" y="38" width="16" height="78" rx="4" fill="#9A6B45" stroke="#2B2A33" strokeWidth="3" />
+        <rect x="102" y="38" width="16" height="78" rx="4" fill="#9A6B45" stroke="#2B2A33" strokeWidth="3" />
+        <path d="M8 46 Q64 -12 120 46" fill="none" stroke="#2B2A33" strokeWidth="16" strokeLinecap="round" />
+        <path d="M8 46 Q64 -12 120 46" fill="none" stroke="#7DBB6A" strokeWidth="10" strokeLinecap="round" />
+        {[
+          [16, 38, "#E8607A"],
+          [36, 20, "#FFD27A"],
+          [64, 12, "#6C8FD9"],
+          [92, 20, "#FFD27A"],
+          [112, 38, "#E8607A"],
+        ].map(([x, y, c]) => (
+          <circle key={`${x}`} cx={x as number} cy={y as number} r="5.5" fill={c as string} stroke="#2B2A33" strokeWidth="1.5" />
+        ))}
+        <rect x="30" y="40" width="68" height="22" rx="6" fill="#7DBB6A" stroke="#2B2A33" strokeWidth="2.5" />
+        <text x="64" y="56" textAnchor="middle" fontFamily="var(--display)" fontSize="13" fill="#FFFFFF">
+          나가는 문
+        </text>
+      </svg>
+
       {/* 표지판 */}
       <div className="abs" style={{ left: 196, top: 444, width: 8, height: 86, background: "#9A6B45", border: "2.5px solid #2B2A33", borderRadius: 3, zIndex: 529 }} />
       <div className="abs wish-sign" style={{ left: 200, top: 452, zIndex: 530 }}>

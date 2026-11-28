@@ -430,3 +430,45 @@ body.compact .wrap {
 .ent.muted {
   opacity: 0.35;
 }
+
+/* 사랑방 주인 말풍선: 주인 근처에서만 보여요 (게임 루프가 .near를 붙여요) */
+.npc-bubble {
+  box-sizing: border-box;
+  padding: 10px 14px;
+  background: #ffffff;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.45;
+  word-break: keep-all;
+  box-shadow: 0 4px 0 rgba(43, 42, 51, 0.18);
+  opacity: 0;
+  transform: translateY(6px) scale(0.96);
+  pointer-events: none;
+  transition: opacity 0.25s ease-out, transform 0.25s ease-out;
+}
+.npc-bubble.near {
+  opacity: 1;
+  transform: none;
+}
+.npc-tail {
+  position: absolute;
+  right: -14px;
+  top: 26px;
+}
+.npc-bubble::before {
+  right: -21px;
+  border-left: 12px solid var(--ink);
+}
+.npc-bubble::after {
+  right: -16px;
+  border-left: 12px solid #ffffff;
+}
+.npc-bubble::before {
+  top: -22px;
+  border-bottom: 12px solid var(--ink);
+}
+.npc-bubble::after {
+  top: -17px;
+  border-bottom: 12px solid #ffffff;
+}

@@ -92,6 +92,7 @@ export type ZoneId =
   | "cafeExit"
   | "cafeMusic"
   | "wishTree"
+  | "treeExit"
   | "cineScreen"
   | "popcorn"
   | "cinemaExit";
@@ -130,6 +131,7 @@ export const ZONES: Zone[] = [
   { id: "spot_corner", scene: "cafe", x: 820, y: 530, r: 80, label: "구석 2인석" },
   { id: "cafeExit", scene: "cafe", x: 560, y: 592, r: 60, label: "카페 나가기" },
   { id: "cafeMusic", scene: "cafe", x: 164, y: 418, r: 72, label: "DJ 부스에서 음악 고르기" },
+  { id: "treeExit", scene: "tree", x: 1148, y: 600, r: 90, label: "광장 나가기 (전에 있던 곳으로)" },
   { id: "wishTree", scene: "tree", x: 640, y: 580, r: 110, label: "소원 트리에 소원 걸기 · 소원 보기" },
   { id: "cineScreen", scene: "cinema", x: 600, y: 410, r: 120, label: "영화 같이 보기" },
   { id: "popcorn", scene: "cinema", x: 200, y: 400, r: 80, label: "팝콘 사기" },

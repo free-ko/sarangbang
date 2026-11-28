@@ -176,6 +176,7 @@ export function World({ me, realtime = true }: Props) {
   const promptTextRef = useRef<HTMLSpanElement>(null);
   const mapMeRef = useRef<HTMLSpanElement>(null);
   const fadeRef = useRef<HTMLDivElement>(null);
+  const npcBubbleRef = useRef<HTMLDivElement>(null);
   const chatInputRef = useRef<HTMLInputElement>(null);
   const mChatInputRef = useRef<HTMLInputElement>(null);
 
@@ -187,6 +188,8 @@ export function World({ me, realtime = true }: Props) {
 
   const [scene, setScene] = useState<SceneId>("village");
   const sceneRef = useRef<SceneId>("village");
+  /** 바로 전에 있던 장면 (소원 트리 광장에서 나갈 때 돌아가요) */
+  const prevSceneRef = useRef<SceneId>("village");
   const transitRef = useRef(false);
   const [lonely, setLonely] = useState(false);
 
@@ -352,6 +355,9 @@ export function World({ me, realtime = true }: Props) {
     onZoneChange: setZone,
     onArrive: (z) => openZone(z.id),
     onTick: (dt, player, dir) => {
+      // 사랑방 주인 근처(170px 안)에 오면 말풍선을 보여 줘요. 창이 열려 있으면 숨겨요
+      const bubble = npcBubbleRef.current;
+      if (bubble) bubble.classList.toggle("near", modalRef.current === null && Math.hypot(player.x - 494, player.y - 290) < 170);
       const c = cam.current;
       if (c.compact && worldRef.current && c.w) {
         const s = c.w / MOBILE_VIEW_W;
@@ -635,6 +641,7 @@ export function World({ me, realtime = true }: Props) {
     sound("door");
     fadeRef.current?.classList.add("on");
     window.setTimeout(() => {
+      prevSceneRef.current = prev;
       sceneRef.current = next;
       const [x, y] = arrivePos(next, prev);
       engine.teleport(x, y, "right");
@@ -984,6 +991,11 @@ export function World({ me, realtime = true }: Props) {
       }
       case "cafeMusic":
         return setModal({ kind: "music" });
+      case "treeExit": {
+        const back = prevSceneRef.current === "tree" ? "village" : prevSceneRef.current;
+        sayMe("또 올게요!", 1500);
+        return goScene(back);
+      }
       case "wishTree":
         void loadWishesRef.current();
         return setModal({ kind: "wish" });
@@ -1157,7 +1169,7 @@ export function World({ me, realtime = true }: Props) {
           {scene === "village" && (
             <div className="scene">
               <VillageArt />
-              {!npcMet && <NpcBubble />}
+              <NpcBubble ref={npcBubbleRef} met={npcMet} />
             </div>
           )}
           {scene === "subway" && <SubwayArt />}

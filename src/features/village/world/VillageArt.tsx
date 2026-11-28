@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 // 연습 버전 #scene-village 의 정적 그림을 그대로 옮겼어요 (PRD 7. 장면 상수 > 그리는 것).
 // 좌표는 1280 × 800 마을 좌표계이고, z-index는 발 위치(y) 기준이라 캐릭터와 앞뒤가 맞아요.
 export function VillageArt() {
@@ -116,14 +117,19 @@ export function VillageArt() {
   );
 }
 
-/** 처음 들어온 사람에게 사랑방 주인이 말을 걸어요. 주인과 이야기하면 사라져요. */
-export function NpcBubble() {
+/**
+ * 사랑방 주인 말풍선. 주인 근처(게임 루프가 거리를 재요)에 가면 나타나고 멀어지면 사라져요.
+ * 주인 왼쪽 빈 잔디에 띄우고 오른쪽 꼬리로 주인을 가리켜서, 집 · 우체통 안내 · 이름표를 가리지 않아요.
+ */
+export function NpcBubble({ met, ref }: { met: boolean; ref?: Ref<HTMLDivElement> }) {
   return (
-    <>
-      <div id="npcBubble" className="abs" style={{ left: "300px", top: "168px", zIndex: 2400, width: "210px", padding: "10px 14px", background: "#FFFFFF", border: "2.5px solid #2B2A33", borderRadius: "14px", fontSize: "14px", lineHeight: 1.45 }}>
-        <div style={{ fontFamily: "var(--display)", fontSize: "13px", color: "var(--rose-dark)", marginBottom: "2px" }}>사랑방 주인</div>
-        어서 와요! 저한테 와서 Space를 누르면 사랑방 이야기를 들려줄게요.
-      </div>
-    </>
+    <div ref={ref} id="npcBubble" className="abs npc-bubble" style={{ left: 302, top: 214, zIndex: 285, width: 166 }}>
+      <div style={{ fontFamily: "var(--display)", fontSize: 13, color: "var(--rose-dark)", marginBottom: 2 }}>사랑방 주인</div>
+      {met ? "또 왔네요! Space를 누르면 사랑방 이야기를 다시 들려줄게요." : "어서 와요! 저한테 와서 Space를 누르면 사랑방 이야기를 들려줄게요."}
+      <svg className="npc-tail" width="16" height="22" viewBox="0 0 16 22" aria-hidden="true">
+        <path d="M1 1 L15 11 L1 21" fill="#FFFFFF" stroke="#2B2A33" strokeWidth="2.5" strokeLinejoin="round" />
+        <rect x="0" y="3" width="3" height="16" fill="#FFFFFF" />
+      </svg>
+    </div>
   );
 }
