@@ -30,7 +30,7 @@ jobs:
       - name: Lint
         run: pnpm lint
       - name: Type check
-        run: pnpm exec tsc --noEmit
+        run: pnpm exec next typegen && pnpm exec tsc --noEmit
       - name: DB 테스트 (PGlite)
         run: pnpm test:db
       - name: Build
