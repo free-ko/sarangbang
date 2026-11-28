@@ -6,6 +6,7 @@ import { errorText } from "@/features/letters/api";
 import Link from "next/link";
 import { adminStopCinema } from "@/features/cinema/cinema";
 import { StatsPanel } from "./StatsPanel";
+import { ChatAdmin } from "./ChatAdmin";
 
 type AdminReply = { id: string; body: string; author_nickname: string; deleted: boolean };
 type AdminLetter = {
@@ -72,6 +73,7 @@ export function AdminBoard() {
         </Link>
       </div>
       <StatsPanel />
+      <ChatAdmin />
       <div className="card row-between" style={{ padding: 16, gap: 12, flexWrap: "wrap" }}>
         <span>영화관에 맞지 않는 영상이 상영 중이면 멈추고 내릴 수 있어요. 누가 올렸는지는 볼 수 없어요 (R-38).</span>
         <button

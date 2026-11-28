@@ -28,6 +28,7 @@ import { EMPTY_MUSIC, getMusic, setMusic, type MusicAction, type MusicResponse, 
 import { MusicModal } from "@/features/music/MusicModal";
 import { CafeMusicArt } from "@/features/music/CafeMusicArt";
 import { OfferModal } from "@/features/meetup/OfferModal";
+import { chatError, getChat, postChat } from "@/features/chat/chat";
 import { TreeArt } from "@/features/wishes/TreeArt";
 import { WishModal } from "@/features/wishes/WishModal";
 import { getWishes, type WishBoard } from "@/features/wishes/wishes";
@@ -148,6 +149,8 @@ const npcMetStore = {
 };
 
 let chatSeq = 0;
+/** 화면에 들고 있는 채팅 줄 수 (서버는 장면별 최근 50줄을 24시간 보관해요) */
+const CHAT_KEEP = 60;
 const EMPTY_CINEMA: CinemaState = { video_id: null, started_at: null, paused_at: null };
 
 type Props = {
@@ -219,7 +222,7 @@ export function World({ me, realtime = true }: Props) {
   const peersRef = useRef<PeerMeta[]>([]);
 
   const addChat = useCallback((kind: string, text: string) => {
-    setChat((lines) => [...lines, { id: chatSeq++, kind, text }].slice(-4));
+    setChat((lines) => [...lines, { id: chatSeq++, kind, text }].slice(-CHAT_KEEP));
   }, []);
 
   const headOf = (lv: number) => CHAR_SIZE[lv] ?? 52;
@@ -410,6 +413,23 @@ export function World({ me, realtime = true }: Props) {
     cineRef.current = cine;
   }, [cine]);
   const syncCinemaRef = useRef<(announce: boolean) => Promise<void>>(async () => {});
+
+  // 장면에 들어오면 그 장면의 최근 채팅(24시간)을 불러와요. 지금 보던 알림 줄은 뒤에 이어 붙여요
+  useEffect(() => {
+    if (!realtime) return;
+    let cancelled = false;
+    getChat(scene)
+      .then((rows) => {
+        if (cancelled) return;
+        const tag = CHAT_TAG[scene];
+        const history = rows.map((r) => ({ id: chatSeq++, kind: tag, text: `${r.nickname}: ${r.body}` }));
+        setChat((prev) => [...history, ...prev.filter((l) => l.kind === "알림").slice(-2)].slice(-CHAT_KEEP));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [scene, realtime]);
 
   // 소원 트리 광장에 들어오면 걸린 소원을 불러오고, 30초마다 다시 확인해요
   const loadWishesRef = useRef<() => Promise<void>>(async () => {});
@@ -932,6 +952,12 @@ export function World({ me, realtime = true }: Props) {
     addChat(CHAT_TAG[sceneRef.current], `${me.nickname}: ${text}`);
     say(meRef.current, text, 3500);
     channel.sendChat(text);
+    // 새로고침하거나 늦게 들어온 사람도 볼 수 있게 기록도 남겨요 (24시간 보관)
+    if (realtime)
+      postChat(sceneRef.current, text).catch((e) => {
+        const msg = chatError(e);
+        if (msg) toast(msg);
+      });
   };
 
   // 키보드

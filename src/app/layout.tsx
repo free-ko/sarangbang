@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Gowun_Dodum, Jua } from "next/font/google";
+import { GoogleAnalytics } from "@next/third-parties/google";
 import "./globals.css";
 
 // 한글 글리프는 subsets에 없어서 preload 없이 필요한 조각만 내려받아요.
@@ -11,10 +12,14 @@ export const metadata: Metadata = {
   description: "팀원끼리 사랑 고민을 익명으로 나누는 2D 마을",
 };
 
+/** Google Analytics(GA4) 측정 ID (G-로 시작). 환경 변수가 없으면 GA 스크립트를 넣지 않아요 */
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className={`${jua.variable} ${gowun.variable} h-full antialiased`}>
       <body>{children}</body>
+      {GA_ID && <GoogleAnalytics gaId={GA_ID} />}
     </html>
   );
 }

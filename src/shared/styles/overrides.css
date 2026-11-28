@@ -393,3 +393,11 @@ body.compact .wrap {
   filter: drop-shadow(0 0 8px rgba(255, 210, 122, 0.95));
   animation: tree-light 1.4s ease-in-out infinite alternate;
 }
+
+/* 채팅 기록: 4줄 높이, 위로 스크롤하면 지난 대화 */
+.chat-log {
+  max-height: calc(1.6em * 4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
