@@ -1,0 +1,37 @@
+# main에 push하거나 PR을 열면 lint · 타입 검사 · DB 테스트 · 빌드를 돌려요.
+# 배포는 Vercel이 GitHub 연동으로 main push마다 자동으로 해요 (여기서는 배포하지 않아요).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # 빌드에 필요한 공개 값 자리만 채워요. 실제 값은 Vercel 환경 변수에 있어요
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm lint
+      - name: Type check
+        run: pnpm exec tsc --noEmit
+      - name: DB 테스트 (PGlite)
+        run: pnpm test:db
+      - name: Build
+        run: pnpm build
