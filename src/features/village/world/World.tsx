@@ -34,10 +34,11 @@ import { useLobby } from "../realtime/useLobby";
 import { notifyIfHidden, notifyStore } from "@/shared/notify";
 import { TourModal, tourDone } from "@/features/tour/TourModal";
 import { FestiveLayer, festiveMode } from "@/features/festive/FestiveLayer";
-import { TreeArt } from "@/features/wishes/TreeArt";
+import { WishTree } from "@/features/wishes/WishTree";
 import { WishModal } from "@/features/wishes/WishModal";
 import { getWishes, type WishBoard } from "@/features/wishes/wishes";
 import { WeatherLayer } from "@/features/weather/WeatherLayer";
+import { isDaytime, SkyBody, timeOfDay } from "@/features/weather/SkyBody";
 import { callRpc, type LoveResult } from "@/shared/supabase/rpc";
 import { mutedStore, sound } from "@/shared/sound/sound";
 import { heartHtml } from "@/shared/ui/icons";
@@ -188,8 +189,6 @@ export function World({ me, realtime = true }: Props) {
 
   const [scene, setScene] = useState<SceneId>("village");
   const sceneRef = useRef<SceneId>("village");
-  /** 바로 전에 있던 장면 (소원 트리 광장에서 나갈 때 돌아가요) */
-  const prevSceneRef = useRef<SceneId>("village");
   const transitRef = useRef(false);
   const [lonely, setLonely] = useState(false);
 
@@ -298,6 +297,17 @@ export function World({ me, realtime = true }: Props) {
   const npcMet = useSyncExternalStore(npcMetStore.subscribe, npcMetStore.get, () => true);
   const notifyOn = useSyncExternalStore(notifyStore.subscribe, notifyStore.get, () => false);
   const festive = useSyncExternalStore(noopSubscribe, () => festiveMode(), () => "none" as const);
+  /** 하늘 색 시간대 (번화가 하늘). 1분마다 다시 확인해요 */
+  const [dayPhase, setDayPhase] = useState<"day" | "dusk" | "night">("dusk");
+  useEffect(() => {
+    const tick = () => setDayPhase(timeOfDay());
+    const first = window.setTimeout(tick, 0);
+    const id = window.setInterval(tick, 60_000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(id);
+    };
+  }, []);
 
   // ── 안 보기: 지금 장면에 있는 사람 중 내가 안 보기 한 sid ──
   const [mutedPeers, setMutedPeers] = useState<Set<string>>(() => new Set());
@@ -490,20 +500,20 @@ export function World({ me, realtime = true }: Props) {
     };
   }, [scene, realtime]);
 
-  // 소원 트리 광장에 들어오면 걸린 소원을 불러오고, 30초마다 다시 확인해요
+  // 번화가에 들어오면 소원 트리에 걸린 소원을 불러오고, 30초마다 다시 확인해요
   const loadWishesRef = useRef<() => Promise<void>>(async () => {});
   useEffect(() => {
     loadWishesRef.current = async () => {
       try {
         const b = await getWishes();
-        if (sceneRef.current === "tree") setWishBoard(b);
+        if (sceneRef.current === "street") setWishBoard(b);
       } catch {
         // 다음 확인 때 다시 불러와요
       }
     };
   });
   useEffect(() => {
-    if (scene !== "tree") return;
+    if (scene !== "street") return;
     if (!realtime) {
       // 개발 미리보기: ?wishes=60 처럼 가짜 소원으로 트리 모양을 확인해요
       const n = process.env.NODE_ENV === "development" ? Number(new URLSearchParams(window.location.search).get("wishes") ?? 0) : 0;
@@ -641,7 +651,6 @@ export function World({ me, realtime = true }: Props) {
     sound("door");
     fadeRef.current?.classList.add("on");
     window.setTimeout(() => {
-      prevSceneRef.current = prev;
       sceneRef.current = next;
       const [x, y] = arrivePos(next, prev);
       engine.teleport(x, y, "right");
@@ -991,11 +1000,6 @@ export function World({ me, realtime = true }: Props) {
       }
       case "cafeMusic":
         return setModal({ kind: "music" });
-      case "treeExit": {
-        const back = prevSceneRef.current === "tree" ? "village" : prevSceneRef.current;
-        sayMe("또 올게요!", 1500);
-        return goScene(back);
-      }
       case "wishTree":
         void loadWishesRef.current();
         return setModal({ kind: "wish" });
@@ -1159,6 +1163,7 @@ export function World({ me, realtime = true }: Props) {
       <div
         ref={stageRef}
         className={lonely ? "stage lonely" : "stage"}
+        data-time={dayPhase}
         tabIndex={0}
         aria-label="사랑방 마을. 방향키로 움직이고 Space로 장소를 열어요."
         onPointerDown={(e) => {
@@ -1190,8 +1195,9 @@ export function World({ me, realtime = true }: Props) {
               />
             </>
           )}
-          {scene === "tree" && <TreeArt wishes={wishBoard.wishes} total={wishBoard.total} festive={festive === "christmas"} />}
-          {weather && (scene === "village" || scene === "street" || scene === "tree") && <WeatherLayer weather={weather} />}
+          {scene === "street" && <WishTree wishes={wishBoard.wishes} total={wishBoard.total} festive={festive === "christmas"} />}
+          {(scene === "village" || scene === "street") && <SkyBody sky={weather?.sky ?? null} />}
+          {weather && (scene === "village" || scene === "street") && <WeatherLayer weather={{ ...weather, isDay: isDaytime() }} />}
           {festive !== "none" && <FestiveLayer scene={scene} mode={festive} snowing={weather?.sky === "snow"} />}
           {scene === "cinema" && <CinemaArt screen={<CinemaScreen state={cine} offset={cineOffset} onDuration={setCineDuration} onTogglePause={() => void toggleCinemaPause()} />} beamOn={!!cine.video_id && cine.paused_at === null} />}
 

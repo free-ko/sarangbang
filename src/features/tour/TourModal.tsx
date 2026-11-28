@@ -57,7 +57,7 @@ export function TourModal({ color, onClose }: { color: string; onClose: () => vo
       art: <span style={{ fontSize: 44 }}>🗺️</span>,
       body: (
         <>
-          <b>이동(7)</b>을 누르면 번화가 · 카페(DJ 음악) · 영화관(유튜브 같이 보기) · 소원 트리 광장으로 바로 가요. 사람이 몇 명 있는지도 보여요.
+          <b>이동(7)</b>을 누르면 번화가(가운데 소원 트리) · 카페(DJ 음악) · 영화관(유튜브 같이 보기)으로 바로 가요. 사람이 몇 명 있는지도 보여요.
         </>
       ),
     },

@@ -35,16 +35,16 @@ function Lights({ y }: { y: number }) {
 
 /**
  * 크리스마스 연출 (12월 한 달): 바깥 장면에 꼬마전구 줄과 가벼운 눈.
- * 성탄절(24 · 25일) 소원 트리 광장에는 "메리 크리스마스" 현수막이 걸려요.
+ * 성탄절(24 · 25일) 번화가(소원 트리)에는 "메리 크리스마스" 현수막이 걸려요.
  */
 export function FestiveLayer({ scene, mode, snowing }: { scene: SceneId; mode: "december" | "christmas"; snowing: boolean }) {
-  const outdoor = scene === "village" || scene === "street" || scene === "tree";
+  const outdoor = scene === "village" || scene === "street";
   if (!outdoor) return null;
   return (
     <div className="wx" aria-hidden="true" style={{ zIndex: 2945 }}>
       {!snowing && <div className="wx-fill wx-snow" style={{ opacity: 0.55 }} />}
       <Lights y={scene === "street" ? 60 : 96} />
-      {scene === "tree" && mode === "christmas" && (
+      {scene === "street" && mode === "christmas" && (
         <div className="xmas-banner" style={{ left: 640, top: 18 }}>
           🎄 메리 크리스마스! 오늘은 소원 트리가 더 반짝여요 🎄
         </div>

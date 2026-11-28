@@ -9,7 +9,7 @@ export const COMPACT_WIDTH = 760;
 /** 레벨별 캐릭터 가로 크기. 세로 = 가로 × 72 / 64 */
 export const CHAR_SIZE: Record<number, number> = { 1: 46, 2: 52, 3: 60, 4: 68, 5: 78 };
 
-export type SceneId = "village" | "subway" | "street" | "cafe" | "cinema" | "tree";
+export type SceneId = "village" | "subway" | "street" | "cafe" | "cinema";
 
 export type Rect = { x1: number; x2: number; y1: number; y2: number };
 
@@ -40,7 +40,7 @@ export const SCENES: Record<SceneId, { bounds: Rect; obstacles: Rect[] }> = {
       { x1: 520, x2: 650, y1: 300, y2: 354 },
       { x1: 715, x2: 865, y1: 300, y2: 354 },
       { x1: 905, x2: 1015, y1: 300, y2: 354 },
-      { x1: 580, x2: 700, y1: 494, y2: 544 },
+      { x1: 505, x2: 775, y1: 578, y2: 646 }, // 소원 트리 화분 · 선물 상자 (옛 분수 자리)
     ],
   },
   cafe: {
@@ -56,10 +56,6 @@ export const SCENES: Record<SceneId, { bounds: Rect; obstacles: Rect[] }> = {
     bounds: { x1: 90, x2: 1000, y1: 380, y2: 600 },
     obstacles: [],
   },
-  tree: {
-    bounds: { x1: 60, x2: 1220, y1: 470, y2: 640 },
-    obstacles: [{ x1: 505, x2: 780, y1: 470, y2: 562 }], // 트리 화분 · 선물 상자
-  },
 };
 
 /** 장면에 들어올 때 서는 기본 위치 */
@@ -69,7 +65,6 @@ export const SPAWN: Record<SceneId, [number, number]> = {
   street: [395, 400],
   cafe: [560, 520],
   cinema: [560, 590],
-  tree: [640, 610],
 };
 
 export type ZoneId =
@@ -92,7 +87,6 @@ export type ZoneId =
   | "cafeExit"
   | "cafeMusic"
   | "wishTree"
-  | "treeExit"
   | "cineScreen"
   | "popcorn"
   | "cinemaExit";
@@ -125,14 +119,14 @@ export const ZONES: Zone[] = [
   { id: "tStation", scene: "street", x: 395, y: 372, r: 60, label: "지하철 타기", px: 395, py: 210 },
   { id: "cafe", scene: "street", x: 585, y: 372, r: 60, label: "카페 들어가기", px: 585, py: 160 },
   { id: "cinema", scene: "street", x: 790, y: 372, r: 65, label: "영화관 들어가기", px: 790, py: 150 },
+  { id: "wishTree", scene: "street", x: 640, y: 560, r: 160, label: "소원 트리에 소원 걸기 · 소원 보기" },
   { id: "lot", scene: "street", x: 960, y: 372, r: 55, label: "빈 가게 보기", px: 960, py: 210 },
   { id: "spot_window", scene: "cafe", x: 510, y: 440, r: 80, label: "1층 창가 자리" },
   { id: "spot_sofa", scene: "cafe", x: 250, y: 530, r: 80, label: "푹신한 소파 자리" },
   { id: "spot_corner", scene: "cafe", x: 820, y: 530, r: 80, label: "구석 2인석" },
   { id: "cafeExit", scene: "cafe", x: 560, y: 592, r: 60, label: "카페 나가기" },
   { id: "cafeMusic", scene: "cafe", x: 164, y: 418, r: 72, label: "DJ 부스에서 음악 고르기" },
-  { id: "treeExit", scene: "tree", x: 1148, y: 600, r: 90, label: "광장 나가기 (전에 있던 곳으로)" },
-  { id: "wishTree", scene: "tree", x: 640, y: 580, r: 110, label: "소원 트리에 소원 걸기 · 소원 보기" },
+
   { id: "cineScreen", scene: "cinema", x: 600, y: 410, r: 120, label: "영화 같이 보기" },
   { id: "popcorn", scene: "cinema", x: 200, y: 400, r: 80, label: "팝콘 사기" },
   { id: "cinemaExit", scene: "cinema", x: 560, y: 600, r: 50, label: "영화관 나가기" },
@@ -144,11 +138,10 @@ export const SCENE_NAME: Record<SceneId, string> = {
   street: "번화가",
   cafe: "카페",
   cinema: "영화관",
-  tree: "소원 트리 광장",
 };
 
 /** 채팅 줄 앞에 붙는 장면 이름 */
-export const CHAT_TAG: Record<SceneId, string> = { village: "마을", subway: "지하철", street: "번화가", cafe: "카페", cinema: "영화관", tree: "트리" };
+export const CHAT_TAG: Record<SceneId, string> = { village: "마을", subway: "지하철", street: "번화가", cafe: "카페", cinema: "영화관" };
 
 export const peopleText = (scene: SceneId, n: number) =>
   ({
@@ -157,7 +150,6 @@ export const peopleText = (scene: SceneId, n: number) =>
     street: `번화가에 ${n}명이 있어요`,
     cafe: `손님 ${n}명이 있어요`,
     cinema: `관객 ${n}명이 있어요`,
-    tree: `광장에 ${n}명이 있어요`,
   })[scene];
 
 const STREET_SIDE: SceneId[] = ["street", "cafe", "cinema"];
@@ -174,7 +166,6 @@ export function arriveMsg(next: SceneId, prev: SceneId): string {
   if (next === "subway") return "지하철을 탔어요. 내릴 역의 문 앞에서 Space를 눌러요";
   if (next === "cafe") return "사랑방 카페에 들어왔어요";
   if (next === "cinema") return "사랑방 영화관에 들어왔어요";
-  if (next === "tree") return "소원 트리 광장에 왔어요. 트리 앞에서 Space를 눌러 소원을 걸어요";
   if (next === "street") return prev === "subway" ? "번화가역에서 내렸어요" : prev === "cafe" ? "카페에서 나왔어요" : prev === "cinema" ? "영화관에서 나왔어요" : "번화가에 왔어요";
   return prev === "subway" ? "사랑방 마을역에서 내렸어요" : "사랑방 마을로 돌아왔어요";
 }
@@ -182,11 +173,10 @@ export function arriveMsg(next: SceneId, prev: SceneId): string {
 /** 이동 메뉴 카드 (PRD 7. 이동 메뉴) */
 export const TRAVEL: { id: SceneId; desc: string; bg: string }[] = [
   { id: "village", desc: "편지, 유리병, 게시판, 노래, 운세가 있어요", bg: "#D6F0E4" },
-  { id: "street", desc: "카페와 영화관이 모여 있어요", bg: "#E4DCF0" },
+  { id: "street", desc: "카페 · 영화관, 가운데에 모두의 소원 트리가 있어요", bg: "#E4DCF0" },
   { id: "subway", desc: "사람과 부딪히면 고백할 수 있어요", bg: "#E9EEF3" },
   { id: "cafe", desc: "약속한 사람과 둘만 이야기해요", bg: "#FFF1DC" },
   { id: "cinema", desc: "유튜브 영상을 같이 봐요", bg: "#F7CDD7" },
-  { id: "tree", desc: "모두 함께 키우는 큰 트리에 소원을 걸어요", bg: "#DCEFD8" },
 ];
 
 export type SpotId = "window" | "sofa" | "corner";

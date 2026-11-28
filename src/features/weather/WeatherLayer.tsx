@@ -9,28 +9,13 @@ const Cloud = ({ left, top, scale = 1, delay = 0, dark = false }: { left: number
 /**
  * 바깥 장면(마을 · 번화가) 위에 지금 날씨를 겹쳐 그려요. 클릭을 막지 않고, 캐릭터보다 위 · HUD보다 아래예요.
  * 밤이면 어둡게, 비 · 눈 · 천둥번개는 움직이는 효과로 보여요. 움직임 줄이기 설정이면 효과가 멈춰요.
+ * 해 · 달은 SkyBody가 실제 시각으로 그려요.
  */
 export function WeatherLayer({ weather }: { weather: Weather }) {
   const { sky, isDay } = weather;
   const grey = sky === "cloudy" || sky === "rain" || sky === "storm" || sky === "snow";
   return (
     <div className="wx" aria-hidden="true">
-      {sky === "clear" && isDay && (
-        <svg className="abs wx-sun" style={{ left: 1110, top: 60 }} width="90" height="90" viewBox="0 0 90 90">
-          <g stroke="#2B2A33" strokeWidth="2.5" strokeLinecap="round">
-            {Array.from({ length: 8 }, (_, i) => {
-              const a = (i * Math.PI) / 4;
-              return <line key={i} x1={45 + Math.cos(a) * 30} y1={45 + Math.sin(a) * 30} x2={45 + Math.cos(a) * 40} y2={45 + Math.sin(a) * 40} />;
-            })}
-          </g>
-          <circle cx="45" cy="45" r="22" fill="#FFD27A" stroke="#2B2A33" strokeWidth="2.5" />
-        </svg>
-      )}
-      {!isDay && (
-        <svg className="abs" style={{ left: 1120, top: 60 }} width="70" height="70" viewBox="0 0 24 24">
-          <path d="M20 15A8 8 0 0 1 9 4a8 8 0 1 0 11 11z" fill="#FFE9A8" stroke="#2B2A33" strokeWidth="1.2" />
-        </svg>
-      )}
       {(grey || sky === "fog") && (
         <>
           <Cloud left={200} top={60} scale={1.4} dark={sky !== "snow"} />

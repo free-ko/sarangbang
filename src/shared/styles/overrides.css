@@ -51,9 +51,15 @@ body.compact .hud-opt {
   opacity: 0;
   animation: wx-flash 7s linear infinite;
 }
-.wx-sun {
-  animation: spin 30s linear infinite;
+/* 해 · 달: 밤 그늘에 묻히지 않게 날씨 층(2950) 위에 그려요. 비 · 눈일 때는 SkyBody가 흐리게 해요 */
+.sky-body {
+  z-index: 2960;
+  pointer-events: none;
+  transition: left 1s linear, top 1s linear;
+}
+.sun-rays {
   transform-origin: 45px 45px;
+  animation: spin 60s linear infinite;
 }
 @keyframes wx-snow {
   from { background-position: 0 0, 40px 60px, 20px 30px; }
@@ -70,7 +76,7 @@ body.compact .hud-opt {
   95.5% { opacity: 0.45; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wx-rain, .wx-snow, .wx-flash, .wx-fog, .wx-sun { animation: none; }
+  .wx-rain, .wx-snow, .wx-flash, .wx-fog, .sun-rays { animation: none; }
 }
 
 /* 휴대폰(좁은 화면): 마을을 크게 확대하고 카메라가 내 캐릭터를 따라가요. 마을 안 HUD는 숨기고 아래 · 위 카드로 보여 줘요 */
@@ -471,4 +477,42 @@ body.compact .wrap {
 .npc-bubble::after {
   top: -17px;
   border-bottom: 12px solid #ffffff;
+}
+
+/* 번화가 소원 트리: 작은 장식 · 화분 이름표 */
+.wish-orn.sm {
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border-width: 1.6px;
+}
+.wish-orn.sm::before {
+  top: -5px;
+  height: 4px;
+}
+.wish-plaque {
+  transform: translateX(-50%);
+  padding: 1px 10px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-family: var(--display);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* 번화가 하늘: 실제 시각에 따라 낮 · 저녁 · 밤 (stage의 data-time) */
+.street-sky {
+  background: linear-gradient(#6c5b9e, #e7a6b8);
+  transition: background 2s;
+}
+[data-time="day"] .street-sky {
+  background: linear-gradient(#8ec9f0, #def2fb);
+}
+[data-time="night"] .street-sky {
+  background: linear-gradient(#1e2148, #4b3f7a);
+}
+[data-time="day"] .street-star {
+  display: none;
 }

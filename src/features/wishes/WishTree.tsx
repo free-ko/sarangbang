@@ -3,11 +3,21 @@
 import { useEffect, useState } from "react";
 import { treeStage, type Wish } from "./wishes";
 
-/** 트리 가운데 · 바닥 · 단계별 높이 (소원이 쌓일수록 트리가 높아져요) */
+/**
+ * 번화가 한가운데(옛 분수 자리)에 서는 소원 트리. 소원이 쌓일수록 높아져요.
+ * 가장 커도 꼭대기가 카페 · 영화관 문(y 354)보다 아래라서 문을 가리지 않아요.
+ */
 const CX = 640;
-const BASE = 500;
-const HEIGHTS = [170, 240, 310, 380, 430];
-const halfWidth = (h: number) => h * 0.6;
+const BASE = 588;
+const HEIGHTS = [120, 150, 180, 210, 236];
+/** 트리에 거는 장식 수 (최근 소원부터). 더 많으면 빽빽해져서, 나머지는 소원 창 목록에서 봐요 */
+export const MAX_ORNAMENTS = 60;
+/**
+ * 트리는 건물(z 340대) 바로 앞에 그려요. 캐릭터(z = 발 위치 y ≥ 352)는 늘 트리 앞에 그려져서
+ * 트리 뒤를 지나가도 가려지지 않아요.
+ */
+const Z = 360;
+const halfWidth = (h: number) => h * 0.64;
 
 /**
  * 소원 장식 자리: 원뿔 트리(삼각형) 안에 고르게 퍼뜨려요.
@@ -45,10 +55,11 @@ function garland(h: number, at: number) {
 }
 
 /**
- * 소원 트리 광장. 모두가 건 소원 수만큼 트리가 자라고, 소원마다 색 장식이 달려요.
- * 장식에 마우스를 올리면 소원이 보이고, 몇 초마다 소원 하나가 말풍선으로 떠올라요.
+ * 소원 트리 (번화가 가운데). 소원마다 색 장식이 달리고, 마우스를 올리면 소원이 보여요.
+ * 몇 초마다 소원 하나가 말풍선으로 떠올라요. 성탄절에는 장식이 반짝여요.
  */
-export function TreeArt({ wishes, total, festive = false }: { wishes: Wish[]; total: number; festive?: boolean }) {
+export function WishTree({ wishes: all, total, festive = false }: { wishes: Wish[]; total: number; festive?: boolean }) {
+  const wishes = all.slice(-MAX_ORNAMENTS);
   const st = treeStage(total);
   const h = HEIGHTS[st.index];
   const [shown, setShown] = useState<number | null>(null);
@@ -62,23 +73,9 @@ export function TreeArt({ wishes, total, festive = false }: { wishes: Wish[]; to
   const bubble = shown !== null && wishes[shown] ? { w: wishes[shown], p: slot(shown, wishes.length, h) } : null;
 
   return (
-    <div className="scene">
-      {/* 하늘과 언덕 */}
-      <div className="abs" style={{ left: 0, top: 0, width: 1280, height: 470, background: "linear-gradient(#BFE3F5, #E9F6EC)" }} />
-      <svg className="abs" style={{ left: 0, top: 250, zIndex: 1 }} width="1280" height="210" viewBox="0 0 1280 210" aria-hidden="true">
-        <path d="M0 210 Q160 40 340 150 Q470 60 620 170 L620 210 Z" fill="#A8D49A" stroke="#2B2A33" strokeWidth="3" />
-        <path d="M640 210 Q820 70 980 160 Q1120 30 1280 140 L1280 210 Z" fill="#9CCB8D" stroke="#2B2A33" strokeWidth="3" />
-      </svg>
-      <div className="abs" style={{ left: 0, top: 450, width: 1280, height: 350, background: "#BFE0B0", borderTop: "3px solid #2B2A33" }} />
-      <div className="abs" style={{ left: 360, top: 470, width: 560, height: 180, borderRadius: "50%", background: "#EADBB8", border: "3px solid #2B2A33" }} />
-      {/* 울타리 */}
-      {Array.from({ length: 14 }, (_, i) => (
-        <div key={i} className="abs" style={{ left: 30 + i * 92, top: 430, width: 10, height: 34, background: "#FFF8EE", border: "2.5px solid #2B2A33", borderRadius: 4, zIndex: 440 }} />
-      ))}
-      <div className="abs" style={{ left: 20, top: 440, width: 1240, height: 8, background: "#FFF8EE", border: "2.5px solid #2B2A33", borderRadius: 4, zIndex: 439 }} />
-
+    <>
       {/* 대왕 트리 */}
-      <svg className="abs" style={{ left: 0, top: 0, zIndex: 470, pointerEvents: "none" }} width="1280" height="560" viewBox="0 0 1280 560" aria-hidden="true">
+      <svg className="abs" style={{ left: 0, top: 0, zIndex: Z, pointerEvents: "none" }} width="1280" height="640" viewBox="0 0 1280 640" aria-hidden="true">
         {/* 줄기와 화분 */}
         <rect x={CX - 22} y={BASE - 8} width="44" height="34" fill="#9A6B45" stroke="#2B2A33" strokeWidth="3" />
         <path d={`M${CX - 52} ${BASE + 18} h104 l-10 34 h-84 z`} fill="#C8405E" stroke="#2B2A33" strokeWidth="3" strokeLinejoin="round" />
@@ -151,47 +148,24 @@ export function TreeArt({ wishes, total, festive = false }: { wishes: Wish[]; to
         return (
           <span
             key={w.id}
-            className={`wish-orn${w.is_mine ? " mine" : ""}${festive ? " festive" : ""}`}
+            className={`wish-orn sm${w.is_mine ? " mine" : ""}${festive ? " festive" : ""}`}
             data-delay={i % 5}
             title={`${w.author_nickname}: ${w.body}`}
-            style={{ left: p.x, top: p.y, background: w.color, zIndex: 471 }}
+            style={{ left: p.x, top: p.y, background: w.color, zIndex: Z + 1 }}
           />
         );
       })}
 
       {bubble && (
-        <div key={bubble.w.id + shown} className="wish-bubble" style={{ left: bubble.p.x, top: bubble.p.y - 14, zIndex: 2800 }}>
+        <div key={bubble.w.id + shown} className="wish-bubble" style={{ left: bubble.p.x, top: bubble.p.y - 14, zIndex: Z + 3 }}>
           <b>{bubble.w.author_nickname}</b> {bubble.w.body}
         </div>
       )}
 
-      {/* 나가는 문: 오른쪽 아래 꽃 아치 (간판이 아치에 붙어 있어요) */}
-      <svg className="abs" style={{ left: 1086, top: 512, zIndex: 600 }} width="128" height="118" viewBox="0 0 128 118" aria-hidden="true">
-        <rect x="10" y="38" width="16" height="78" rx="4" fill="#9A6B45" stroke="#2B2A33" strokeWidth="3" />
-        <rect x="102" y="38" width="16" height="78" rx="4" fill="#9A6B45" stroke="#2B2A33" strokeWidth="3" />
-        <path d="M8 46 Q64 -12 120 46" fill="none" stroke="#2B2A33" strokeWidth="16" strokeLinecap="round" />
-        <path d="M8 46 Q64 -12 120 46" fill="none" stroke="#7DBB6A" strokeWidth="10" strokeLinecap="round" />
-        {[
-          [16, 38, "#E8607A"],
-          [36, 20, "#FFD27A"],
-          [64, 12, "#6C8FD9"],
-          [92, 20, "#FFD27A"],
-          [112, 38, "#E8607A"],
-        ].map(([x, y, c]) => (
-          <circle key={`${x}`} cx={x as number} cy={y as number} r="5.5" fill={c as string} stroke="#2B2A33" strokeWidth="1.5" />
-        ))}
-        <rect x="30" y="40" width="68" height="22" rx="6" fill="#7DBB6A" stroke="#2B2A33" strokeWidth="2.5" />
-        <text x="64" y="56" textAnchor="middle" fontFamily="var(--display)" fontSize="13" fill="#FFFFFF">
-          나가는 문
-        </text>
-      </svg>
-
-      {/* 표지판 */}
-      <div className="abs" style={{ left: 196, top: 444, width: 8, height: 86, background: "#9A6B45", border: "2.5px solid #2B2A33", borderRadius: 3, zIndex: 529 }} />
-      <div className="abs wish-sign" style={{ left: 200, top: 452, zIndex: 530 }}>
-        <b>{st.name}</b>
-        <span>소원 {total}개{st.left ? ` · ${st.left}개 더 걸리면 자라요` : " · 다 자랐어요!"}</span>
+      {/* 화분 이름표: 성장 단계 · 소원 수 (자세한 안내는 트리 앞 Space 안내와 소원 창에 있어요) */}
+      <div className="abs wish-plaque" style={{ left: CX, top: BASE + 24, zIndex: Z + 2 }}>
+        {st.name} · 소원 {total}
       </div>
-    </div>
+    </>
   );
 }

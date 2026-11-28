@@ -320,23 +320,15 @@ export function SubwayArt() {
 export function StreetArt() {
   return (
     <div className="scene">
-      <div
-        className="abs"
-        style={{
-          left: "0",
-          top: "0",
-          width: "1280px",
-          height: "340px",
-          background: "linear-gradient(#6C5B9E,#E7A6B8)",
-        }}
-      ></div>
-      <svg className="abs a-twinkle" style={{ left: "470px", top: "110px" }} width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+      {/* 하늘: 시간대(stage의 data-time)에 따라 낮 · 저녁 · 밤 색이 바뀌어요 */}
+      <div className="abs street-sky" style={{ left: "0", top: "0", width: "1280px", height: "340px" }}></div>
+      <svg className="abs a-twinkle street-star" style={{ left: "470px", top: "110px" }} width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="#FFD27A" stroke="#2B2A33" strokeWidth="1.5" />
       </svg>
-      <svg className="abs a-twinkle" style={{ left: "690px", top: "84px", animationDelay: ".7s" }} width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+      <svg className="abs a-twinkle street-star" style={{ left: "690px", top: "84px", animationDelay: ".7s" }} width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="#FFD27A" stroke="#2B2A33" strokeWidth="1.5" />
       </svg>
-      <svg className="abs a-twinkle" style={{ left: "930px", top: "130px", animationDelay: "1.3s" }} width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+      <svg className="abs a-twinkle street-star" style={{ left: "930px", top: "130px", animationDelay: "1.3s" }} width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="#FFD27A" stroke="#2B2A33" strokeWidth="1.5" />
       </svg>
       <div
@@ -440,31 +432,6 @@ export function StreetArt() {
         <circle cx="14" cy="16" r="12" fill="#FFE08A" stroke="#2B2A33" strokeWidth="2.5" />
         <circle cx="14" cy="16" r="20" fill="#FFE08A" opacity=".25" />
       </svg>
-      <svg className="abs" style={{ left: "570px", top: "466px", zIndex: 540 }} width="140" height="80" viewBox="0 0 140 80" aria-hidden="true">
-        <ellipse cx="70" cy="56" rx="66" ry="22" fill="#8FCBE0" stroke="#2B2A33" strokeWidth="3" />
-        <ellipse cx="70" cy="52" rx="52" ry="14" fill="#BDE3F0" />
-        <rect x="62" y="18" width="16" height="36" rx="4" fill="#D5DCE3" stroke="#2B2A33" strokeWidth="2.5" />
-        <path d="M70 18 C60 4 50 6 44 22 M70 18 C80 4 90 6 96 22" fill="none" stroke="#8FCBE0" strokeWidth="4" strokeLinecap="round" />
-        <path d="M70 4 a6 6 0 0 1 0 12" fill="none" stroke="#FFFFFF" strokeWidth="3" />
-      </svg>
-      <div
-        className="abs"
-        style={{
-          left: "640px",
-          top: "552px",
-          transform: "translateX(-50%)",
-          zIndex: 541,
-          padding: "2px 10px",
-          background: "var(--paper)",
-          border: "2px solid var(--ink)",
-          borderRadius: "999px",
-          fontFamily: "var(--display)",
-          fontSize: "13px",
-          whiteSpace: "nowrap",
-        }}
-      >
-        번화가 광장
-      </div>
       <div
         className="abs"
         style={{
