@@ -32,6 +32,10 @@ export default async function meetupsTest({ as, rpc, check, raw }) {
   check("수락하면 2분 뒤 마감", ans?.status === "accepted" && ans.deadline - ans.server_now > 119000, ans);
   check("응답에 사용자 id 없음", !JSON.stringify(ans).includes(A) && !JSON.stringify(ans).includes(B));
   check("만나기 전 finish 거부", (await rpc(A, "finish_promise", [p1, false])).error?.includes("not_met"));
+  check("둘 다 오기 전엔 만남 거부", (await rpc(A, "meet_promise", [p1])).error?.includes("not_arrived"));
+  await rpc(A, "arrive_promise", [p1, true]);
+  check("한 명만 오면 만남 거부", (await rpc(A, "meet_promise", [p1])).error?.includes("not_arrived"));
+  await rpc(B, "arrive_promise", [p1, true]);
   check("만남", (await rpc(A, "meet_promise", [p1])).data?.status === "met");
   const la = await love(rpc, A);
   const lb = await love(rpc, B);
@@ -47,17 +51,20 @@ export default async function meetupsTest({ as, rpc, check, raw }) {
   // 바람맞음: C → D 수락 뒤 시간이 지남
   const p2 = (await rpc(C, "request_promise", [SD, "corner"])).data.promise_id;
   await rpc(D, "answer_promise", [p2, true]);
+  await rpc(C, "arrive_promise", [p2, true]); // C만 자리에서 기다려요
   check("마감 전 식은 커피 거부", (await rpc(C, "console_love", [p2])).error?.includes("not_expired"));
   await raw("update public.cafe_promises set deadline = now() - interval '10 seconds' where id = $1", [p2]);
   check("마감 뒤 만나기 거부", (await rpc(C, "meet_promise", [p2])).error?.includes("expired"));
   check("expire_promise", (await rpc(D, "expire_promise", [p2])).data?.status === "expired");
   check("식은 커피 +1", (await rpc(C, "console_love", [p2])).data?.love_gained === 1);
   check("식은 커피는 한 번만", (await rpc(C, "console_love", [p2])).data?.love_gained === 0);
+  check("안 온 사람은 식은 커피 없음", (await rpc(D, "console_love", [p2])).data?.love_gained === 0);
 
   // 대답 시간 초과
   const p3 = (await rpc(C, "request_promise", [SD, "window"])).data.promise_id;
   await raw("update public.cafe_promises set answer_deadline = now() - interval '1 second' where id = $1", [p3]);
-  check("30초 지나면 대답 거부", (await rpc(D, "answer_promise", [p3, true])).error?.includes("expired"));
+  check("30초 지나면 expired로 저장", (await rpc(D, "answer_promise", [p3, true])).data?.status === "expired");
+  check("두 번째 대답은 거부", (await rpc(D, "answer_promise", [p3, true])).error?.includes("expired"));
   check("get_promise도 expired", (await rpc(C, "get_promise", [p3])).data?.status === "expired");
 
   console.log("\n[영화관]");

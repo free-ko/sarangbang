@@ -66,6 +66,8 @@ export function useGameLoop(opts: Options) {
       let dy = free ? Number(k.down) - Number(k.up) : 0;
       const scene = o.sceneRef.current;
       const target = free ? (o.follow?.() ?? null) : null;
+      /** 따라가며 움직인 방향. 키 입력이 없어도 다른 사람에게 이동을 알려야 해요 */
+      let followDir = { dx: 0, dy: 0 };
       if (target && (dx || dy)) o.onFollowBreak?.();
       else if (target) {
         // 앞장선 사람 옆 48px 뒤로 따라가요 (R-40)
@@ -77,6 +79,7 @@ export function useGameLoop(opts: Options) {
           moveWithin(scene, p, p.x + (fx / fd) * st, p.y + (fy / fd) * st);
           p.face = fx < 0 ? "left" : "right";
           p.moving = true;
+          followDir = { dx: Math.sign(Math.round((fx / fd) * 10)), dy: Math.sign(Math.round((fy / fd) * 10)) };
         } else {
           p.moving = false;
           p.face = target.face;
@@ -106,7 +109,9 @@ export function useGameLoop(opts: Options) {
       } else if (!(target && free)) p.moving = false;
 
       // 실시간으로 보낼 방향: -1 · 0 · 1 (D-13)
-      o.onTick?.(dt, p, { dx: p.moving ? Math.sign(Math.round(dx * 10)) : 0, dy: p.moving ? Math.sign(Math.round(dy * 10)) : 0 });
+      const sendDir =
+        dx || dy ? { dx: Math.sign(Math.round(dx * 10)), dy: Math.sign(Math.round(dy * 10)) } : p.moving ? followDir : { dx: 0, dy: 0 };
+      o.onTick?.(dt, p, sendDir);
 
       // 내 캐릭터 그리기
       const el = o.meRef.current;

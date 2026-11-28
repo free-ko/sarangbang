@@ -8,6 +8,7 @@ export const answerPromise = (id: string, accept: boolean) =>
   callRpc<{ status: string; deadline: number | null; server_now: number }>("answer_promise", { p_promise_id: id, p_accept: accept });
 export const getPromise = (id: string) =>
   callRpc<{ status: string; spot: SpotId; deadline: number | null; server_now: number; i_requested: boolean }>("get_promise", { p_promise_id: id });
+export const arrivePromise = (id: string, at: boolean) => callRpc<{ ok: true }>("arrive_promise", { p_promise_id: id, p_at: at });
 export const meetPromise = (id: string) => callRpc<{ status: string }>("meet_promise", { p_promise_id: id });
 export const finishPromise = (id: string, block: boolean) => callRpc<LoveResult>("finish_promise", { p_promise_id: id, p_block_partner: block });
 export const expirePromise = (id: string) => callRpc<{ status: string }>("expire_promise", { p_promise_id: id });

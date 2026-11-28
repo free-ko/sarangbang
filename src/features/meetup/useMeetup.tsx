@@ -12,6 +12,7 @@ import { bumpStood, OUTINGS, pick, WAITING_LINES, type OutingKind } from "./line
 import {
   answerOuting,
   answerPromise,
+  arrivePromise,
   consoleLove,
   expirePromise,
   finishOuting,
@@ -86,6 +87,8 @@ type Pending = { type: "promise" | "outing"; id: string; partnerSid: string; par
 type Room = { log: RoomMsg[]; asked: OutingKind | null; askedId: string | null; outingLocked: boolean };
 
 let msgSeq = 0;
+/** 서버(meet_promise · expire_promise)가 마감 뒤에 봐주는 5초보다 조금 더 기다려요 */
+const DEADLINE_GRACE_MS = 6000;
 const ROOM_EVENTS = ["msg", "leave", "outing_request", "outing_answer"] as const;
 const PAIR_EVENTS = ["lead_scene", "end"] as const;
 
@@ -121,7 +124,8 @@ export function useMeetup(ctxIn: MeetupCtx) {
   const [roomOpen, setRoomOpen] = useState(false);
   const [outing, outingRef, setOuting] = useStateRef<Outing | null>(null);
   const [offer, offerRef, setOffer] = useStateRef<Offer | null>(null);
-  const pendingRef = useRef<Pending | null>(null);
+  // 대답을 기다리는 신청. 약속과 같이 나가기는 따로 둬서 서로 덮어쓰지 않아요
+  const pendings = useRef<{ promise: Pending | null; outing: Pending | null }>({ promise: null, outing: null });
   const [lonely, setLonelyModal] = useState<{ partner: string; count: number; id: string } | null>(null);
   const [seat, setSeat] = useState<string | null>(null);
   const [now, setNow] = useState(0);
@@ -167,6 +171,7 @@ export function useMeetup(ctxIn: MeetupCtx) {
 
   // ── 공통 ──
   const clearPromise = () => {
+    if (offerRef.current?.via === "room") setOffer(null);
     setPromise(null);
     setRoom(null);
     setRoomOpen(false);
@@ -195,40 +200,40 @@ export function useMeetup(ctxIn: MeetupCtx) {
     if (promiseRef.current) return toast(`이미 ${promiseRef.current.partner}님과 약속이 있어요`);
     try {
       const { promise_id } = await requestPromise(toSid, spot);
-      pendingRef.current = { type: "promise", id: promise_id, partnerSid: toSid, partner, spot, via: "scene" };
+      pendings.current.promise = { type: "promise", id: promise_id, partnerSid: toSid, partner, spot, via: "scene" };
       ctx.current.sendScene("promise_request", { promise_id, from: ctx.current.mySid(), to: toSid, spot });
       ctx.current.sayMe(`${SPOTS[spot].name}로 와 줄래요?`, 2500);
       // 대답 방송을 놓쳤을 때를 위해 31초 뒤 서버에 확인해요
-      window.setTimeout(() => void checkPending(promise_id), 31_000);
+      window.setTimeout(() => void checkPending("promise", promise_id), 31_000);
     } catch (e) {
       toast(meetupError(e));
     }
   }
 
-  async function checkPending(id: string) {
-    const p = pendingRef.current;
+  async function checkPending(type: "promise" | "outing", id: string) {
+    const p = pendings.current[type];
     if (!p || p.id !== id) return;
     try {
-      if (p.type === "promise") {
+      if (type === "promise") {
         const r = await getPromise(id);
-        if (pendingRef.current?.id !== id) return;
+        if (pendings.current.promise?.id !== id) return;
         if (r.status === "accepted" && r.deadline) return onPromiseAccepted(p, toLocalMs(r.deadline, r.server_now));
       } else {
         const r = await getOuting(id);
-        if (pendingRef.current?.id !== id) return;
+        if (pendings.current.outing?.id !== id) return;
         if (r.status === "accepted") return startOuting({ id, partnerSid: p.partnerSid, partner: p.partner, kind: r.kind, role: "leader", endsAt: r.ends_at ? toLocalMs(r.ends_at, r.server_now) : null });
       }
     } catch {
       // 확인을 못 하면 대답이 없었던 것으로 봐요
     }
-    pendingRef.current = null;
+    pendings.current[type] = null;
     toast(`${p.partner}님이 대답하지 않았어요`);
     const room = roomRef.current;
     if (room) setRoom({ ...room, outingLocked: false });
   }
 
   function onPromiseAccepted(p: Pending, deadline: number) {
-    pendingRef.current = null;
+    pendings.current.promise = null;
     setPromise({ id: p.id, partnerSid: p.partnerSid, partner: p.partner, spot: p.spot!, role: "from", deadline });
     ctx.current.sayPeer(p.partnerSid, "좋아요! 거기서 봐요", 3000);
     sound("chime");
@@ -244,7 +249,7 @@ export function useMeetup(ctxIn: MeetupCtx) {
     if (outingRef.current) return toast(`지금은 ${outingRef.current.partner}님과 함께 있어요`);
     try {
       const { outing_id } = await requestOuting(toSid, kind);
-      pendingRef.current = { type: "outing", id: outing_id, partnerSid: toSid, partner, kind, via };
+      pendings.current.outing = { type: "outing", id: outing_id, partnerSid: toSid, partner, kind, via };
       const payload = { outing_id, from: ctx.current.mySid(), to: toSid, kind };
       if (via === "room") {
         void roomCh.send("outing_request", payload);
@@ -255,7 +260,7 @@ export function useMeetup(ctxIn: MeetupCtx) {
         ctx.current.addChat("알림", `${partner}님에게 "${OUTINGS[kind].ask}"`);
       }
       ctx.current.sayMe(OUTINGS[kind].ask, 2500);
-      window.setTimeout(() => void checkPending(outing_id), 31_000);
+      window.setTimeout(() => void checkPending("outing", outing_id), 31_000);
     } catch (e) {
       toast(meetupError(e));
     }
@@ -290,6 +295,7 @@ export function useMeetup(ctxIn: MeetupCtx) {
     try {
       if (o.type === "promise") {
         const r = await answerPromise(o.id, accept);
+        if (r.status === "expired") return toast("시간이 지나서 대답할 수 없어요");
         send("promise_answer", { promise_id: o.id, from: ctx.current.mySid(), to: o.fromSid, accept });
         if (accept && r.deadline) {
           setPromise({ id: o.id, partnerSid: o.fromSid, partner: o.from, spot: o.spot!, role: "to", deadline: toLocalMs(r.deadline, r.server_now) });
@@ -303,6 +309,7 @@ export function useMeetup(ctxIn: MeetupCtx) {
         }
       } else {
         const r = await answerOuting(o.id, accept);
+        if (r.status === "expired") return toast("시간이 지나서 대답할 수 없어요");
         send("outing_answer", { outing_id: o.id, from: ctx.current.mySid(), to: o.fromSid, accept });
         const k = o.kind!;
         if (accept) {
@@ -322,31 +329,40 @@ export function useMeetup(ctxIn: MeetupCtx) {
   }
 
   function receiveAnswer(type: "promise" | "outing", p: Record<string, unknown>) {
-    const pend = pendingRef.current;
+    const pend = pendings.current[type];
     const id = String(type === "promise" ? p.promise_id : p.outing_id);
     if (p.to !== ctx.current.mySid() || !pend || pend.id !== id) return;
     if (type === "promise") {
       if (p.accept) {
         void getPromise(id)
-          .then((r) => r.deadline && onPromiseAccepted(pend, toLocalMs(r.deadline, r.server_now)))
-          .catch(() => onPromiseAccepted(pend, nowMs() + 120_000));
+          .then((r) => r.status === "accepted" && r.deadline && onPromiseAccepted(pend, toLocalMs(r.deadline, r.server_now)))
+          .catch(() => {
+            // 서버에서 확인하지 못하면 시작하지 않아요. 31초 뒤 checkPending이 다시 확인해요
+          });
       } else {
-        pendingRef.current = null;
+        pendings.current.promise = null;
         ctx.current.sayPeer(pend.partnerSid, "미안해요, 오늘은 어려워요 ㅠ", 3000);
         rejected();
       }
       return;
     }
-    pendingRef.current = null;
     const k = pend.kind!;
     if (p.accept) {
-      ctx.current.sayPeer(pend.partnerSid, OUTINGS[k].yes, 2500);
-      sound("chime");
-      if (pend.via === "room") pushRoom(false, OUTINGS[k].yes);
+      // 방송은 누구나 보낼 수 있어서, 서버에서 정말 수락됐는지 확인한 뒤에 시작해요
       void getOuting(id)
-        .then((r) => startOuting({ id, partnerSid: pend.partnerSid, partner: pend.partner, kind: r.kind, role: "leader", endsAt: r.ends_at ? toLocalMs(r.ends_at, r.server_now) : null }))
-        .catch(() => startOuting({ id, partnerSid: pend.partnerSid, partner: pend.partner, kind: k, role: "leader", endsAt: k === "walk" ? nowMs() + 60_000 : null }));
+        .then((r) => {
+          if (r.status !== "accepted" || pendings.current.outing?.id !== id) return;
+          pendings.current.outing = null;
+          ctx.current.sayPeer(pend.partnerSid, OUTINGS[k].yes, 2500);
+          sound("chime");
+          if (pend.via === "room") pushRoom(false, OUTINGS[k].yes);
+          startOuting({ id, partnerSid: pend.partnerSid, partner: pend.partner, kind: r.kind, role: "leader", endsAt: r.ends_at ? toLocalMs(r.ends_at, r.server_now) : null });
+        })
+        .catch(() => {
+          // 확인하지 못하면 31초 뒤 checkPending이 다시 확인해요
+        });
     } else {
+      pendings.current.outing = null;
       ctx.current.sayPeer(pend.partnerSid, OUTINGS[k].no, 3000);
       if (pend.via === "room") {
         pushRoom(false, OUTINGS[k].no);
@@ -366,7 +382,7 @@ export function useMeetup(ctxIn: MeetupCtx) {
     const p = promiseRef.current;
     if (!p || roomRef.current) return;
     const sp = SPOTS[p.spot];
-    if (p.role === "from") void meetPromise(p.id).catch(() => {});
+    void confirmMeet(p.id);
     const [x, y] = p.role === "from" ? sp.a : sp.b;
     ctx.current.teleport(x, y, p.role === "from" ? "right" : "left");
     setSeat(p.spot);
@@ -379,6 +395,22 @@ export function useMeetup(ctxIn: MeetupCtx) {
     window.setTimeout(() => {
       if (roomRef.current) setRoomOpen(true);
     }, 900);
+  }
+
+  /** 서버에 만남을 기록해요. 상대의 도착 기록이 조금 늦을 수 있어서 몇 번 다시 시도하고, 끝내 안 되면 자리를 닫아요 */
+  async function confirmMeet(id: string) {
+    for (let i = 0; i < 4; i++) {
+      try {
+        await meetPromise(id);
+        return;
+      } catch {
+        await new Promise((r) => window.setTimeout(r, 800));
+      }
+      if (promiseRef.current?.id !== id) return;
+    }
+    if (promiseRef.current?.id !== id) return;
+    toast("약속 시간이 지나서 자리가 닫혔어요");
+    clearPromise();
   }
 
   async function leaveRoom(block: boolean) {
@@ -444,7 +476,7 @@ export function useMeetup(ctxIn: MeetupCtx) {
   // ── 같이 나가기 ──
   function startOuting(o: Outing) {
     if (outingRef.current) return;
-    pendingRef.current = null;
+    pendings.current.outing = null;
     // 같은 사람과 잡아 둔 카페 약속 · 둘만의 자리는 여기서 정리해요 (같이 나가기 흐름 3, 7)
     const p = promiseRef.current;
     if (p) {
@@ -548,14 +580,24 @@ export function useMeetup(ctxIn: MeetupCtx) {
       if (at !== meAtSpot.current) {
         meAtSpot.current = at;
         void roomCh.track({ sid: ctx.current.mySid(), at_spot: at });
+        // 서버에도 도착을 알려요. 둘 다 도착해야 만남(meet_promise) · 식은 커피(console_love)가 돼요
+        void arrivePromise(p.id, at).catch(() => {});
         waitT.current = t;
       }
       if (at && partnerAtSpot.current) startRoom();
-      else if (t >= p.deadline) resolveDeadline();
+      // 서버는 마감 뒤 5초까지 만남을 받아 줘서, 그 여유가 지난 뒤에 결과를 정해요
+      else if (t >= p.deadline + DEADLINE_GRACE_MS) resolveDeadline();
       else if (at && t - waitT.current > 8000) {
         waitT.current = t;
         ctx.current.sayMe(pick(WAITING_LINES), 2000);
       }
+    }
+    // 둘만의 자리 안에서 받은 같이 나가기 신청도 30초가 지나면 거절로 봐요
+    const of = offerRef.current;
+    if (of && of.via === "room" && t > of.until) {
+      setOffer(null);
+      const r = roomRef.current;
+      if (r) setRoom({ ...r, asked: null, askedId: null });
     }
     const o = outingRef.current;
     if (o && o.kind === "walk" && o.endsAt) {
@@ -578,7 +620,7 @@ export function useMeetup(ctxIn: MeetupCtx) {
   let bar: string | null = null;
   if (promise && !room) {
     const sp = SPOTS[promise.spot];
-    const left = mmss(promise.deadline - now);
+    const left = mmss(Math.max(0, promise.deadline - now));
     bar = partnerWaiting ? `${promise.partner}님이 ${sp.name}에서 기다리고 있어요 · ${left}` : `${promise.partner}님과 ${sp.name} 약속 · ${left} 남음`;
   } else if (outing) {
     bar =

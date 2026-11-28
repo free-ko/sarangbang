@@ -362,20 +362,20 @@ export function World({ me, realtime = true }: Props) {
     focusStage();
   }, [focusStage]);
 
-  // 영화관에 들어오면 지금 상영 상태부터 맞춰요 (나중에 들어온 사람도 지금 위치부터 봐요)
+  /** 서버의 영화관 상태로 맞춰요. announce면 바뀐 내용을 알림으로 알려요 */
+  const cineRef = useRef(cine);
+  useEffect(() => {
+    cineRef.current = cine;
+  }, [cine]);
+  const syncCinemaRef = useRef<(announce: boolean) => Promise<void>>(async () => {});
+
+  // 영화관에 들어오면 지금 상영 상태부터 맞추고(나중에 들어온 사람도 지금 위치부터 봐요),
+  // 운영자가 상영을 멈춘 것도 알 수 있게 20초마다 다시 확인해요
   useEffect(() => {
     if (scene !== "cinema" || !realtime) return;
-    let cancelled = false;
-    getCinema()
-      .then((r) => {
-        if (cancelled) return;
-        setCineOffset(r.server_now - nowMs());
-        setCine({ video_id: r.video_id, started_at: r.started_at, paused_at: r.paused_at });
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
+    void syncCinemaRef.current(false);
+    const id = window.setInterval(() => void syncCinemaRef.current(true), 20_000);
+    return () => window.clearInterval(id);
   }, [scene, realtime]);
 
   const closeModal = () => {
@@ -553,7 +553,7 @@ export function World({ me, realtime = true }: Props) {
     setCineOffset(res.server_now - nowMs());
     const next = { video_id: res.video_id, started_at: res.started_at, paused_at: res.paused_at };
     setCine(next);
-    if (action !== "remote") channelRef.current?.send("cinema_sync", next);
+    if (action !== "remote") channelRef.current?.send("cinema_sync", {});
     announceCinema(action === "remote" ? null : action, next);
   }
 
@@ -576,6 +576,24 @@ export function World({ me, realtime = true }: Props) {
     else if (a === "resume") toast("다시 재생해요. 모두의 화면이 같이 움직여요");
     else toast("처음부터 다시 봐요");
   }
+
+  async function syncCinema(announce: boolean) {
+    try {
+      const r = await getCinema();
+      if (sceneRef.current !== "cinema") return;
+      const next = { video_id: r.video_id, started_at: r.started_at, paused_at: r.paused_at };
+      const prev = cineRef.current;
+      const changed = prev.video_id !== next.video_id || prev.started_at !== next.started_at || prev.paused_at !== next.paused_at;
+      setCineOffset(r.server_now - nowMs());
+      setCine(next);
+      if (announce && changed) announceCinema(null, next, prev);
+    } catch {
+      // 다음 확인 때 다시 맞춰요
+    }
+  }
+  useEffect(() => {
+    syncCinemaRef.current = syncCinema;
+  });
 
   function cinemaReact(text: string, fromSid?: string) {
     const world = worldRef.current;
@@ -604,14 +622,8 @@ export function World({ me, realtime = true }: Props) {
       if (GOOD_REPLIES.has(reply) && st && worldRef.current) burstHearts(worldRef.current, st.x, st.y - 52);
       addChat(CHAT_TAG[sceneRef.current], `${nameOf(p.from) ?? "누군가"}: ${reply}`);
     } else if (ev === "cinema_sync") {
-      const v = p.video_id;
-      if (v !== null && (typeof v !== "string" || !/^[\w-]{11}$/.test(v))) return;
-      const num = (x: unknown) => (typeof x === "number" ? x : null);
-      const next = { video_id: v as string | null, started_at: num(p.started_at), paused_at: num(p.paused_at) };
-      setCine((prev) => {
-        announceCinema(null, next, prev);
-        return next;
-      });
+      // 방송은 "바뀌었어요"라는 신호로만 쓰고, 실제 상태는 서버(get_cinema)에서 다시 받아요
+      void syncCinema(true);
     } else if (ev === "cinema_react" && typeof p.sid === "string" && typeof p.text === "string") {
       cinemaReact(p.text.slice(0, 12), p.sid);
     } else meetupRef.current.onSceneEvent(ev, p);

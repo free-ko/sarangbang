@@ -28,10 +28,14 @@ create table if not exists public.cafe_promises (
   deadline timestamptz,                          -- 수락 시각 + 2분
   from_seen boolean not null default false,      -- 대화를 마친 사랑(+3)을 화면에 보여 줬는지
   to_seen boolean not null default false,
+  from_arrived boolean not null default false,   -- 약속 자리 85px 안에 와 있는지 (각자 화면이 알려요)
+  to_arrived boolean not null default false,
   from_console boolean not null default false,   -- 식은 커피 사랑(+1)을 받았는지
   to_console boolean not null default false,
   created_at timestamptz not null default now()
 );
+alter table public.cafe_promises add column if not exists from_arrived boolean not null default false;
+alter table public.cafe_promises add column if not exists to_arrived boolean not null default false;
 create index if not exists cafe_promises_from_idx on public.cafe_promises (from_id, created_at desc);
 create index if not exists cafe_promises_to_idx on public.cafe_promises (to_id, created_at desc);
 
@@ -178,8 +182,9 @@ begin
   if v_to is null then raise exception 'not_found'; end if;
   if v_to = v_uid then raise exception 'self'; end if;
   if p_spot not in ('window', 'sofa', 'corner') then raise exception 'bad_spot'; end if;
-  -- 같은 두 사람이 동시에 신청해도 하나만 잡히게 순서대로 처리해요
-  perform pg_advisory_xact_lock(hashtext('promise:' || least(v_uid, v_to)::text || greatest(v_uid, v_to)::text));
+  -- "한 사람당 약속 1개"를 지키려고 두 사람을 각각 잠가요. 항상 같은 순서로 잠가서 서로 기다리다 멈추지 않아요
+  perform pg_advisory_xact_lock(hashtext('meet:' || least(v_uid, v_to)::text));
+  perform pg_advisory_xact_lock(hashtext('meet:' || greatest(v_uid, v_to)::text));
   if exists (
     select 1 from cafe_promises p
     where (p.from_id in (v_uid, v_to) or p.to_id in (v_uid, v_to)) and promise_active(p)
@@ -208,8 +213,9 @@ begin
   if not found then raise exception 'not_found'; end if;
   if v.status <> 'pending' then raise exception 'expired'; end if;
   if v.answer_deadline < now() then
+    -- 예외를 내면 이 update가 되돌려지므로, 저장하고 결과로 알려요
     update cafe_promises set status = 'expired' where id = v.id;
-    raise exception 'expired';
+    return json_build_object('status', 'expired', 'deadline', null, 'server_now', ms(now()));
   end if;
   if p_accept then
     update cafe_promises set status = 'accepted', deadline = now() + interval '2 minutes' where id = v.id returning * into v;
@@ -243,6 +249,30 @@ begin
 end;
 $$;
 
+-- 약속 자리에 들어오거나 나갈 때 각자 불러요
+create or replace function public.arrive_promise(p_promise_id uuid, p_at boolean)
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := require_uid();
+  v cafe_promises;
+begin
+  select * into v from cafe_promises where id = p_promise_id and v_uid in (from_id, to_id) for update;
+  if not found then raise exception 'not_found'; end if;
+  if v.status = 'accepted' and v.deadline + interval '5 seconds' > now() then
+    if v.from_id = v_uid then
+      update cafe_promises set from_arrived = p_at where id = v.id;
+    else
+      update cafe_promises set to_arrived = p_at where id = v.id;
+    end if;
+  end if;
+  return json_build_object('ok', true);
+end;
+$$;
+
 -- 두 사람이 모두 약속 자리에 오면 불러요
 create or replace function public.meet_promise(p_promise_id uuid)
 returns json
@@ -259,6 +289,8 @@ begin
   if v.status = 'accepted' then
     -- 화면 사이 시간 차이를 생각해서 5초까지 봐줘요
     if v.deadline + interval '5 seconds' < now() then raise exception 'expired'; end if;
+    -- 두 사람 모두 자리에 왔다고 알려야 만날 수 있어요
+    if not (v.from_arrived and v.to_arrived) then raise exception 'not_arrived'; end if;
     update cafe_promises set status = 'met' where id = v.id;
   elsif v.status not in ('met', 'done') then
     raise exception 'expired';
@@ -323,7 +355,8 @@ declare
 begin
   select * into v from cafe_promises where id = p_promise_id and v_uid in (from_id, to_id) for update;
   if not found then raise exception 'not_found'; end if;
-  if (v.status = 'accepted' and v.deadline <= now()) or (v.status = 'pending' and v.answer_deadline <= now()) then
+  -- meet_promise와 같이 마감 뒤 5초까지는 만날 수 있게 둬요
+  if (v.status = 'accepted' and v.deadline + interval '5 seconds' <= now()) or (v.status = 'pending' and v.answer_deadline <= now()) then
     update cafe_promises set status = 'expired' where id = v.id returning * into v;
   end if;
   return json_build_object('status', v.status);
@@ -344,11 +377,15 @@ declare
 begin
   select * into v from cafe_promises where id = p_promise_id and v_uid in (from_id, to_id) for update;
   if not found then raise exception 'not_found'; end if;
-  if v.status = 'accepted' and v.deadline <= now() then
+  if v.status = 'accepted' and v.deadline + interval '5 seconds' <= now() then
     update cafe_promises set status = 'expired' where id = v.id returning * into v;
   end if;
   if v.status <> 'expired' then raise exception 'not_expired'; end if;
   select love into v_before from profiles where id = v_uid for update;
+  -- 자리에서 기다렸고 상대는 오지 않았을 때만 줘요 (PRD 8. 바람맞은 뒤 식은 커피)
+  if not (case when v.from_id = v_uid then v.from_arrived and not v.to_arrived else v.to_arrived and not v.from_arrived end) then
+    return love_result(v_uid, v_before, null);
+  end if;
   if v.from_id = v_uid and not v.from_console then
     update cafe_promises set from_console = true where id = v.id;
     perform add_love(v_uid, 1, 'console', v.id::text);
@@ -445,7 +482,8 @@ begin
   if v_to is null then raise exception 'not_found'; end if;
   if v_to = v_uid then raise exception 'self'; end if;
   if p_kind not in ('walk', 'movie') then raise exception 'bad_kind'; end if;
-  perform pg_advisory_xact_lock(hashtext('outing:' || least(v_uid, v_to)::text || greatest(v_uid, v_to)::text));
+  perform pg_advisory_xact_lock(hashtext('out:' || least(v_uid, v_to)::text));
+  perform pg_advisory_xact_lock(hashtext('out:' || greatest(v_uid, v_to)::text));
   if exists (
     select 1 from outings o
     where (o.from_id in (v_uid, v_to) or o.to_id in (v_uid, v_to)) and outing_active(o)
@@ -478,7 +516,7 @@ begin
   if v.status <> 'pending' then raise exception 'expired'; end if;
   if v.answer_deadline < now() then
     update outings set status = 'expired' where id = v.id;
-    raise exception 'expired';
+    return json_build_object('status', 'expired', 'kind', v.kind, 'ends_at', null, 'server_now', ms(now()));
   end if;
   if p_accept then
     update outings
@@ -589,7 +627,7 @@ from public, anon, authenticated;
 revoke execute on function
   public.register_session(text),
   public.request_promise(text, text), public.answer_promise(uuid, boolean), public.get_promise(uuid),
-  public.meet_promise(uuid), public.finish_promise(uuid, boolean), public.expire_promise(uuid), public.console_love(uuid),
+  public.arrive_promise(uuid, boolean), public.meet_promise(uuid), public.finish_promise(uuid, boolean), public.expire_promise(uuid), public.console_love(uuid),
   public.get_cinema(), public.set_cinema(text, text), public.admin_stop_cinema(),
   public.request_outing(text, text), public.answer_outing(uuid, boolean), public.get_outing(uuid),
   public.outing_to_movie(uuid), public.finish_outing(uuid)
@@ -598,7 +636,7 @@ from public, anon;
 grant execute on function
   public.register_session(text),
   public.request_promise(text, text), public.answer_promise(uuid, boolean), public.get_promise(uuid),
-  public.meet_promise(uuid), public.finish_promise(uuid, boolean), public.expire_promise(uuid), public.console_love(uuid),
+  public.arrive_promise(uuid, boolean), public.meet_promise(uuid), public.finish_promise(uuid, boolean), public.expire_promise(uuid), public.console_love(uuid),
   public.get_cinema(), public.set_cinema(text, text), public.admin_stop_cinema(),
   public.request_outing(text, text), public.answer_outing(uuid, boolean), public.get_outing(uuid),
   public.outing_to_movie(uuid), public.finish_outing(uuid)
