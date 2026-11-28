@@ -7,7 +7,7 @@ export const SPEED = 230;
 /** 마을 너비가 이보다 좁으면 HUD를 마을 아래로 옮겨요 */
 export const COMPACT_WIDTH = 760;
 /** 레벨별 캐릭터 가로 크기. 세로 = 가로 × 72 / 64 */
-export const CHAR_SIZE: Record<number, number> = { 1: 50, 2: 52, 3: 60, 4: 66, 5: 74 };
+export const CHAR_SIZE: Record<number, number> = { 1: 46, 2: 52, 3: 60, 4: 68, 5: 78 };
 
 export type SceneId = "village" | "subway" | "street" | "cafe" | "cinema";
 
