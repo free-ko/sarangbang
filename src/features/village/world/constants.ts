@@ -49,7 +49,7 @@ export const SCENES: Record<SceneId, { bounds: Rect; obstacles: Rect[] }> = {
       { x1: 486, x2: 534, y1: 400, y2: 432 },
       { x1: 226, x2: 274, y1: 490, y2: 522 },
       { x1: 796, x2: 844, y1: 490, y2: 522 },
-      { x1: 310, x2: 390, y1: 360, y2: 392 }, // 음악 코너 전축
+      { x1: 72, x2: 256, y1: 340, y2: 380 }, // DJ 부스
     ],
   },
   cinema: {
@@ -123,7 +123,7 @@ export const ZONES: Zone[] = [
   { id: "spot_sofa", scene: "cafe", x: 250, y: 530, r: 80, label: "푹신한 소파 자리" },
   { id: "spot_corner", scene: "cafe", x: 820, y: 530, r: 80, label: "구석 2인석" },
   { id: "cafeExit", scene: "cafe", x: 560, y: 592, r: 60, label: "카페 나가기" },
-  { id: "cafeMusic", scene: "cafe", x: 350, y: 420, r: 65, label: "음악 같이 듣기", px: 350, py: 270 },
+  { id: "cafeMusic", scene: "cafe", x: 164, y: 418, r: 72, label: "DJ 부스에서 음악 고르기" },
   { id: "cineScreen", scene: "cinema", x: 600, y: 410, r: 120, label: "영화 같이 보기" },
   { id: "popcorn", scene: "cinema", x: 200, y: 400, r: 80, label: "팝콘 사기" },
   { id: "cinemaExit", scene: "cinema", x: 560, y: 600, r: 50, label: "영화관 나가기" },

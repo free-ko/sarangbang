@@ -120,71 +120,6 @@ body.compact .wrap {
   }
 }
 
-/* 카페 음악 미니 플레이어: 카페에 있는 동안 화면 오른쪽 아래에 떠 있어요 */
-.mini-player {
-  position: fixed;
-  right: 16px;
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  z-index: 4500;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  max-width: calc(100% - 32px);
-  box-sizing: border-box;
-  padding: 10px;
-  background: var(--paper);
-  border: 2.5px solid var(--ink);
-  border-radius: 16px;
-  box-shadow: 0 5px 0 var(--ink);
-}
-.mini-video {
-  position: relative;
-  flex: none;
-  width: 200px;
-  height: 112px;
-  overflow: hidden;
-  background: #15141b;
-  border: 2px solid var(--ink);
-  border-radius: 10px;
-}
-.mini-err {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 8px;
-  text-align: center;
-  color: #fff8ee;
-  font-size: 12px;
-}
-.mini-info {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  max-width: 220px;
-}
-.mini-info b {
-  font-family: var(--display);
-  font-weight: 400;
-  font-size: 15px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-@media (max-width: 600px) {
-  .mini-player {
-    left: 8px;
-    right: 8px;
-    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-    padding: 8px;
-  }
-  .mini-video {
-    width: 160px;
-    height: 90px;
-  }
-}
-
 /* 오른쪽 메뉴 (HudDock): 아이콘 버튼 세로 줄, 누르면 왼쪽으로 패널이 펼쳐져요 */
 .dock-wrap {
   display: flex;
@@ -237,4 +172,117 @@ body.compact .wrap {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+/* 커피잔 김: 아래에서 천천히 올라가며 흐려져요 */
+.cup-steam {
+  pointer-events: none;
+  overflow: visible;
+}
+.cup-steam .wisp {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.9);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: wisp 2.8s ease-out infinite;
+  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.8));
+}
+@keyframes wisp {
+  0% { opacity: 0; transform: translateY(8px) scale(0.7, 0.6); }
+  25% { opacity: 0.85; }
+  70% { opacity: 0.45; }
+  100% { opacity: 0; transform: translateY(-12px) scale(1.15, 1.05); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cup-steam .wisp { animation: none; opacity: 0.6; }
+}
+
+/* 카페 DJ 스크린 · 부스 */
+.dj-frame {
+  box-sizing: border-box;
+  background: #3a2a22;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 6px 0 rgba(43, 42, 51, 0.35);
+}
+.dj-screen {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: #15141b;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: #fff8ee;
+}
+.dj-screen .cine-bar {
+  font-size: 11px;
+  padding: 4px 8px;
+}
+.dj-screen .cine-tag {
+  font-size: 10px;
+  left: 6px;
+  top: 6px;
+}
+.dj-screen.paused::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 20, 28, 0.45);
+}
+.dj-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 14px;
+  text-align: center;
+  background: radial-gradient(circle at 50% 40%, #3a2f4f, #15141b 70%);
+}
+.dj-empty b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 17px;
+  color: var(--honey);
+}
+.dj-empty span {
+  font-size: 11px;
+  color: #c9c7d1;
+}
+.dj-sign {
+  transform: translateX(-50%);
+  padding: 2px 12px;
+  background: #2b2a33;
+  color: #6b6875;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-family: var(--display);
+  font-size: 13px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.dj-sign.on {
+  color: #ffd27a;
+  box-shadow: 0 0 10px rgba(255, 210, 122, 0.8);
+  animation: dj-glow 1.6s ease-in-out infinite alternate;
+}
+@keyframes dj-glow {
+  from { box-shadow: 0 0 4px rgba(255, 210, 122, 0.5); }
+  to { box-shadow: 0 0 14px rgba(255, 210, 122, 0.95); }
+}
+.dj-bob {
+  animation: dj-bob 0.55s ease-in-out infinite alternate;
+  transform-origin: 50% 100%;
+}
+@keyframes dj-bob {
+  from { transform: translateY(0) rotate(-3deg); }
+  to { transform: translateY(2px) rotate(3deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dj-bob, .dj-sign.on { animation: none; }
 }

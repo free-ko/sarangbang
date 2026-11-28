@@ -1,6 +1,25 @@
 // 연습 버전 #scene-subway · #scene-street · #scene-cafe · #scene-cinema 의 정적 그림을 그대로 옮겼어요 (PRD 7. 장면 상수).
 import type { ReactNode } from "react";
 
+/** 테이블 위 커피잔 위치 (잔 가운데 x, 잔 윗면 y, z-index) */
+const CUPS: [number, number, number][] = [
+  [497, 402, 431],
+  [523, 402, 431],
+  [237, 492, 521],
+  [263, 492, 521],
+  [807, 492, 521],
+  [833, 492, 521],
+];
+
+function CupSteam({ x, y, z, delay }: { x: number; y: number; z: number; delay: number }) {
+  return (
+    <svg className="abs cup-steam" style={{ left: x - 12, top: y - 40, zIndex: z }} width="24" height="40" viewBox="0 0 24 40" aria-hidden="true">
+      <path className="wisp" style={{ animationDelay: `${delay}s` }} d="M9 38 C3 30 15 24 9 16 C5 10 11 6 9 2" />
+      <path className="wisp" style={{ animationDelay: `${delay + 1.1}s` }} d="M15 38 C21 30 9 24 15 16 C19 10 13 6 15 2" />
+    </svg>
+  );
+}
+
 export function SubwayArt() {
   return (
     <div className="scene a-rumble">
@@ -640,11 +659,6 @@ export function CafeArt() {
       >
         카페 주인
       </div>
-      <svg className="abs" style={{ left: "100px", top: "300px", zIndex: 360 }} width="50" height="64" viewBox="0 0 50 64" aria-hidden="true">
-        <path d="M12 40 h26 l-4 22 h-18 z" fill="#C98E5A" stroke="#2B2A33" strokeWidth="2.5" />
-        <circle cx="25" cy="26" r="16" fill="#7DBB6A" stroke="#2B2A33" strokeWidth="2.5" />
-        <circle cx="18" cy="20" r="4" fill="#95CC82" />
-      </svg>
       <svg className="abs" style={{ left: "980px", top: "300px", zIndex: 360 }} width="50" height="64" viewBox="0 0 50 64" aria-hidden="true">
         <path d="M12 40 h26 l-4 22 h-18 z" fill="#C98E5A" stroke="#2B2A33" strokeWidth="2.5" />
         <circle cx="25" cy="26" r="16" fill="#7DBB6A" stroke="#2B2A33" strokeWidth="2.5" />
@@ -692,16 +706,6 @@ export function CafeArt() {
         <rect x="14" y="6" width="10" height="9" rx="2" fill="#FFFFFF" stroke="#2B2A33" strokeWidth="1.8" />
         <rect x="40" y="6" width="10" height="9" rx="2" fill="#FFFFFF" stroke="#2B2A33" strokeWidth="1.8" />
       </svg>
-      <span className="steam" style={{ left: "495px", top: "380px", zIndex: 431 }}></span>
-      <span
-        className="steam"
-        style={{
-          left: "521px",
-          top: "378px",
-          zIndex: 431,
-          animationDelay: "1.1s",
-        }}
-      ></span>
       <div
         className="abs"
         style={{
@@ -761,16 +765,6 @@ export function CafeArt() {
         <rect x="14" y="6" width="10" height="9" rx="2" fill="#FFFFFF" stroke="#2B2A33" strokeWidth="1.8" />
         <rect x="40" y="6" width="10" height="9" rx="2" fill="#FFFFFF" stroke="#2B2A33" strokeWidth="1.8" />
       </svg>
-      <span className="steam" style={{ left: "235px", top: "470px", zIndex: 521 }}></span>
-      <span
-        className="steam"
-        style={{
-          left: "261px",
-          top: "468px",
-          zIndex: 521,
-          animationDelay: "1.1s",
-        }}
-      ></span>
       <div
         className="abs"
         style={{
@@ -830,16 +824,6 @@ export function CafeArt() {
         <rect x="14" y="6" width="10" height="9" rx="2" fill="#FFFFFF" stroke="#2B2A33" strokeWidth="1.8" />
         <rect x="40" y="6" width="10" height="9" rx="2" fill="#FFFFFF" stroke="#2B2A33" strokeWidth="1.8" />
       </svg>
-      <span className="steam" style={{ left: "805px", top: "470px", zIndex: 521 }}></span>
-      <span
-        className="steam"
-        style={{
-          left: "831px",
-          top: "468px",
-          zIndex: 521,
-          animationDelay: "1.1s",
-        }}
-      ></span>
       <div
         className="abs"
         style={{
@@ -885,7 +869,11 @@ export function CafeArt() {
       >
         나가는 문
       </div>
-    </div>
+      {/* 커피잔 김: 잔마다 하얀 김 두 줄기가 천천히 피어올라요 */}
+        {CUPS.map(([x, y, z], i) => (
+          <CupSteam key={i} x={x} y={y} z={z} delay={i * 0.35} />
+        ))}
+      </div>
   );
 }
 

@@ -127,7 +127,7 @@ export function MusicModal({ state, offset, duration, people, onChanged, onClose
         </button>
       </div>
       <p className="small" style={{ margin: 0 }}>
-        곡 바꾸기는 카페 전체에서 10초에 한 번만 돼요. 창을 닫아도 카페에 있는 동안 음악은 계속 나와요.
+        곡 바꾸기는 카페 전체에서 10초에 한 번만 돼요. 창을 닫아도 카페에 있는 동안 DJ 스크린에서 음악이 계속 나와요.
       </p>
       <div className="actions">
         <button type="button" className="btn" onClick={onClose}>

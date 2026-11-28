@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 import { mmss, type CinemaState } from "./cinema";
 import { useSyncedYouTube } from "./useSyncedYouTube";
 
@@ -18,22 +18,29 @@ type Props = {
   offset: number;
   /** 영상 길이(초)를 알게 되면 알려 줘요. 진행 막대에 써요 */
   onDuration?: (sec: number) => void;
+  /** 다른 곳(카페 DJ 스크린)에서 쓸 때 위치 · 크기 */
+  className?: string;
+  style?: CSSProperties;
+  /** 영상이 없을 때 보여 줄 내용 */
+  empty?: ReactNode;
+  /** 재생 중 아래 막대 문구 */
+  liveText?: string;
 };
 
 /**
  * 영화관 스크린 (US-27). 모두가 같은 시간으로 보게 플레이어를 직접 조작해요.
  * 유튜브 컨트롤은 숨기고 클릭을 막아서, 재생 · 일시정지는 영화관 창 버튼으로만 바꿔요.
  */
-export function CinemaScreen({ state, offset, onDuration }: Props) {
+export function CinemaScreen({ state, offset, onDuration, className = "cine-screen", style, empty, liveText = "같이 보는 중" }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const { error, needUnmute, sec, unmute } = useSyncedYouTube(hostRef, state, offset, onDuration);
   const videoId = state.video_id;
   const paused = state.paused_at !== null;
 
   return (
-    <div className={`cine-screen${videoId && paused ? " paused" : ""}`} style={videoId ? { padding: 0 } : undefined}>
+    <div className={`${className}${videoId && paused ? " paused" : ""}`} style={videoId ? { ...style, padding: 0 } : style}>
       {!videoId ? (
-        <>
+        empty ?? <>
           <FilmIcon />
           <div style={{ fontFamily: "var(--display)", fontSize: 22 }}>지금은 상영 중인 영상이 없어요</div>
           <div style={{ fontSize: 14, color: "#C9C7D1" }}>스크린 앞에서 Space를 누르고 유튜브 링크를 올려 보세요</div>
@@ -60,7 +67,7 @@ export function CinemaScreen({ state, offset, onDuration }: Props) {
             </button>
           )}
           <div className="cine-bar">
-            <span className="grow">{paused ? "일시정지" : "같이 보는 중"}</span>
+            <span className="grow">{paused ? "일시정지" : liveText}</span>
             <span>{mmss(sec)}</span>
           </div>
         </>

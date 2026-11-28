@@ -1,35 +1,81 @@
-/** 카페 왼쪽 음악 코너의 전축. 음악이 나오면 레코드가 돌고 음표가 떠올라요 */
-export function CafeMusicArt({ playing }: { playing: boolean }) {
+import type { ReactNode } from "react";
+
+/** 카페 DJ 스크린 위치 (벽, 16:9) */
+const SCREEN = { left: 44, top: 104, width: 256, height: 144 };
+
+/** 화면이 비어 있을 때: LP와 안내 문구 */
+function EmptyScreen() {
+  return (
+    <div className="dj-empty">
+      <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="22" fill="#2B2A33" stroke="#55535E" strokeWidth="1.5" />
+        <circle cx="24" cy="24" r="14" fill="none" stroke="#55535E" strokeWidth="1" />
+        <circle cx="24" cy="24" r="7" fill="#E8607A" />
+        <circle cx="24" cy="24" r="2" fill="#FFF8EE" />
+      </svg>
+      <b>사랑방 LP 바</b>
+      <span>DJ 부스 앞에서 Space를 눌러 신청곡을 틀어요</span>
+    </div>
+  );
+}
+
+/**
+ * 카페 왼쪽 벽의 DJ 스크린과 그 아래 DJ 부스 (옛날 LP 카페처럼).
+ * 음악을 틀면 스크린에 뮤직비디오가 나오고, 레코드가 돌고, DJ가 고개를 까딱여요.
+ * screen에는 영상 플레이어(CinemaScreen)를 넘겨받아요.
+ */
+export function CafeMusicArt({ playing, screen }: { playing: boolean; screen: (props: { className: string; style: React.CSSProperties; empty: ReactNode }) => ReactNode }) {
   return (
     <>
-      <svg className="abs" style={{ left: 302, top: 300, zIndex: 392 }} width="96" height="96" viewBox="0 0 96 96" aria-hidden="true">
-        <rect x="8" y="44" width="80" height="46" rx="6" fill="#9A6B45" stroke="#2B2A33" strokeWidth="3" />
-        <rect x="16" y="54" width="28" height="28" rx="4" fill="#7A5236" stroke="#2B2A33" strokeWidth="2" />
-        <circle cx="30" cy="68" r="8" fill="#2B2A33" />
-        <circle cx="30" cy="68" r="3" fill="#E8607A" />
-        <rect x="52" y="54" width="28" height="28" rx="4" fill="#7A5236" stroke="#2B2A33" strokeWidth="2" />
-        <circle cx="66" cy="68" r="8" fill="#2B2A33" />
-        <circle cx="66" cy="68" r="3" fill="#E8607A" />
-        <rect x="10" y="30" width="76" height="16" rx="4" fill="#C8405E" stroke="#2B2A33" strokeWidth="3" />
-        <g className={playing ? "a-spin" : undefined} style={{ transformOrigin: "40px 30px" }}>
-          <ellipse cx="40" cy="30" rx="20" ry="7" fill="#2B2A33" />
-          <ellipse cx="40" cy="30" rx="6" ry="2.4" fill="#FFD27A" />
+      {/* 스크린 틀과 네온 간판 */}
+      <div className="abs dj-frame" style={{ left: SCREEN.left - 10, top: SCREEN.top - 10, width: SCREEN.width + 20, height: SCREEN.height + 20, zIndex: 300 }} />
+      {screen({ className: "dj-screen", style: { ...SCREEN, zIndex: 301 }, empty: <EmptyScreen /> })}
+      <div className={`abs dj-sign${playing ? " on" : ""}`} style={{ left: SCREEN.left + SCREEN.width / 2, top: SCREEN.top + SCREEN.height + 4, zIndex: 302 }}>
+        ♪ ON AIR
+      </div>
+
+      {/* DJ: 부스 뒤에 서서 헤드폰을 쓰고 있어요 */}
+      <svg className={`abs${playing ? " dj-bob" : ""}`} style={{ left: 138, top: 290, zIndex: 338 }} width="52" height="60" viewBox="0 0 52 60" aria-hidden="true">
+        <rect x="12" y="34" width="28" height="26" rx="10" fill="#2B2A33" stroke="#2B2A33" strokeWidth="2.5" />
+        <circle cx="26" cy="22" r="14" fill="#FFE3CC" stroke="#2B2A33" strokeWidth="2.5" />
+        <path d="M14 18 q12 -14 24 0" fill="#6B4A2F" stroke="#2B2A33" strokeWidth="2" />
+        <path d="M10 24 q0 -18 16 -18 q16 0 16 18" fill="none" stroke="#2B2A33" strokeWidth="3" />
+        <rect x="6" y="20" width="8" height="11" rx="3" fill="#E8607A" stroke="#2B2A33" strokeWidth="2" />
+        <rect x="38" y="20" width="8" height="11" rx="3" fill="#E8607A" stroke="#2B2A33" strokeWidth="2" />
+        <circle cx="21" cy="23" r="1.8" fill="#2B2A33" />
+        <circle cx="31" cy="23" r="1.8" fill="#2B2A33" />
+        <path d="M23 28 q3 2.4 6 0" fill="none" stroke="#2B2A33" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+
+      {/* DJ 부스: 턴테이블 두 대와 믹서 */}
+      <svg className="abs" style={{ left: 70, top: 326, zIndex: 380 }} width="188" height="56" viewBox="0 0 188 56" aria-hidden="true">
+        <rect x="2" y="16" width="184" height="38" rx="6" fill="#4A3B5C" stroke="#2B2A33" strokeWidth="3" />
+        <rect x="2" y="6" width="184" height="16" rx="5" fill="#C8405E" stroke="#2B2A33" strokeWidth="3" />
+        <text x="94" y="44" textAnchor="middle" fontFamily="var(--display)" fontSize="13" fill="#FFD27A">
+          사랑방 DJ
+        </text>
+        <g className={playing ? "a-spin" : undefined} style={{ transformOrigin: "40px 13px" }}>
+          <ellipse cx="40" cy="13" rx="26" ry="6" fill="#2B2A33" />
+          <ellipse cx="40" cy="13" rx="7" ry="2" fill="#FFD27A" />
         </g>
-        <path d="M70 18 L70 30 L58 33" fill="none" stroke="#2B2A33" strokeWidth="2.5" strokeLinecap="round" />
+        <g className={playing ? "a-spin" : undefined} style={{ transformOrigin: "148px 13px", animationDuration: "2.6s" }}>
+          <ellipse cx="148" cy="13" rx="26" ry="6" fill="#2B2A33" />
+          <ellipse cx="148" cy="13" rx="7" ry="2" fill="#6C8FD9" />
+        </g>
+        <rect x="80" y="8" width="28" height="10" rx="2" fill="#2B2A33" />
+        <circle cx="88" cy="13" r="2" fill={playing ? "#7DBB6A" : "#55535E"} />
+        <circle cx="100" cy="13" r="2" fill={playing ? "#E8607A" : "#55535E"} />
       </svg>
       {playing && (
         <>
-          <span className="abs a-note" style={{ left: 310, top: 280, zIndex: 393, fontSize: 22 }}>
+          <span className="abs a-note" style={{ left: 74, top: 300, zIndex: 390, fontSize: 22 }}>
             ♪
           </span>
-          <span className="abs a-note" style={{ left: 368, top: 270, zIndex: 393, fontSize: 18, animationDelay: "1s" }}>
+          <span className="abs a-note" style={{ left: 242, top: 292, zIndex: 390, fontSize: 18, animationDelay: "1.1s" }}>
             ♫
           </span>
         </>
       )}
-      <div className="label" style={{ left: 306, top: 402, zIndex: 393, fontSize: 13 }}>
-        음악 코너
-      </div>
     </>
   );
 }

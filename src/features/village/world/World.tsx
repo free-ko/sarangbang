@@ -26,7 +26,6 @@ import { QUESTS, type QuestProgress } from "@/features/quests/quests";
 import { useWeather } from "@/features/weather/weather";
 import { EMPTY_MUSIC, getMusic, type MusicAction, type MusicResponse, type MusicState } from "@/features/music/music";
 import { MusicModal } from "@/features/music/MusicModal";
-import { MiniPlayer } from "@/features/music/MiniPlayer";
 import { CafeMusicArt } from "@/features/music/CafeMusicArt";
 import { OfferModal } from "@/features/meetup/OfferModal";
 import { WeatherLayer } from "@/features/weather/WeatherLayer";
@@ -689,7 +688,7 @@ export function World({ me, realtime = true }: Props) {
 
   /** 카페 음악 코너로 가서 창을 열어요 */
   function goMusicCorner() {
-    const walk = () => engine.walkTo("cafeMusic", 350, 440);
+    const walk = () => engine.walkTo("cafeMusic", 164, 432);
     if (sceneRef.current === "cafe") return walk();
     goScene("cafe");
     window.setTimeout(walk, 700);
@@ -997,7 +996,10 @@ export function World({ me, realtime = true }: Props) {
           {scene === "cafe" && (
             <>
               <CafeArt />
-              <CafeMusicArt playing={!!music.video_id && music.paused_at === null} />
+              <CafeMusicArt
+                playing={!!music.video_id && music.paused_at === null}
+                screen={(p) => <CinemaScreen state={music} offset={musicOffset} onDuration={setMusicDuration} liveText={music.title ?? "카페 음악"} {...p} />}
+              />
             </>
           )}
           {weather && (scene === "village" || scene === "street") && <WeatherLayer weather={weather} />}
@@ -1286,9 +1288,6 @@ export function World({ me, realtime = true }: Props) {
           until={modal.until}
           onAnswer={(a) => answerMusic(modal.sid, modal.name, a)}
         />
-      )}
-      {scene === "cafe" && realtime && music.video_id && (
-        <MiniPlayer state={music} offset={musicOffset} onDuration={setMusicDuration} onOpen={() => setModal({ kind: "music" })} />
       )}
       {meetup.ui}
     </div>
