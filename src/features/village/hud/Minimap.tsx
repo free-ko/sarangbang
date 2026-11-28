@@ -6,12 +6,12 @@ import type { Ref } from "react";
  */
 export function Minimap({ meDotRef, peers, peerDotRef }: { meDotRef: Ref<HTMLSpanElement>; peers: string[]; peerDotRef: (sid: string) => Ref<HTMLSpanElement> }) {
   return (
-    <div className="hud hud-opt card" style={{ right: 24, top: 84, width: 220, boxSizing: "border-box", padding: 8, borderRadius: 14 }}>
+    <div className="card" style={{ width: 260, boxSizing: "border-box", padding: 8, borderRadius: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "0 2px 6px", fontFamily: "var(--display)", fontSize: 13 }}>
         <span>사랑방 마을</span>
         <span style={{ color: "var(--ink-soft)" }}>미니맵</span>
       </div>
-      <div style={{ position: "relative", height: 120, overflow: "hidden", background: "var(--grass)", border: "2px solid var(--ink)", borderRadius: 8 }}>
+      <div style={{ position: "relative", height: 150, overflow: "hidden", background: "var(--grass)", border: "2px solid var(--ink)", borderRadius: 8 }}>
         <div className="abs" style={{ left: 0, right: 0, top: "52%", height: "8%", background: "var(--path)" }} />
         <div className="abs" style={{ left: 0, right: 0, bottom: 0, height: "22%", background: "var(--sea)" }} />
         <div className="abs" style={{ left: "45%", top: "14%", width: "11%", height: "15%", background: "var(--rose)", border: "1.5px solid var(--ink)", borderRadius: 3 }} />

@@ -63,13 +63,13 @@ import { Character } from "./Character";
 import { bigHeart, burstHearts, floaty, say } from "./effects";
 import { useGameLoop, type Dir, type PromptOverride } from "./useGameLoop";
 import { useVillageChannel, type PeerMeta } from "../realtime/useVillageChannel";
-import { TitleCard, TopBar } from "../hud/TopBar";
-import { LevelCard, LevelSummary } from "../hud/LevelCard";
+import { TopBar } from "../hud/TopBar";
+import { LevelChip, LevelSummary } from "../hud/LevelCard";
 import { Minimap } from "../hud/Minimap";
-import { QuestCard, QuestList } from "../hud/Quests";
+import { QuestList } from "../hud/Quests";
+import { HudDock, type DockPanel } from "../hud/HudDock";
 import { ChatBox, ChatInput, ChatLines, type ChatLine } from "../hud/Chat";
 import { Hotbar, type HotbarKey } from "../hud/Hotbar";
-import { KeyGuide } from "../hud/KeyGuide";
 
 type ModalKind =
   | { kind: "npc" }
@@ -176,6 +176,8 @@ export function World({ me, realtime = true }: Props) {
   const [lonely, setLonely] = useState(false);
 
   const [compact, setCompact] = useState(false);
+  /** 오른쪽 메뉴에서 펼친 칸 */
+  const [dock, setDock] = useState<DockPanel | null>(null);
   /** 휴대폰 카메라: 좁은 화면이면 게임 루프가 내 캐릭터를 따라 마을을 옮겨 그려요 */
   const cam = useRef({ compact: false, w: 0, h: 0 });
   const weather = useWeather();
@@ -1035,31 +1037,23 @@ export function World({ me, realtime = true }: Props) {
             <span ref={promptTextRef} />
           </div>
 
-          <TitleCard />
-          <LevelCard love={love} color={me.color} />
-          <TopBar
-            peopleText={peopleText(scene, people)}
+          <LevelChip love={love} color={me.color} onOpen={() => setModal({ kind: "npc" })} />
+          <TopBar peopleText={peopleText(scene, people)} unread={unread} onInbox={() => setModal({ kind: "inbox" })} />
+          <HudDock
+            open={dock === "map" && scene !== "village" ? null : dock}
+            onToggle={(p) => setDock((d) => (d === p ? null : p))}
+            quests={quests}
+            map={scene === "village" ? <Minimap meDotRef={mapMeRef} peers={channel.peers.map((p) => p.sid)} peerDotRef={peerDotRef} /> : null}
             weatherText={weather ? `서울 ${weather.label} ${weather.temp}°` : null}
-            unread={unread}
             muted={muted}
-            onInbox={() => setModal({ kind: "inbox" })}
-            onFeedback={() => setModal({ kind: "feedback" })}
             onToggleSound={() => {
               mutedStore.set(!muted);
               if (muted) window.setTimeout(() => sound("chime"), 0);
             }}
+            onFeedback={() => setModal({ kind: "feedback" })}
           />
-          {scene === "village" && (
-            <Minimap
-              meDotRef={mapMeRef}
-              peers={channel.peers.map((p) => p.sid)}
-              peerDotRef={peerDotRef}
-            />
-          )}
-          <QuestCard progress={quests} />
           <ChatBox lines={chat} inputRef={chatInputRef} onSend={sendChat} onDone={focusStage} />
           <Hotbar onAct={hotbar} />
-          <KeyGuide />
         </div>
         <div ref={fadeRef} className="fade" />
         <div className="rain" aria-hidden="true" />
@@ -1145,10 +1139,14 @@ export function World({ me, realtime = true }: Props) {
           <div className="card" style={{ display: "flex", gap: 12, alignItems: "center" }}>
             <LevelSummary love={love} color={me.color} />
           </div>
-          <div className="card">
-            <div style={{ fontFamily: "var(--display)", fontSize: 16, marginBottom: 8 }}>오늘의 퀘스트</div>
-            <QuestList progress={quests} />
-          </div>
+          <details className="card">
+            <summary style={{ fontFamily: "var(--display)", fontSize: 16, cursor: "pointer" }}>
+              오늘의 퀘스트 {QUESTS.filter((q) => (quests[q.id] ?? 0) >= q.goal).length}/{QUESTS.length}
+            </summary>
+            <div style={{ marginTop: 8 }}>
+              <QuestList progress={quests} />
+            </div>
+          </details>
         </div>
         <div className="card chat" style={{ padding: "10px 12px" }}>
           <div>

@@ -39,3 +39,34 @@ export function LevelCard({ love, color }: { love: number; color: string }) {
     </div>
   );
 }
+
+/** 왼쪽 위 작은 레벨 표시. 누르면 사랑방 주인 창처럼 자세한 성장 단계를 볼 수 있어요 */
+export function LevelChip({ love, color, onOpen }: { love: number; color: string; onOpen: () => void }) {
+  const l = levelOf(love);
+  const n = nextOf(l);
+  const pct = n ? Math.max(0, Math.min(100, ((love - l.need) / (n.need - l.need)) * 100)) : 100;
+  return (
+    <button
+      type="button"
+      className="hud card"
+      onClick={onOpen}
+      aria-label={`Lv.${l.lv} ${l.name}, 사랑 ${love}. 성장 단계 보기`}
+      style={{ left: 24, top: 20, display: "flex", alignItems: "center", gap: 10, padding: "8px 14px 8px 8px", cursor: "pointer", font: "inherit", color: "inherit", textAlign: "left" }}
+    >
+      <span style={{ width: 44, height: 44, flex: "none", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--rose-soft)", border: "2px solid var(--ink)", borderRadius: 12, overflow: "hidden" }}>
+        <CharacterSvg level={l.lv} color={color} width={36} />
+      </span>
+      <span style={{ display: "flex", flexDirection: "column", gap: 5, minWidth: 150 }}>
+        <span style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
+          <span style={{ fontFamily: "var(--display)", fontSize: 15, whiteSpace: "nowrap" }}>
+            Lv.{l.lv} {l.name}
+          </span>
+          <span style={{ fontSize: 11, color: "var(--ink-soft)", whiteSpace: "nowrap" }}>{n ? `${love} / ${n.need}` : love}</span>
+        </span>
+        <span className="bar" style={{ display: "block", height: 8 }}>
+          <span style={{ display: "block", height: "100%", width: `${pct}%`, background: "var(--heart)" }} />
+        </span>
+      </span>
+    </button>
+  );
+}

@@ -32,6 +32,7 @@ export function cinemaError(e: unknown) {
     if (e.code === "bad_video") return "유튜브 영상 링크가 아니에요. youtube.com/watch?v=… 이나 youtu.be/… 링크를 붙여 넣어 주세요.";
     if (e.code === "too_soon") return "방금 영상이 바뀌었어요. 10초 뒤에 다시 바꿔 주세요.";
     if (e.code === "no_video") return "지금은 상영 중인 영상이 없어요.";
+    if (e.code === "not_signed_in") return "로그인이 풀렸어요. 새로고침하거나 다시 로그인해 주세요.";
   }
   return "잠시 뒤에 다시 시도해 주세요.";
 }

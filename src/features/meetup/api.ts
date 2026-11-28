@@ -31,6 +31,7 @@ const MESSAGES: Record<string, string> = {
   expired: "시간이 지나서 대답할 수 없어요",
   already_out: "지금은 같이 나갈 수 없어요. 둘 중 한 사람이 이미 누군가와 함께 있어요",
   too_soon: "조금 있다가 다시 해 주세요",
+  not_signed_in: "로그인이 풀렸어요. 새로고침하거나 다시 로그인해 주세요",
 };
 
 export function meetupError(e: unknown) {
