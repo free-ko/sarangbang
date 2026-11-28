@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Gowun_Dodum, Jua } from "next/font/google";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import "./globals.css";
@@ -10,6 +10,15 @@ const gowun = Gowun_Dodum({ weight: "400", variable: "--font-gowun", preload: fa
 export const metadata: Metadata = {
   title: "사랑방",
   description: "팀원끼리 사랑 고민을 익명으로 나누는 2D 마을",
+  applicationName: "사랑방",
+  appleWebApp: { capable: true, title: "사랑방", statusBarStyle: "default" },
+  openGraph: { title: "사랑방", description: "이름 없이 사랑 고민을 나누는 작은 마을이에요", locale: "ko_KR", type: "website" },
+  // 팀 링크로만 나누는 서비스라 검색 엔진에는 올리지 않아요
+  robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#C8405E",
 };
 
 /** Google Analytics(GA4) 측정 ID (G-로 시작). 환경 변수가 없으면 GA 스크립트를 넣지 않아요 */
