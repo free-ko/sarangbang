@@ -23,8 +23,6 @@ export type PeerMeta = {
 
 /** 장면 채널로 주고받는 그 밖의 방송 (PRD 10. 실시간) */
 export const SCENE_EVENTS = [
-  "confess",
-  "confess_reply",
   "promise_request",
   "promise_answer",
   "outing_request",
@@ -61,7 +59,6 @@ const MIN_GAP_MS = 500;
 const FIX_SEC = 0.2;
 
 type Handlers = {
-  onChat: (meta: PeerMeta, text: string) => void;
   onEmote: (sid: string) => void;
   onLevel: (sid: string, level: number) => void;
   /** SCENE_EVENTS 방송을 받았을 때 */
@@ -151,11 +148,6 @@ export function useVillageChannel({ scene, me, enabled, ...handlers }: Options) 
         st.dy = dy;
         if (dx) st.face = dx < 0 ? "left" : "right";
         st.fix = { x, y, left: FIX_SEC };
-      })
-      .on("broadcast", { event: "chat" }, ({ payload }) => {
-        const { sid: from, text } = payload as { sid: string; text: string };
-        const meta = channel.presenceState<PeerMeta>()[from]?.[0];
-        if (meta && typeof text === "string") handlersRef.current.onChat(meta, text.slice(0, 40));
       })
       .on("broadcast", { event: "emote" }, ({ payload }) => handlersRef.current.onEmote((payload as { sid: string }).sid))
       .on("presence", { event: "join" }, () => {
@@ -289,7 +281,6 @@ export function useVillageChannel({ scene, me, enabled, ...handlers }: Options) 
       sent.current.pending = true;
       sent.current.at = 0;
     },
-    sendChat: (text: string) => send("chat", { text: text.slice(0, 40) }),
     sendEmote: () => send("emote", {}),
     sendLevel: (level: number) => send("level", { level }),
   };

@@ -28,7 +28,12 @@ import { EMPTY_MUSIC, getMusic, setMusic, type MusicAction, type MusicResponse, 
 import { MusicModal } from "@/features/music/MusicModal";
 import { CafeMusicArt } from "@/features/music/CafeMusicArt";
 import { OfferModal } from "@/features/meetup/OfferModal";
-import { chatError, getChat, postChat } from "@/features/chat/chat";
+import { chatError, getChat, muteSid, mutedSids, postChat, replyConfess as replyConfessRpc, reportSid, sendConfess, unmuteAll } from "@/features/chat/chat";
+import { usePrivateChannel } from "../realtime/usePrivateChannel";
+import { useLobby } from "../realtime/useLobby";
+import { notifyIfHidden, notifyStore } from "@/shared/notify";
+import { TourModal, tourDone } from "@/features/tour/TourModal";
+import { FestiveLayer, festiveMode } from "@/features/festive/FestiveLayer";
 import { TreeArt } from "@/features/wishes/TreeArt";
 import { WishModal } from "@/features/wishes/WishModal";
 import { getWishes, type WishBoard } from "@/features/wishes/wishes";
@@ -92,6 +97,7 @@ type ModalKind =
   | { kind: "cinema" }
   | { kind: "music" }
   | { kind: "wish" }
+  | { kind: "tour" }
   | { kind: "musicOffer"; sid: string; name: string; until: number }
   | null;
 
@@ -114,8 +120,11 @@ const KEYMAP: Record<string, Dir> = {
 const HOTKEY_ZONE: Record<string, ZoneId> = { "1": "mail", "2": "beach", "3": "board", "5": "song", "6": "fortune" };
 const LUCKY_KEY: Record<LuckyPlace, HotbarKey> = { mail: "1", beach: "2", board: "3", song: "5" };
 
-/** 같은 사람에게 다시 고백할 수 있는 간격 (D-17) */
+/** 같은 사람에게 다시 신청할 수 있는 간격 (D-17) */
 const CONFESS_GAP_MS = 30_000;
+/** 서버만 보내는 채널(srv:<장면>)로 받는 방송. 보낸 사람 이름을 서버가 붙여서 사칭할 수 없어요 */
+const SRV_EVENTS = ["chat", "confess", "confess_reply"] as const;
+const noopSubscribe = () => () => {};
 /** 같은 사람과 다시 부딪힘 효과를 낼 수 있는 간격 (R-19) */
 const BUMP_GAP_MS = 1500;
 
@@ -214,7 +223,6 @@ export function World({ me, realtime = true }: Props) {
   const peerDots = useRef(new Map<string, HTMLSpanElement>());
   const nearPeer = useRef<{ sid: string; name: string; x: number; y: number; level: number } | null>(null);
   const lastBump = useRef(new Map<string, number>());
-  const lastConfess = useRef(new Map<string, number>());
   const lastDots = useRef(0);
 
   // 채널 · 카페 약속은 서로를 불러요. 렌더 순서 때문에 채널은 ref로 꺼내 써요
@@ -268,11 +276,8 @@ export function World({ me, realtime = true }: Props) {
     scene,
     enabled: realtime,
     me: { nickname: me.nickname, color: me.color, level, seat: meetup.seat, with: meetup.partnerSid },
-    onChat: (meta, text) => {
-      addChat(CHAT_TAG[sceneRef.current], `${meta.nickname}: ${text}`);
-      say(peerEls.current.get(meta.sid) ?? null, text, 3500);
-    },
     onEmote: (sid) => {
+      if (mutedRef.current.has(sid)) return;
       const st = channelRef.current?.states.current.get(sid);
       say(peerEls.current.get(sid) ?? null, "♥", 2000);
       if (st && worldRef.current) burstHearts(worldRef.current, st.x, st.y - 52);
@@ -288,6 +293,53 @@ export function World({ me, realtime = true }: Props) {
 
   // 서버에서는 말풍선을 그리지 않고, 브라우저에서 저장값을 읽어요
   const npcMet = useSyncExternalStore(npcMetStore.subscribe, npcMetStore.get, () => true);
+  const notifyOn = useSyncExternalStore(notifyStore.subscribe, notifyStore.get, () => false);
+  const festive = useSyncExternalStore(noopSubscribe, () => festiveMode(), () => "none" as const);
+
+  // ── 안 보기: 지금 장면에 있는 사람 중 내가 안 보기 한 sid ──
+  const [mutedPeers, setMutedPeers] = useState<Set<string>>(() => new Set());
+  const [mutedCount, setMutedCount] = useState(0);
+  const mutedRef = useRef(mutedPeers);
+  useEffect(() => {
+    mutedRef.current = mutedPeers;
+  }, [mutedPeers]);
+  const peerKey = channel.peers
+    .map((p) => p.sid)
+    .sort()
+    .join(",");
+  useEffect(() => {
+    if (!realtime) return;
+    mutedSids(peerKey ? peerKey.split(",") : [])
+      .then((r) => {
+        setMutedPeers(new Set(r.sids));
+        setMutedCount(r.count);
+      })
+      .catch(() => {});
+  }, [peerKey, realtime]);
+
+  // ── 서버가 보내는 채팅 · 고백 · 대답 ──
+  const mySid = channel.mySid();
+  usePrivateChannel(realtime && mySid ? `srv:${scene}` : null, mySid, SRV_EVENTS, { onMessage: (ev, p) => onServerEvent(ev, p) });
+  /** 장면별 접속 인원 (이동 메뉴) */
+  const lobby = useLobby(realtime, mySid, scene);
+
+  // 처음 온 사람에게는 둘러보기 안내, 오늘 첫 접속이면 출석 보상을 알려요
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      if (!tourDone() && !modalRef.current) setModal({ kind: "tour" });
+      const a = me.attendance;
+      if (a) {
+        const msg = a.streak > 1 ? `출석 +${a.gained} 사랑 · ${a.streak}일 연속 방문이에요!` : `출석 +${a.gained} 사랑 · 오늘도 와 줘서 고마워요`;
+        toast(msg);
+        addChat("알림", msg);
+        const p = engine.player.current;
+        if (worldRef.current) floaty(worldRef.current, p.x, p.y - 70, `+${a.gained} 출석`);
+      }
+    }, 900);
+    return () => window.clearTimeout(id);
+    // 처음 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const engine = useGameLoop({
     sceneRef,
@@ -329,6 +381,7 @@ export function World({ me, realtime = true }: Props) {
         el.style.zIndex = String(Math.round(st.y));
         el.classList.toggle("walking", !!(st.dx || st.dy));
         el.querySelector(".flip")?.classList.toggle("left", st.face === "left");
+        el.classList.toggle("muted", mutedRef.current.has(p.sid));
         const dot = peerDots.current.get(p.sid);
         if (dot) {
           dot.hidden = !showDots || !st.known;
@@ -510,12 +563,14 @@ export function World({ me, realtime = true }: Props) {
   useEffect(() => {
     if (!realtime) return;
     const id = window.setInterval(async () => {
-      if (document.hidden) return;
       try {
         const fresh = await callRpc<Me | null>("get_me");
         const n = fresh?.unread_count ?? 0;
         if (n > unreadRef.current) {
-          toast(fresh?.latest_reply_from ? `${fresh.latest_reply_from}님이 내 편지에 답장했어요` : "내 편지에 새 답장이 왔어요");
+          const msg = fresh?.latest_reply_from ? `${fresh.latest_reply_from}님이 내 편지에 답장했어요` : "내 편지에 새 답장이 왔어요";
+          toast(msg);
+          // 다른 탭을 보고 있으면 브라우저 알림으로도 알려요 (도움말에서 켜요)
+          notifyIfHidden("사랑방", msg);
         }
         if (fresh) {
           setUnread(n);
@@ -596,7 +651,7 @@ export function World({ me, realtime = true }: Props) {
   }
 
   // ── 고백 (T17) ──
-  function showConfess(fromSid: string, toSid: string, line: string) {
+  function showConfess(fromSid: string, toSid: string, line: string, fromNick?: string, toNick?: string) {
     const a = posOf(fromSid);
     const b = posOf(toSid);
     say(elOf(fromSid), line, 3500);
@@ -609,28 +664,26 @@ export function World({ me, realtime = true }: Props) {
       floaty(world, mx, my - 60, "띠롱♪");
       burstHearts(world, a.x, a.y - headOf(level));
     }
-    addChat(CHAT_TAG[sceneRef.current], `${nameOf(fromSid) ?? "누군가"} → ${nameOf(toSid) ?? "누군가"}: ${line}`);
+    addChat(CHAT_TAG[sceneRef.current], `${fromNick ?? nameOf(fromSid) ?? "누군가"} → ${toNick ?? nameOf(toSid) ?? "누군가"}: ${line}`);
   }
 
+  /** 고백은 서버가 이름을 붙여 보내요. 30초 제한도 서버가 확인해요 */
   function confess(sid: string, line: string) {
     const ch = channelRef.current;
     if (!ch) return;
-    const last = lastConfess.current.get(sid) ?? 0;
-    if (nowMs() - last < CONFESS_GAP_MS) {
-      toast("조금 있다가 다시 해 주세요");
-      return;
-    }
-    lastConfess.current.set(sid, nowMs());
+    const text = line.slice(0, 30);
     closeModal();
-    ch.send("confess", { from: ch.mySid(), to: sid, line: line.slice(0, 30) });
-    showConfess(ch.mySid(), sid, line.slice(0, 30));
+    if (!realtime) return showConfess(ch.mySid(), sid, text);
+    sendConfess(sceneRef.current, ch.mySid(), sid, text)
+      .then(() => showConfess(ch.mySid(), sid, text, me.nickname))
+      .catch((e) => toast(chatError(e) ?? "잠시 뒤에 다시 해 주세요"));
   }
 
   function replyConfess(toSid: string, reply: string) {
     const ch = channelRef.current;
     closeModal();
     if (!ch) return;
-    ch.send("confess_reply", { from: ch.mySid(), to: toSid, reply });
+    if (realtime) replyConfessRpc(sceneRef.current, ch.mySid(), toSid, reply).catch(() => {});
     say(meRef.current, reply, 3500);
     const p = engine.player.current;
     if (GOOD_REPLIES.has(reply) && worldRef.current) burstHearts(worldRef.current, p.x, p.y - headOf(level));
@@ -795,23 +848,56 @@ export function World({ me, realtime = true }: Props) {
     if (world) floaty(world, 560 + random() * 100, 300, text.startsWith("♥") ? heartHtml(30) : text.replace(/[<>&]/g, ""), text.startsWith("♥") ? "h" : "");
   }
 
+  /** srv:<장면> 채널: 서버가 이름을 붙여 보낸 채팅 · 고백 · 대답 */
+  function onServerEvent(ev: string, p: Record<string, unknown>) {
+    const mySid = channelRef.current?.mySid();
+    const str = (v: unknown) => (typeof v === "string" ? v : "");
+    if (ev === "chat") {
+      const sid = str(p.sid);
+      if (!sid || sid === mySid || mutedRef.current.has(sid)) return;
+      const text = str(p.text).slice(0, 40);
+      addChat(CHAT_TAG[sceneRef.current], `${str(p.nickname)}: ${text}`);
+      say(peerEls.current.get(sid) ?? null, text, 3500);
+    } else if (ev === "confess") {
+      const from = str(p.from);
+      const to = str(p.to);
+      if (!from || from === mySid || mutedRef.current.has(from)) return;
+      const line = str(p.line).slice(0, 30);
+      showConfess(from, to, line, str(p.from_nick), str(p.to_nick));
+      if (to === mySid) {
+        const name = str(p.from_nick) || "누군가";
+        if (modalRef.current) toast(`${name}님이 고백했어요: ${line}`);
+        else setModal({ kind: "reply", sid: from, name, line });
+      }
+    } else if (ev === "confess_reply") {
+      const from = str(p.from);
+      if (!from || from === mySid || mutedRef.current.has(from)) return;
+      const reply = str(p.reply).slice(0, 20);
+      say(peerEls.current.get(from) ?? null, reply, 3500);
+      const st = posOf(from);
+      if (GOOD_REPLIES.has(reply) && st && worldRef.current) burstHearts(worldRef.current, st.x, st.y - 52);
+      addChat(CHAT_TAG[sceneRef.current], `${str(p.from_nick) || "누군가"}: ${reply}`);
+    }
+  }
+
+  // ── 안 보기 · 신고 ──
+  function mutePeer(sid: string, name: string, reported = false) {
+    closeModal();
+    const done = (count: number) => {
+      setMutedPeers((prev) => new Set(prev).add(sid));
+      setMutedCount(count);
+      toast(reported ? `신고했어요. 운영자가 확인해요. ${name}님은 안 보기도 했어요` : `${name}님을 안 보기 했어요. 도움말에서 다시 볼 수 있어요`);
+    };
+    if (!realtime) return done(mutedCount + 1);
+    muteSid(sid)
+      .then((r) => done(r.count))
+      .catch((e) => toast(chatError(e) ?? "잠시 뒤에 다시 해 주세요"));
+  }
+
   function onSceneEvent(ev: string, p: Record<string, unknown>) {
     const mySid = channelRef.current?.mySid();
-    if (ev === "confess" && typeof p.from === "string" && typeof p.to === "string" && typeof p.line === "string") {
-      const line = p.line.slice(0, 30);
-      showConfess(p.from, p.to, line);
-      if (p.to === mySid) {
-        const name = nameOf(p.from) ?? "누군가";
-        if (modalRef.current) toast(`${name}님이 고백했어요: ${line}`);
-        else setModal({ kind: "reply", sid: p.from, name, line });
-      }
-    } else if (ev === "confess_reply" && typeof p.from === "string" && typeof p.reply === "string") {
-      const reply = p.reply.slice(0, 20);
-      say(peerEls.current.get(p.from) ?? null, reply, 3500);
-      const st = posOf(p.from);
-      if (GOOD_REPLIES.has(reply) && st && worldRef.current) burstHearts(worldRef.current, st.x, st.y - 52);
-      addChat(CHAT_TAG[sceneRef.current], `${nameOf(p.from) ?? "누군가"}: ${reply}`);
-    } else if (ev === "cinema_sync") {
+    // 채팅 · 고백 · 대답은 onServerEvent에서 받아요
+    if (ev === "cinema_sync") {
       // 방송은 "바뀌었어요"라는 신호로만 쓰고, 실제 상태는 서버(get_cinema)에서 다시 받아요
       void syncCinema(true);
     } else if (ev === "wish_hung") {
@@ -951,10 +1037,9 @@ export function World({ me, realtime = true }: Props) {
   const sendChat = (text: string) => {
     addChat(CHAT_TAG[sceneRef.current], `${me.nickname}: ${text}`);
     say(meRef.current, text, 3500);
-    channel.sendChat(text);
-    // 새로고침하거나 늦게 들어온 사람도 볼 수 있게 기록도 남겨요 (24시간 보관)
+    // 서버가 기록(24시간 보관)하고 이름을 붙여 같은 장면 사람들에게 보내요
     if (realtime)
-      postChat(sceneRef.current, text).catch((e) => {
+      postChat(sceneRef.current, text, channel.mySid()).catch((e) => {
         const msg = chatError(e);
         if (msg) toast(msg);
       });
@@ -1093,8 +1178,9 @@ export function World({ me, realtime = true }: Props) {
               />
             </>
           )}
-          {scene === "tree" && <TreeArt wishes={wishBoard.wishes} total={wishBoard.total} />}
+          {scene === "tree" && <TreeArt wishes={wishBoard.wishes} total={wishBoard.total} festive={festive === "christmas"} />}
           {weather && (scene === "village" || scene === "street" || scene === "tree") && <WeatherLayer weather={weather} />}
+          {festive !== "none" && <FestiveLayer scene={scene} mode={festive} snowing={weather?.sky === "snow"} />}
           {scene === "cinema" && <CinemaArt screen={<CinemaScreen state={cine} offset={cineOffset} onDuration={setCineDuration} onTogglePause={() => void toggleCinemaPause()} />} beamOn={!!cine.video_id && cine.paused_at === null} />}
 
           {roomSpot && (
@@ -1145,6 +1231,22 @@ export function World({ me, realtime = true }: Props) {
               if (muted) window.setTimeout(() => sound("chime"), 0);
             }}
             onFeedback={() => setModal({ kind: "feedback" })}
+            onTour={() => setModal({ kind: "tour" })}
+            notifyOn={notifyOn}
+            onToggleNotify={async () => {
+              const ok = await notifyStore.set(!notifyOn);
+              toast(ok ? "답장이 오면 다른 탭을 보고 있어도 알려 드릴게요" : notifyOn ? "답장 알림을 껐어요" : "브라우저에서 알림이 허용되지 않았어요");
+            }}
+            mutedCount={mutedCount}
+            onUnmuteAll={() =>
+              unmuteAll()
+                .then(() => {
+                  setMutedPeers(new Set());
+                  setMutedCount(0);
+                  toast("안 보기 한 사람을 모두 다시 보여 줘요");
+                })
+                .catch(() => {})
+            }
           />
           <ChatBox lines={chat} inputRef={chatInputRef} onSend={sendChat} onDone={focusStage} />
           <Hotbar onAct={hotbar} />
@@ -1307,6 +1409,7 @@ export function World({ me, realtime = true }: Props) {
       )}
       {modal?.kind === "travel" && (
         <TravelModal
+          counts={realtime ? lobby : undefined}
           scene={scene}
           hasPromise={meetup.hasPromise}
           onClose={closeModal}
@@ -1333,6 +1436,13 @@ export function World({ me, realtime = true }: Props) {
             void meetup.askOuting(modal.sid, modal.name, kind);
           }}
           onMusic={() => inviteMusic(modal.sid, modal.name)}
+          onMute={() => mutePeer(modal.sid, modal.name)}
+          onReport={(reason) => {
+            if (!realtime) return mutePeer(modal.sid, modal.name, true);
+            reportSid(modal.sid, reason)
+              .then(() => mutePeer(modal.sid, modal.name, true))
+              .catch((e) => toast(chatError(e) ?? "잠시 뒤에 다시 해 주세요"));
+          }}
         />
       )}
       {modal?.kind === "reply" && <ReplyModal name={modal.name} line={modal.line} onClose={closeModal} onReply={(r) => replyConfess(modal.sid, r)} />}
@@ -1395,6 +1505,7 @@ export function World({ me, realtime = true }: Props) {
           onAnswer={(a) => answerMusic(modal.sid, modal.name, a)}
         />
       )}
+      {modal?.kind === "tour" && <TourModal color={me.color} onClose={closeModal} />}
       {meetup.ui}
     </div>
   );

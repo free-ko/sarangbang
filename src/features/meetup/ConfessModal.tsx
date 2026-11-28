@@ -18,12 +18,17 @@ type Props = {
   onOuting: (kind: OutingKind) => void;
   /** 카페에서 음악 같이 듣자고 하기 */
   onMusic: () => void;
+  /** 이 사람 안 보기 · 신고 */
+  onMute: () => void;
+  onReport: (reason: string) => void;
   onClose: () => void;
 };
 
 /** 고백 창 (US-19). 맨 위에 카페 약속 잡기(US-23), 그 아래 같이 가자고 하기(US-28 · 29) */
-export function ConfessModal({ name, inSubway, promiseWith, outingWith, onConfess, onPromise, onOuting, onMusic, onClose }: Props) {
+export function ConfessModal({ name, inSubway, promiseWith, outingWith, onConfess, onPromise, onOuting, onMusic, onMute, onReport, onClose }: Props) {
   const [own, setOwn] = useState("");
+  const [reporting, setReporting] = useState(false);
+  const [reason, setReason] = useState("");
   const [err, setErr] = useState(false);
   const groups: [string, string[]][] = inSubway
     ? [
@@ -111,6 +116,34 @@ export function ConfessModal({ name, inSubway, promiseWith, outingWith, onConfes
           </button>
         </div>
         {err && <p className="err">한 글자 이상 적어 주세요.</p>}
+      </div>
+      <div className="field" style={{ borderTop: "2px dashed #D5D2DA", paddingTop: 12 }}>
+        <div className="row-between" style={{ gap: 8, flexWrap: "wrap" }}>
+          <span className="small">불편한 사람이면 내 화면에서 가리거나 신고할 수 있어요.</span>
+          <span style={{ display: "flex", gap: 8 }}>
+            <button type="button" className="btn small" onClick={onMute}>
+              이 사람 안 보기
+            </button>
+            <button type="button" className="btn small" onClick={() => setReporting((r) => !r)}>
+              신고하기
+            </button>
+          </span>
+        </div>
+        {reporting && (
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <input
+              className="fb-input"
+              style={{ flex: 1, minWidth: 180 }}
+              maxLength={100}
+              placeholder="어떤 점이 불편했는지 적어 주세요 (선택, 100자)"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+            <button type="button" className="btn small primary" onClick={() => onReport(reason.trim())}>
+              신고 보내기
+            </button>
+          </div>
+        )}
       </div>
     </Modal>
   );

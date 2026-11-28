@@ -17,13 +17,13 @@ export default async function wishTreeTest({ as, rpc, check }) {
   await rpc(A, "hang_wish", ["세 번째", "#E8607A"]);
   check("하루 3개 넘으면 거부", (await rpc(A, "hang_wish", ["네 번째", "#E8607A"])).error?.includes("daily_limit"));
   const list = (await rpc(B, "get_wishes")).data;
-  check("모두가 볼 수 있음", list.total === 3 && list.wishes[0].body === "모두 행복하게 해 주세요", list);
-  check("글쓴이 id 없음, 쓴 순간 닉네임만", !JSON.stringify(list).includes(A) && list.wishes[0].author_nickname === "다정한 수달" && list.wishes[0].is_mine === false);
-  check("내 소원 표시", (await rpc(A, "get_wishes")).data.wishes[0].is_mine === true);
+  check("모두가 볼 수 있음", list.total === 3 && list.wishes.some((w) => w.body === "모두 행복하게 해 주세요"), list);
+  check("글쓴이 id 없음, 쓴 순간 닉네임만", !JSON.stringify(list).includes(A) && list.wishes.every((w) => w.author_nickname === "다정한 수달" && w.is_mine === false));
+  check("내 소원 표시", (await rpc(A, "get_wishes")).data.wishes.every((w) => w.is_mine === true));
   check("자기 소원 신고 거부", (await rpc(A, "report_wish", [h.wish_id])).error?.includes("own_wish"));
   for (const u of [B, C, D]) await rpc(u, "report_wish", [h.wish_id]);
   check("신고 3건이면 숨김", (await rpc(B, "get_wishes")).data.total === 2);
-  const w2 = (await rpc(B, "get_wishes")).data.wishes[0].id;
+  const w2 = (await rpc(B, "get_wishes")).data.wishes[0].id; // 숨김 뒤 남은 소원 중 하나
   check("운영자 아니면 삭제 거부", (await rpc(B, "admin_delete_wish", [w2])).error?.includes("not_admin"));
   await rpc(D, "admin_delete_wish", [w2]);
   check("운영자 삭제", (await rpc(B, "get_wishes")).data.total === 1);

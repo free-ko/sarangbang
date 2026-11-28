@@ -14,12 +14,14 @@ type Props = {
   scene: SceneId;
   /** 카페 약속이 있으면 카페 카드에 "약속 장소"를 붙여요 */
   hasPromise: boolean;
+  /** 장면별 접속 인원 */
+  counts?: Partial<Record<SceneId, number>>;
   onGo: (scene: SceneId) => void;
   onClose: () => void;
 };
 
 /** 이동 메뉴 (US-26, 단축키 7) */
-export function TravelModal({ scene, hasPromise, onGo, onClose }: Props) {
+export function TravelModal({ scene, hasPromise, counts = {}, onGo, onClose }: Props) {
   return (
     <Modal title="어디로 갈까요?" sub={`지금은 ${SCENE_NAME[scene]}에 있어요`} icon={<MapIcon />} onClose={onClose}>
       <div className="travel">
@@ -28,6 +30,9 @@ export function TravelModal({ scene, hasPromise, onGo, onClose }: Props) {
           return (
             <button key={t.id} type="button" className="travel-card" style={{ background: t.bg }} disabled={here} onClick={() => onGo(t.id)}>
               <b>{SCENE_NAME[t.id]}</b>
+              <span style={{ fontWeight: 700, color: (counts[t.id] ?? 0) > 0 ? "var(--rose-dark)" : "var(--ink-soft)" }}>
+                {(counts[t.id] ?? 0) > 0 ? `● 지금 ${counts[t.id]}명` : "○ 아무도 없어요"}
+              </span>
               <span>{t.desc}</span>
               {here ? (
                 <span className="lvtag">지금 여기</span>

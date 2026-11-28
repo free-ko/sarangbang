@@ -18,6 +18,12 @@ type Props = {
   muted: boolean;
   onToggleSound: () => void;
   onFeedback: () => void;
+  /** 도움말 칸: 둘러보기 다시 보기 · 답장 알림 · 안 보기 해제 */
+  onTour: () => void;
+  notifyOn: boolean;
+  onToggleNotify: () => void;
+  mutedCount: number;
+  onUnmuteAll: () => void;
 };
 
 const ICONS: Record<DockPanel | "feedback", ReactNode> = {
@@ -77,7 +83,7 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
  * 오른쪽 메뉴. 퀘스트 · 지도 · 날씨와 시각 · 조작법은 눌러야 펼쳐지고,
  * 의견 남기기 · 소리는 바로 동작해요. 마을 화면을 가리지 않게 기본은 모두 접혀 있어요.
  */
-export function HudDock({ open, onToggle, quests, map, weatherText, muted, onToggleSound, onFeedback }: Props) {
+export function HudDock({ open, onToggle, quests, map, weatherText, muted, onToggleSound, onFeedback, onTour, notifyOn, onToggleNotify, mutedCount, onUnmuteAll }: Props) {
   const clock = useClock();
   const left = QUESTS.filter((q) => (quests[q.id] ?? 0) < q.goal).length;
 
@@ -100,8 +106,25 @@ export function HudDock({ open, onToggle, quests, map, weatherText, muted, onTog
         </Panel>
       )}
       {open === "keys" && (
-        <Panel title="조작법">
+        <Panel title="도움말 · 설정">
           <KeyGuideBody />
+          <button type="button" className="btn small" onClick={onTour}>
+            사랑방 둘러보기 다시 보기
+          </button>
+          <div className="row-between" style={{ gap: 8 }}>
+            <span className="small">답장 오면 브라우저 알림</span>
+            <button type="button" className={`btn small${notifyOn ? " primary" : ""}`} aria-pressed={notifyOn} onClick={onToggleNotify}>
+              {notifyOn ? "켜짐" : "켜기"}
+            </button>
+          </div>
+          <div className="row-between" style={{ gap: 8 }}>
+            <span className="small">안 보기 한 사람 {mutedCount}명</span>
+            {mutedCount > 0 && (
+              <button type="button" className="btn small" onClick={onUnmuteAll}>
+                모두 다시 보기
+              </button>
+            )}
+          </div>
         </Panel>
       )}
       <div className="dock">
@@ -116,7 +139,7 @@ export function HudDock({ open, onToggle, quests, map, weatherText, muted, onTog
         <DockButton label="날씨" active={open === "info"} onClick={() => onToggle("info")}>
           {ICONS.info}
         </DockButton>
-        <DockButton label="조작법" active={open === "keys"} onClick={() => onToggle("keys")}>
+        <DockButton label="도움말" active={open === "keys"} onClick={() => onToggle("keys")}>
           {ICONS.keys}
         </DockButton>
         <DockButton label="의견" onClick={onFeedback}>

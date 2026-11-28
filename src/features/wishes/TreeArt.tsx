@@ -48,7 +48,7 @@ function garland(h: number, at: number) {
  * 소원 트리 광장. 모두가 건 소원 수만큼 트리가 자라고, 소원마다 색 장식이 달려요.
  * 장식에 마우스를 올리면 소원이 보이고, 몇 초마다 소원 하나가 말풍선으로 떠올라요.
  */
-export function TreeArt({ wishes, total }: { wishes: Wish[]; total: number }) {
+export function TreeArt({ wishes, total, festive = false }: { wishes: Wish[]; total: number; festive?: boolean }) {
   const st = treeStage(total);
   const h = HEIGHTS[st.index];
   const [shown, setShown] = useState<number | null>(null);
@@ -151,7 +151,8 @@ export function TreeArt({ wishes, total }: { wishes: Wish[]; total: number }) {
         return (
           <span
             key={w.id}
-            className={`wish-orn${w.is_mine ? " mine" : ""}`}
+            className={`wish-orn${w.is_mine ? " mine" : ""}${festive ? " festive" : ""}`}
+            data-delay={i % 5}
             title={`${w.author_nickname}: ${w.body}`}
             style={{ left: p.x, top: p.y, background: w.color, zIndex: 471 }}
           />

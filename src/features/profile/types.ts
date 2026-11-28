@@ -14,4 +14,8 @@ export type Me = {
   latest_reply_from?: string | null;
   /** 오늘 퀘스트 진행도 */
   quests?: QuestProgress;
+  /** 연속 출석 일수 */
+  streak?: number;
+  /** 오늘 첫 접속이면 출석 보상 (get_me) */
+  attendance?: { gained: number; streak: number } | null;
 };

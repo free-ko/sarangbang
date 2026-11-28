@@ -22,6 +22,11 @@ await db.exec(`
   grant usage on schema auth to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
   grant usage on schema public to anon, authenticated;
+  -- Supabase Realtime 흉내: 서버 방송(realtime.send)을 표에 남겨서 테스트에서 확인해요
+  create schema realtime;
+  create table realtime.sent (payload jsonb, event text, topic text, private boolean, at timestamptz default now());
+  create function realtime.send(payload jsonb, event text, topic text, private boolean default true) returns void
+    language sql as $$ insert into realtime.sent (payload, event, topic, private) values (payload, event, topic, private) $$;
   -- Supabase처럼 public 스키마의 새 테이블·함수 기본 권한을 열어 둬요 (마이그레이션이 직접 막는지 확인하려고)
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;

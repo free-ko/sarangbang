@@ -401,3 +401,32 @@ body.compact .wrap {
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
+
+/* 크리스마스 연출 */
+.xmas-bulb {
+  animation: tree-light 1.2s ease-in-out infinite alternate;
+}
+.xmas-banner {
+  position: absolute;
+  transform: translateX(-50%);
+  padding: 8px 22px;
+  background: #c8405e;
+  color: #fff8ee;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 0 5px 0 var(--ink);
+  font-family: var(--display);
+  font-size: 22px;
+  white-space: nowrap;
+}
+.wish-orn.festive {
+  animation: tree-light 0.9s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .xmas-bulb, .wish-orn.festive { animation: none; }
+}
+
+/* 안 보기 한 사람: 흐리게 */
+.ent.muted {
+  opacity: 0.35;
+}

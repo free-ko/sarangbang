@@ -17,7 +17,8 @@ export default async function lettersTest({ as, rpc, check, addUser, raw }) {
   }
   const me = (await rpc(A, "get_me")).data;
   check("get_me에 사용자 id·이메일 없음", me && !("id" in me) && !JSON.stringify(me).includes("a@x"), me);
-  check("시작 사랑 0, Lv.1", me.love === 0 && me.level === 1, me);
+  check("시작 사랑 0 + 오늘 출석 1, Lv.1", me.love === 1 && me.level === 1 && me.attendance?.gained === 1 && me.streak === 1, me);
+  check("출석 보상은 하루 한 번", (await rpc(A, "get_me")).data.attendance === null);
 
   console.log("\n[직접 접근 차단]");
   check("profiles 직접 조회 거부", (await as(B, "select * from public.profiles")).error?.includes("permission denied"));
@@ -53,7 +54,7 @@ export default async function lettersTest({ as, rpc, check, addUser, raw }) {
   check("공감 두 번 눌러도 한 번만", k1.hearts === 1 && k2.hearts === 1 && k2.love_gained === 0, [k1, k2]);
 
   const meA = (await rpc(A, "get_me")).data;
-  check("글쓴이 사랑: 5+3+공감1 = 9", meA.love === 9, meA);
+  check("글쓴이 사랑: 출석1+5+3+공감1 = 10", meA.love === 10, meA);
   check("새 답장 2개", meA.unread_count === 2, meA);
   check("가장 최근 답장 닉네임", meA.latest_reply_from === "설레는 펭귄", meA);
   check("오늘 퀘스트 send 1", meA.quests.send === 1, meA.quests);
@@ -101,5 +102,5 @@ export default async function lettersTest({ as, rpc, check, addUser, raw }) {
   for (let i = 0; i < 10; i++) await rpc(C, "send_letter", ["기타", `편지 ${i}`]);
   check("하루 편지 10통 넘으면 거부", (await rpc(C, "send_letter", ["기타", "11번째"])).error?.includes("daily_limit"));
   const lv = (await rpc(C, "get_me")).data;
-  check("사랑 30+2+1(퀘스트)+공감 0 = 33, Lv.3", lv.love === 33 && lv.level === 3, lv);
+  check("사랑 30+2+1(퀘스트)+출석 1 = 34, Lv.3", lv.love === 34 && lv.level === 3, lv);
 }
