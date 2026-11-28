@@ -14,7 +14,17 @@ async function DevWorld({ searchParams }: { searchParams: PageProps<"/dev/villag
     level: [0, 10, 30, 60, 100].filter((x) => n >= x).length,
     is_admin: false,
   };
-  return <World me={me} realtime={rt === "1"} />;
+  return (
+    <>
+      <div className="confirm" role="note" style={{ position: "sticky", top: 0, zIndex: 5500, justifyContent: "center", margin: "0 auto 8px", maxWidth: 1280 }}>
+        <span>개발용 미리보기예요. 로그인 없이 열려서 편지 · 음악 · 영화관 · 약속처럼 저장하는 기능은 동작하지 않아요.</span>
+        <a className="btn small" href="/">
+          진짜 사랑방으로
+        </a>
+      </div>
+      <World me={me} realtime={rt === "1"} />
+    </>
+  );
 }
 
 /**
