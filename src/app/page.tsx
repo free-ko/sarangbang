@@ -3,7 +3,8 @@ import { createClient } from "@/shared/supabase/server";
 import { getMe } from "@/features/profile/api";
 import { ProfileModal } from "@/features/profile/ProfileModal";
 import { randomColor, randomNickname } from "@/features/profile/names";
-import { VillagePlaceholder } from "./VillagePlaceholder";
+import { World } from "@/features/village/world/World";
+import { Toaster } from "@/shared/ui/toast";
 
 async function Village() {
   const supabase = await createClient();
@@ -12,7 +13,12 @@ async function Village() {
   // 처음 로그인했으면 프로필 창부터 열어요 (US-01).
   if (!me) return <ProfileModal me={null} initial={{ nickname: randomNickname(), color: randomColor() }} />;
 
-  return <VillagePlaceholder me={me} />;
+  return (
+    <>
+      <World me={me} />
+      <Toaster />
+    </>
+  );
 }
 
 export default function Home() {

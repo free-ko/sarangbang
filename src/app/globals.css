@@ -1,6 +1,12 @@
 @import "tailwindcss";
+/*
+ * 연습 버전 스타일시트를 레이어 없이 그대로 써요. 클래스 이름(.btn.primary, .panel, .hud …)도 연습 버전과 같아요.
+ * Tailwind preflight는 base 레이어라서 이 규칙들이 항상 이겨요.
+ */
+@import "../shared/styles/sarangbang.css";
+@import "../shared/styles/overrides.css";
 
-/* 연습 버전(docs/연습버전/sarangbang-play.html)의 색과 글꼴을 그대로 가져와요. */
+/* 연습 버전(docs/연습버전/sarangbang-play.html)의 색·글꼴 토큰. 글꼴은 next/font 변수로 연결해요. */
 :root {
   --page: #a9d49a;
   --ink: #2b2a33;
@@ -8,20 +14,27 @@
   --paper: #fff8ee;
   --white: #ffffff;
   --grass: #bfe0b0;
+  --path: #eadbb8;
+  --sand: #f1e3c2;
+  --sea: #8fcbe0;
+  --foam: #b8e0ee;
   --rose: #c8405e;
   --rose-dark: #a8324e;
   --rose-soft: #f7cdd7;
   --heart: #e8607a;
   --honey: #ffd27a;
   --sky: #cfe3fa;
+  --mint: #d6f0e4;
   --lemon: #fff1b8;
+  --leaf: #2e9e5b;
+  --wood: #d9a066;
+  --bark: #9a6b45;
   --display: var(--font-jua), var(--font-gowun), system-ui, sans-serif;
   --body: var(--font-gowun), system-ui, sans-serif;
   color-scheme: light;
 }
 
 @theme inline {
-  --color-page: var(--page);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-paper: var(--paper);
@@ -31,94 +44,4 @@
   --color-honey: var(--honey);
   --font-display: var(--display);
   --font-sans: var(--body);
-}
-
-/* 레이어 밖 규칙은 @layer components보다 우선해서 .btn-primary 글자색을 덮어써요. 기본 규칙은 base 레이어에 둬요. */
-@layer base {
-  body {
-    background: var(--page);
-    color: var(--ink);
-    font-family: var(--body);
-    font-size: 15px;
-  }
-
-  button {
-    font-family: inherit;
-    color: inherit;
-  }
-
-  :where(button, a, input, textarea, select):focus-visible {
-    outline: 3px solid var(--rose);
-    outline-offset: 2px;
-  }
-}
-
-@layer components {
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 48px;
-    padding: 0 20px;
-    border: 2.5px solid var(--ink);
-    border-radius: 14px;
-    font-family: var(--display);
-    font-size: 17px;
-    cursor: pointer;
-    background: var(--white);
-  }
-  .btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-  .btn-primary {
-    background: var(--rose);
-    color: var(--white);
-    box-shadow: 0 4px 0 var(--ink);
-  }
-  .btn-primary:active:not(:disabled) {
-    transform: translateY(3px);
-    box-shadow: 0 1px 0 var(--ink);
-  }
-  .btn-small {
-    min-height: 40px;
-    font-size: 15px;
-    padding: 0 14px;
-  }
-  .panel {
-    width: min(600px, 100%);
-    max-height: calc(100dvh - 32px);
-    overflow: auto;
-    box-sizing: border-box;
-    padding: 24px;
-    background: var(--paper);
-    border: 3px solid var(--ink);
-    border-radius: 22px;
-    box-shadow: 0 8px 0 var(--ink);
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  .swatch {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    border: 2.5px solid var(--ink);
-    cursor: pointer;
-  }
-  .swatch[aria-pressed="true"] {
-    outline: 3px solid var(--ink);
-    outline-offset: 3px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
 }

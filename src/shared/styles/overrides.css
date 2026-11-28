@@ -1,0 +1,17 @@
+/* 연습 버전 스타일시트(sarangbang.css)에서 고친 부분. 원본은 그대로 두고 여기서 덮어써요. */
+
+/* 좁은 화면: HUD 카드에 인라인 display가 있어서 !important로 숨겨요 */
+body.compact .hud-opt {
+  display: none !important;
+}
+
+/* 휴대폰: 바로가기 버튼을 방향 버튼 아래 한 줄로 내리고, 글자가 세로로 쪼개지지 않게 해요 */
+@media (max-width: 600px) {
+  .touch .quick {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .touch .quick .btn {
+    white-space: nowrap;
+  }
+}

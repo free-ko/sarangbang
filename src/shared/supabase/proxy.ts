@@ -3,6 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv } from "./env";
 
 const PUBLIC_PATHS = ["/login", "/auth"];
+// 개발 서버에서만 로그인 없이 여는 미리보기 (/dev/*). 배포 빌드에서는 페이지가 404예요.
+if (process.env.NODE_ENV === "development") PUBLIC_PATHS.push("/dev");
 
 /** 세션 쿠키를 갱신하고, 로그인하지 않은 사람을 /login으로 보내요. */
 export async function updateSession(request: NextRequest) {

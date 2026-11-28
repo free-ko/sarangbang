@@ -1,0 +1,13 @@
+// PRD R-11 · 8. 사랑 포인트와 레벨
+export const LEVELS = [
+  { lv: 1, name: "사랑 알", need: 0, item: "알 속에서 두근두근" },
+  { lv: 2, name: "아기", need: 10, item: "첫 걸음마" },
+  { lv: 3, name: "어린이", need: 30, item: "노란 목도리" },
+  { lv: 4, name: "사랑둥이", need: 60, item: "하트 풍선" },
+  { lv: 5, name: "사랑방 지킴이", need: 100, item: "왕관과 날개" },
+] as const;
+
+export type Level = (typeof LEVELS)[number];
+
+export const levelOf = (love: number): Level => LEVELS.reduce<Level>((a, l) => (love >= l.need ? l : a), LEVELS[0]);
+export const nextOf = (l: Level): Level | null => (LEVELS as readonly Level[])[l.lv] ?? null;

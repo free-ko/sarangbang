@@ -51,7 +51,7 @@ export function ProfileModal({ me, initial, onClose }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center overflow-auto bg-ink/55 p-4">
+    <div className="modal">
       <section role="dialog" aria-modal="true" aria-labelledby="profile-title" className="panel">
         <header className="flex items-start justify-between gap-3">
           <div>
@@ -61,7 +61,7 @@ export function ProfileModal({ me, initial, onClose }: Props) {
             <p className="mt-1 text-sm text-ink-soft">닉네임은 무작위로 정해져서 누군지 알 수 없어요.</p>
           </div>
           {editing && (
-            <button type="button" className="btn btn-small" onClick={onClose} aria-label="닫기">
+            <button type="button" className="btn small" onClick={onClose} aria-label="닫기">
               ✕
             </button>
           )}
@@ -78,7 +78,7 @@ export function ProfileModal({ me, initial, onClose }: Props) {
               <span className="font-display text-2xl" aria-live="polite">
                 {nickname}
               </span>
-              <button type="button" className="btn btn-small" onClick={() => setNickname((n) => randomNickname(n))}>
+              <button type="button" className="btn small" onClick={() => setNickname((n) => randomNickname(n))}>
                 다른 이름
               </button>
             </div>
@@ -91,7 +91,7 @@ export function ProfileModal({ me, initial, onClose }: Props) {
                 <button
                   key={c.value}
                   type="button"
-                  className="swatch"
+                  className={`swatch${c.value === color ? " on" : ""}`}
                   style={{ background: c.value }}
                   aria-label={c.name}
                   aria-pressed={c.value === color}
@@ -113,7 +113,7 @@ export function ProfileModal({ me, initial, onClose }: Props) {
         )}
 
         <div className="flex flex-wrap gap-2.5">
-          <button type="button" className="btn btn-primary flex-1" onClick={submit} disabled={pending}>
+          <button type="button" className="btn primary flex-1" onClick={submit} disabled={pending}>
             {pending ? "저장하는 중…" : editing ? "이 모습으로 바꾸기" : "이 모습으로 들어가기"}
           </button>
         </div>

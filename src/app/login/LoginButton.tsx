@@ -23,7 +23,7 @@ export function LoginButton() {
 
   return (
     <>
-      <button type="button" className="btn btn-primary w-full" onClick={signIn} disabled={pending}>
+      <button type="button" className="btn primary w-full" onClick={signIn} disabled={pending}>
         {pending ? "구글로 이동하는 중…" : "구글 계정으로 들어가기"}
       </button>
       {error && (
