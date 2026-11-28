@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Modal } from "@/shared/ui/Modal";
-import { cinemaError, cinemaSec, mmss, REACTIONS, setCinema, youtubeId, type CinemaAction, type CinemaResponse, type CinemaState } from "./cinema";
+import { cinemaError, cinemaSec, mmss, REACTIONS, seekCinema, setCinema, youtubeId, type CinemaAction, type CinemaResponse, type CinemaState } from "./cinema";
 
 const FilmIcon = () => (
   <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -15,6 +15,8 @@ const FilmIcon = () => (
 type Props = {
   state: CinemaState;
   offset: number;
+  /** 영상 길이(초). 플레이어가 알려 주기 전에는 0이에요 */
+  duration: number;
   people: number;
   /** 같이 영화를 보는 중이면 상대 이름 */
   dateWith: string | null;
@@ -26,11 +28,15 @@ type Props = {
 };
 
 /** 영화관 창 (US-27 · 29). 화면 아래쪽에 붙어서 뒤의 스크린이 보여요 */
-export function CinemaModal({ state, offset, people, dateWith, onChanged, onReact, onEndDate, onClose }: Props) {
+export function CinemaModal({ state, offset, duration, people, dateWith, onChanged, onReact, onEndDate, onClose }: Props) {
   const [url, setUrl] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const has = !!state.video_id;
+  const pos = cinemaSec(state, offset);
+  /** 진행 막대를 끄는 동안 보여 줄 위치 (손을 떼면 그 위치로 옮겨요) */
+  const [drag, setDrag] = useState<number | null>(null);
+  const seekTo = (sec: number) => void run("seek", Math.max(0, duration ? Math.min(duration - 1, sec) : sec));
   // 경과 시간을 1초마다 다시 그려요
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -40,11 +46,11 @@ export function CinemaModal({ state, offset, people, dateWith, onChanged, onReac
   }, [has]);
   const paused = state.paused_at !== null;
 
-  const run = async (action: CinemaAction, videoId?: string) => {
+  const run = async (action: CinemaAction, arg?: string | number) => {
     setBusy(true);
     setErr("");
     try {
-      const res = await setCinema(action, videoId);
+      const res = action === "seek" ? await seekCinema(Number(arg)) : await setCinema(action, arg as string | undefined);
       onChanged(res, action);
       if (action === "play_new") setUrl("");
     } catch (e) {
@@ -114,9 +120,42 @@ export function CinemaModal({ state, offset, people, dateWith, onChanged, onReac
       )}
       {has && (
         <>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <span className="small" style={{ minWidth: 42, textAlign: "right" }}>
+              {mmss(drag ?? pos)}
+            </span>
+            <input
+              type="range"
+              aria-label="재생 위치"
+              min={0}
+              max={Math.max(1, Math.floor(duration || pos + 1))}
+              step={1}
+              value={Math.floor(drag ?? pos)}
+              disabled={!duration || busy}
+              onChange={(e) => setDrag(Number(e.target.value))}
+              onPointerUp={() => {
+                if (drag !== null) seekTo(drag);
+                setDrag(null);
+              }}
+              onKeyUp={() => {
+                if (drag !== null) seekTo(drag);
+                setDrag(null);
+              }}
+              style={{ flex: 1, accentColor: "var(--rose)" }}
+            />
+            <span className="small" style={{ minWidth: 42 }}>
+              {duration ? mmss(duration) : "--:--"}
+            </span>
+          </div>
           <div className="chips">
-            <button type="button" className="btn small" disabled={busy} onClick={() => run(paused ? "resume" : "pause")}>
-              {paused ? "다시 재생" : "일시정지"}
+            <button type="button" className="btn small" disabled={busy} aria-label="10초 뒤로" onClick={() => seekTo(pos - 10)}>
+              ⏪ 10초
+            </button>
+            <button type="button" className="btn small primary" disabled={busy} onClick={() => run(paused ? "resume" : "pause")}>
+              {paused ? "▶ 다시 재생" : "⏸ 일시정지"}
+            </button>
+            <button type="button" className="btn small" disabled={busy} aria-label="10초 앞으로" onClick={() => seekTo(pos + 10)}>
+              10초 ⏩
             </button>
             <button type="button" className="btn small" disabled={busy} onClick={() => run("restart")}>
               처음부터
@@ -125,6 +164,9 @@ export function CinemaModal({ state, offset, people, dateWith, onChanged, onReac
               유튜브에서 열기
             </a>
           </div>
+          <p className="small" style={{ margin: 0 }}>
+            누가 재생 · 일시정지 · 위치를 바꾸면 영화관에 있는 모두의 화면이 같이 움직여요.
+          </p>
           <div className="chips">
             {REACTIONS.map((r) => (
               <button key={r} type="button" className="chip" onClick={() => onReact(r)}>

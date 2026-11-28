@@ -21,13 +21,15 @@ type Props = {
   state: CinemaState;
   /** 서버 시각 - 내 시각 (ms) */
   offset: number;
+  /** 영상 길이(초)를 알게 되면 알려 줘요. 진행 막대에 써요 */
+  onDuration?: (sec: number) => void;
 };
 
 /**
  * 영화관 스크린 (US-27). 모두가 같은 시간으로 보게 플레이어를 직접 조작해요.
  * 유튜브 컨트롤은 숨기고 클릭을 막아서, 재생 · 일시정지는 영화관 창 버튼으로만 바꿔요.
  */
-export function CinemaScreen({ state, offset }: Props) {
+export function CinemaScreen({ state, offset, onDuration }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const player = useRef<YTPlayer | null>(null);
   const readyRef = useRef(false);
@@ -37,9 +39,11 @@ export function CinemaScreen({ state, offset }: Props) {
   const [needUnmute, setNeedUnmute] = useState(false);
   const [sec, setSec] = useState(0);
 
+  const durationRef = useRef(onDuration);
   useEffect(() => {
     stateRef.current = state;
     offsetRef.current = offset;
+    durationRef.current = onDuration;
   });
 
   /** 계산한 위치로 맞추고 재생하거나 멈춰요 */
@@ -88,6 +92,10 @@ export function CinemaScreen({ state, offset }: Props) {
               readyRef.current = true;
               setError(null);
               sync.current();
+            },
+            onStateChange: () => {
+              const d = player.current?.getDuration();
+              if (d && d > 0) durationRef.current?.(d);
             },
             onError: (e) => {
               // 퍼가기가 막힌 영상은 내 화면에만 안내해요. 다른 사람에게는 영향이 없어요 (PRD 영화관 7)

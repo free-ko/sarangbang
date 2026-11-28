@@ -36,6 +36,8 @@ const SoundOff = () => (
 type Props = {
   /** 예: 마을 주민 3명이 있어요 */
   peopleText: string;
+  /** 예: 서울 맑음 12° (불러오기 전이면 null) */
+  weatherText?: string | null;
   unread: number;
   muted: boolean;
   onInbox: () => void;
@@ -43,7 +45,7 @@ type Props = {
   onToggleSound: () => void;
 };
 
-export function TopBar({ peopleText, unread, muted, onInbox, onFeedback, onToggleSound }: Props) {
+export function TopBar({ peopleText, weatherText, unread, muted, onInbox, onFeedback, onToggleSound }: Props) {
   const clock = useClock();
   return (
     <div className="hud" style={{ right: 24, top: 20, display: "flex", alignItems: "center", gap: 10 }}>
@@ -52,6 +54,7 @@ export function TopBar({ peopleText, unread, muted, onInbox, onFeedback, onToggl
           <path d="M20 15A8 8 0 0 1 9 4a8 8 0 1 0 11 11z" />
         </svg>
         <span>{clock}</span>
+        {weatherText && <span style={{ fontFamily: "inherit", opacity: 0.9 }}>· {weatherText}</span>}
       </div>
       <div className="pill" style={{ background: "var(--paper)" }}>
         <span className="a-pulse" style={{ width: 9, height: 9, borderRadius: "50%", background: "var(--leaf)" }} />

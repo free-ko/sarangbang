@@ -3,11 +3,13 @@ import { callRpc, RpcError } from "@/shared/supabase/rpc";
 /** 영화관 상태. 시각은 모두 서버 시각(ms)이에요 (D-22) */
 export type CinemaState = { video_id: string | null; started_at: number | null; paused_at: number | null };
 export type CinemaResponse = CinemaState & { server_now: number };
-export type CinemaAction = "play_new" | "pause" | "resume" | "restart";
+export type CinemaAction = "play_new" | "pause" | "resume" | "restart" | "seek";
 
 export const getCinema = () => callRpc<CinemaResponse>("get_cinema");
 export const setCinema = (action: CinemaAction, videoId?: string) =>
   callRpc<CinemaResponse>("set_cinema", { p_action: action, p_video_id: videoId ?? null });
+/** 재생 위치를 sec초로 옮겨요. 모두의 화면이 같이 움직여요 */
+export const seekCinema = (sec: number) => callRpc<CinemaResponse>("seek_cinema", { p_sec: sec });
 export const adminStopCinema = () => callRpc<CinemaResponse>("admin_stop_cinema");
 
 /** 링크에서 영상 ID 11자리를 뽑아요 (R-36) */

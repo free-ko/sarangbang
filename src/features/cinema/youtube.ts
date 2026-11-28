@@ -5,6 +5,7 @@ export type YTPlayer = {
   pauseVideo(): void;
   seekTo(sec: number, allowSeekAhead: boolean): void;
   getCurrentTime(): number;
+  getDuration(): number;
   getPlayerState(): number;
   mute(): void;
   unMute(): void;

@@ -15,3 +15,107 @@ body.compact .hud-opt {
     white-space: nowrap;
   }
 }
+
+/* 날씨 (WeatherLayer): 캐릭터(z = 발 위치 y)보다 위, HUD보다 아래 */
+.wx {
+  position: absolute;
+  inset: 0;
+  z-index: 2950;
+  pointer-events: none;
+  overflow: hidden;
+}
+.wx-fill {
+  position: absolute;
+  inset: 0;
+}
+.wx-fog {
+  background: linear-gradient(rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.55) 60%, rgba(255, 255, 255, 0.25));
+  animation: wx-fog 8s ease-in-out infinite alternate;
+}
+.wx-rain {
+  background: repeating-linear-gradient(100deg, transparent 0 22px, rgba(210, 225, 245, 0.55) 22px 23.5px);
+  background-size: 220px 220px;
+  animation: rain 0.45s linear infinite;
+}
+.wx-snow {
+  background-image:
+    radial-gradient(circle, #fff 0 3px, transparent 4px),
+    radial-gradient(circle, #fff 0 2px, transparent 3px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.85) 0 2.5px, transparent 3.5px);
+  background-size: 160px 160px, 110px 110px, 70px 70px;
+  background-position: 0 0, 40px 60px, 20px 30px;
+  animation: wx-snow 9s linear infinite;
+}
+.wx-flash {
+  background: #fff;
+  opacity: 0;
+  animation: wx-flash 7s linear infinite;
+}
+.wx-sun {
+  animation: spin 30s linear infinite;
+  transform-origin: 45px 45px;
+}
+@keyframes wx-snow {
+  from { background-position: 0 0, 40px 60px, 20px 30px; }
+  to { background-position: 40px 800px, 0 860px, 60px 830px; }
+}
+@keyframes wx-fog {
+  from { opacity: 0.75; }
+  to { opacity: 1; }
+}
+@keyframes wx-flash {
+  0%, 92%, 100% { opacity: 0; }
+  93% { opacity: 0.55; }
+  94% { opacity: 0.1; }
+  95.5% { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wx-rain, .wx-snow, .wx-flash, .wx-fog, .wx-sun { animation: none; }
+}
+
+/* 휴대폰(좁은 화면): 마을을 크게 확대하고 카메라가 내 캐릭터를 따라가요. 마을 안 HUD는 숨기고 아래 · 위 카드로 보여 줘요 */
+.mtop {
+  display: none;
+}
+body.compact .mtop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+body.compact .mtop .pill {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body.compact .stage {
+  aspect-ratio: 1 / 1;
+  max-height: 56vh;
+  max-height: 56dvh;
+}
+/* 휴대폰: 방향 버튼을 조금 작게 해서 마을과 같이 한 화면에 보이게 해요 */
+@media (max-width: 600px) {
+  .dpad button {
+    width: 52px;
+    height: 52px;
+  }
+  .touch .act {
+    width: 104px;
+    height: 104px;
+    font-size: 15px;
+  }
+}
+body.compact .world .hud {
+  display: none !important;
+}
+body.compact .wrap {
+  gap: 10px;
+}
+@media (max-width: 600px) {
+  .modal.soft .panel {
+    max-height: 46vh;
+    max-height: 46dvh;
+    overflow: auto;
+  }
+}

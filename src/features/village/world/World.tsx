@@ -21,8 +21,10 @@ import { GOOD_REPLIES } from "@/features/meetup/lines";
 import { useMeetup } from "@/features/meetup/useMeetup";
 import { CinemaModal } from "@/features/cinema/CinemaModal";
 import { CinemaScreen } from "@/features/cinema/CinemaScreen";
-import { getCinema, type CinemaAction, type CinemaResponse, type CinemaState } from "@/features/cinema/cinema";
+import { cinemaSec, getCinema, mmss, type CinemaAction, type CinemaResponse, type CinemaState } from "@/features/cinema/cinema";
 import { QUESTS, type QuestProgress } from "@/features/quests/quests";
+import { useWeather } from "@/features/weather/weather";
+import { WeatherLayer } from "@/features/weather/WeatherLayer";
 import { callRpc, type LoveResult } from "@/shared/supabase/rpc";
 import { mutedStore, sound } from "@/shared/sound/sound";
 import { heartHtml } from "@/shared/ui/icons";
@@ -106,6 +108,9 @@ const CONFESS_GAP_MS = 30_000;
 /** 같은 사람과 다시 부딪힘 효과를 낼 수 있는 간격 (R-19) */
 const BUMP_GAP_MS = 1500;
 
+/** 휴대폰에서 한 화면에 보이는 마을 너비(px). 작을수록 크게 확대돼요 */
+const MOBILE_VIEW_W = 560;
+
 const NPC_MET_KEY = "sarangbang:npcMet";
 
 // 사랑방 주인을 만났는지는 이 브라우저에만 기억해요. 저장소를 못 쓰면 말풍선이 다시 보일 뿐이에요.
@@ -164,6 +169,9 @@ export function World({ me, realtime = true }: Props) {
   const [lonely, setLonely] = useState(false);
 
   const [compact, setCompact] = useState(false);
+  /** 휴대폰 카메라: 좁은 화면이면 게임 루프가 내 캐릭터를 따라 마을을 옮겨 그려요 */
+  const cam = useRef({ compact: false, w: 0, h: 0 });
+  const weather = useWeather();
   const [zone, setZone] = useState<Zone | null>(null);
   const [nearName, setNearName] = useState<string | null>(null);
   const [chat, setChat] = useState<ChatLine[]>(() => [{ id: chatSeq++, kind: "알림", text: `${me.nickname}님이 사랑방에 들어왔어요` }]);
@@ -173,6 +181,7 @@ export function World({ me, realtime = true }: Props) {
   const [unread, setUnread] = useState(me.unread_count ?? 0);
   const [cine, setCine] = useState<CinemaState>(EMPTY_CINEMA);
   const [cineOffset, setCineOffset] = useState(0);
+  const [cineDuration, setCineDuration] = useState(0);
   const level = levelOf(love).lv;
   /** 창이 열려 있는 동안 레벨이 오르면, 창을 닫은 뒤 레벨업 창을 띄워요 (US-07) */
   const pendingLevel = useRef<number | null>(null);
@@ -266,6 +275,14 @@ export function World({ me, realtime = true }: Props) {
     onZoneChange: setZone,
     onArrive: (z) => openZone(z.id),
     onTick: (dt, player, dir) => {
+      const c = cam.current;
+      if (c.compact && worldRef.current && c.w) {
+        const s = c.w / MOBILE_VIEW_W;
+        const clamp = (v: number, min: number) => Math.min(0, Math.max(min, v));
+        const tx = clamp(c.w / 2 - player.x * s, c.w - WORLD_W * s);
+        const ty = clamp(c.h / 2 - (player.y - 40) * s, c.h - WORLD_H * s);
+        worldRef.current.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
+      }
       const ch = channelRef.current;
       if (!ch) return;
       ch.tick(dt, player, dir);
@@ -344,8 +361,11 @@ export function World({ me, realtime = true }: Props) {
     if (!stage || !world) return;
     const fit = () => {
       const w = stage.clientWidth;
-      world.style.transform = `scale(${w / WORLD_W})`;
-      setCompact(w < COMPACT_WIDTH);
+      const isCompact = w < COMPACT_WIDTH;
+      cam.current = { compact: isCompact, w, h: stage.clientHeight };
+      // 넓은 화면은 마을 전체를 한 번에 보여 주고, 좁은 화면은 게임 루프가 카메라로 옮겨 그려요
+      if (!isCompact) world.style.transform = `scale(${w / WORLD_W})`;
+      setCompact(isCompact);
     };
     const ro = new ResizeObserver(fit);
     ro.observe(stage);
@@ -566,7 +586,9 @@ export function World({ me, realtime = true }: Props) {
           ? "pause"
           : next.paused_at === null && prev?.paused_at !== null
             ? "resume"
-            : "restart");
+            : cinemaSec(next, cineOffset) < 2
+              ? "restart"
+              : "seek");
     if (!next.video_id) return toast("상영이 끝났어요");
     if (a === "play_new") {
       sound("chime");
@@ -574,6 +596,7 @@ export function World({ me, realtime = true }: Props) {
       addChat("알림", "영화관에서 새 영상을 상영해요");
     } else if (a === "pause") toast("일시정지했어요. 모두의 화면이 같이 멈춰요");
     else if (a === "resume") toast("다시 재생해요. 모두의 화면이 같이 움직여요");
+    else if (a === "seek") toast(`${mmss(cinemaSec(next, cineOffset))}로 옮겼어요. 모두의 화면이 같이 움직여요`);
     else toast("처음부터 다시 봐요");
   }
 
@@ -816,6 +839,26 @@ export function World({ me, realtime = true }: Props) {
 
   return (
     <div className="wrap">
+      <div className="mtop" aria-label="지금 상태">
+        <span className="pill" style={{ background: "var(--paper)", height: 36, fontSize: 13 }}>
+          <span className="a-pulse" style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--leaf)" }} />
+          {peopleText(scene, people)}
+        </span>
+        {weather && (
+          <span className="pill" style={{ background: "var(--ink)", color: "var(--white)", height: 36, fontSize: 13 }}>
+            서울 {weather.label} {weather.temp}°
+          </span>
+        )}
+        <button
+          type="button"
+          className="pill"
+          style={{ height: 36, padding: "0 12px", background: "var(--paper)", fontSize: 13, cursor: "pointer", marginLeft: "auto" }}
+          aria-pressed={muted}
+          onClick={() => mutedStore.set(!muted)}
+        >
+          {muted ? "소리 끔" : "소리 켬"}
+        </button>
+      </div>
       <div
         ref={stageRef}
         className={lonely ? "stage lonely" : "stage"}
@@ -835,7 +878,8 @@ export function World({ me, realtime = true }: Props) {
           {scene === "subway" && <SubwayArt />}
           {scene === "street" && <StreetArt />}
           {scene === "cafe" && <CafeArt />}
-          {scene === "cinema" && <CinemaArt screen={<CinemaScreen state={cine} offset={cineOffset} />} beamOn={!!cine.video_id && cine.paused_at === null} />}
+          {weather && (scene === "village" || scene === "street") && <WeatherLayer weather={weather} />}
+          {scene === "cinema" && <CinemaArt screen={<CinemaScreen state={cine} offset={cineOffset} onDuration={setCineDuration} />} beamOn={!!cine.video_id && cine.paused_at === null} />}
 
           {roomSpot && (
             <>
@@ -875,6 +919,7 @@ export function World({ me, realtime = true }: Props) {
           <LevelCard love={love} color={me.color} />
           <TopBar
             peopleText={peopleText(scene, people)}
+            weatherText={weather ? `서울 ${weather.label} ${weather.temp}°` : null}
             unread={unread}
             muted={muted}
             onInbox={() => setModal({ kind: "inbox" })}
@@ -953,6 +998,7 @@ export function World({ me, realtime = true }: Props) {
               ["1", "편지"],
               ["2", "유리병"],
               ["3", "게시판"],
+              ["4", "감정"],
               ["5", "노래"],
               ["6", "운세"],
               ["7", "이동"],
@@ -966,7 +1012,7 @@ export function World({ me, realtime = true }: Props) {
             의견
           </button>
           <button type="button" className="btn small" onClick={() => setModal({ kind: "inbox" })}>
-            편지함
+            편지함{unread > 0 && ` ${unread}`}
           </button>
         </div>
         <button type="button" className="act" onClick={interact}>
@@ -1037,6 +1083,7 @@ export function World({ me, realtime = true }: Props) {
       )}
       {modal?.kind === "fortune" && (
         <FortuneModal
+          suggested={weather?.fortune ?? null}
           onClose={closeModal}
           onGoLucky={goLucky}
           onSeen={(summary) => {
@@ -1080,6 +1127,7 @@ export function World({ me, realtime = true }: Props) {
         <CinemaModal
           state={cine}
           offset={cineOffset}
+          duration={cine.video_id ? cineDuration : 0}
           people={people}
           dateWith={meetup.isMovieDate() ? meetup.outingWith : null}
           onClose={closeModal}

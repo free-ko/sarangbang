@@ -13,6 +13,8 @@ const Ball = () => (
 );
 
 type Props = {
+  /** 날씨 API로 받은 오늘 날씨. 고르기 전에 미리 골라 두고, 바꿀 수 있어요 (D-08) */
+  suggested?: WeatherId | null;
   /** 오늘 처음 결과를 봤을 때 (퀘스트 · 채팅 알림) */
   onSeen: (summary: string) => void;
   onGoLucky: (place: LuckyPlace) => void;
@@ -20,14 +22,14 @@ type Props = {
 };
 
 /** 사랑 점집 (US-15). 생년월일은 서버로 보내지 않아요 (R-06) */
-export function FortuneModal({ onSeen, onGoLucky, onClose }: Props) {
+export function FortuneModal({ suggested = null, onSeen, onGoLucky, onClose }: Props) {
   const [saved, setSaved] = useState<SavedFortune | null>(() => loadFortune());
   const today = todayStr();
   const [edit, setEdit] = useState(false);
   const ready = !edit && saved && saved.date === today;
 
   const [birth, setBirth] = useState(saved?.birth ?? "");
-  const [weather, setWeather] = useState<WeatherId | null>(saved?.date === today ? saved.weather : null);
+  const [weather, setWeather] = useState<WeatherId | null>(saved?.date === today ? saved.weather : suggested);
   const [err, setErr] = useState("");
   const birthRef = useRef<HTMLInputElement>(null);
 
@@ -73,6 +75,11 @@ export function FortuneModal({ onSeen, onGoLucky, onClose }: Props) {
         </div>
         <div className="field">
           <div className="flabel">창밖을 보면 오늘 날씨는 어떤가요?</div>
+          {suggested && (
+            <p className="small" style={{ margin: 0 }}>
+              서울 날씨({suggested})로 미리 골라 뒀어요. 지금 있는 곳 날씨가 다르면 바꿔 주세요.
+            </p>
+          )}
           <div className="chips">
             {WEATHERS.map((w) => (
               <button
@@ -145,7 +152,7 @@ export function FortuneModal({ onSeen, onGoLucky, onClose }: Props) {
           className="btn"
           onClick={() => {
             setEdit(true);
-            setWeather(null);
+            setWeather(suggested);
           }}
         >
           다시 입력하기
