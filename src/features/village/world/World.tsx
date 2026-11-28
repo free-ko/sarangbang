@@ -8,6 +8,7 @@ import { LetterModal } from "@/features/letters/LetterModal";
 import { BottleModal } from "@/features/letters/BottleModal";
 import { BoardModal } from "@/features/letters/BoardModal";
 import { InboxModal } from "@/features/letters/InboxModal";
+import { FeedbackModal } from "@/features/feedback/FeedbackModal";
 import { LevelUpModal } from "@/features/growth/LevelUpModal";
 import { levelOf } from "@/features/growth/levels";
 import { QUESTS, type QuestProgress } from "@/features/quests/quests";
@@ -36,6 +37,7 @@ type ModalKind =
   | { kind: "board" }
   | { kind: "boardLetter"; letterId: string }
   | { kind: "inbox" }
+  | { kind: "feedback" }
   | { kind: "levelUp"; level: number }
   | null;
 
@@ -435,7 +437,7 @@ export function World({ me, realtime = true }: Props) {
             unread={unread}
             muted={muted}
             onInbox={() => setModal({ kind: "inbox" })}
-            onFeedback={() => toast("의견 게시판은 곧 열려요")}
+            onFeedback={() => setModal({ kind: "feedback" })}
             onToggleSound={() => setMuted((m) => !m)}
           />
           <Minimap meDotRef={mapMeRef} />
@@ -498,7 +500,7 @@ export function World({ me, realtime = true }: Props) {
               {label}
             </button>
           ))}
-          <button type="button" className="btn small" onClick={() => toast("의견 게시판은 곧 열려요")}>
+          <button type="button" className="btn small" onClick={() => setModal({ kind: "feedback" })}>
             의견
           </button>
           <button type="button" className="btn small" onClick={() => setModal({ kind: "inbox" })}>
@@ -558,6 +560,7 @@ export function World({ me, realtime = true }: Props) {
         <BottleModal from="board" letterId={modal.letterId} onBack={() => setModal({ kind: "board" })} onClose={closeModal} onLove={applyLove} />
       )}
       {modal?.kind === "inbox" && <InboxModal onClose={closeModal} onWrite={() => setModal({ kind: "letter" })} onRead={() => setUnread(0)} />}
+      {modal?.kind === "feedback" && <FeedbackModal isAdmin={me.is_admin} onClose={closeModal} />}
       {modal?.kind === "levelUp" && (
         <LevelUpModal
           level={modal.level}
