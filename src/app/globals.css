@@ -33,21 +33,24 @@
   --font-sans: var(--body);
 }
 
-body {
-  background: var(--page);
-  color: var(--ink);
-  font-family: var(--body);
-  font-size: 15px;
-}
+/* 레이어 밖 규칙은 @layer components보다 우선해서 .btn-primary 글자색을 덮어써요. 기본 규칙은 base 레이어에 둬요. */
+@layer base {
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 15px;
+  }
 
-button {
-  font-family: inherit;
-  color: inherit;
-}
+  button {
+    font-family: inherit;
+    color: inherit;
+  }
 
-:where(button, a, input, textarea, select):focus-visible {
-  outline: 3px solid var(--rose);
-  outline-offset: 2px;
+  :where(button, a, input, textarea, select):focus-visible {
+    outline: 3px solid var(--rose);
+    outline-offset: 2px;
+  }
 }
 
 @layer components {
