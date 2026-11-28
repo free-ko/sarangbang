@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Modal } from "@/shared/ui/Modal";
 import { MOOD_LINE, MOODS, SONGS, searchUrl, todaySong, type Mood, type Song } from "./songs";
+import { SongPlayer } from "./SongPlayer";
 
 const Record = ({ size, spin = true }: { size: number; spin?: boolean }) => (
   <svg className={spin ? "a-spin" : undefined} width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
@@ -50,14 +51,7 @@ export function JukeboxModal({ questDone, onListen, onClose }: Props) {
           <span style={{ fontSize: 16, color: "var(--ink-soft)" }}>{song.artist}</span>
         </div>
       </div>
-      {playing === song.videoId && song.videoId && (
-        <iframe
-          title={`${song.title} - ${song.artist}`}
-          src={`https://www.youtube-nocookie.com/embed/${song.videoId}?autoplay=1`}
-          allow="autoplay; encrypted-media"
-          style={{ width: "100%", aspectRatio: "16 / 9", border: "2.5px solid var(--ink)", borderRadius: 12 }}
-        />
-      )}
+      {playing === song.videoId && song.videoId && <SongPlayer key={song.videoId} videoId={song.videoId} fallbackUrl={`https://www.youtube.com/watch?v=${song.videoId}`} />}
       <div className="actions">
         {song.videoId ? (
           <button
@@ -68,7 +62,7 @@ export function JukeboxModal({ questDone, onListen, onClose }: Props) {
               onListen(song);
             }}
           >
-            여기서 듣기{!questDone && <span className="plus">퀘스트 ♥+1</span>}
+            ▶ 바로 듣기{!questDone && <span className="plus">퀘스트 ♥+1</span>}
           </button>
         ) : (
           <a className="btn primary" href={searchUrl(song)} target="_blank" rel="noopener noreferrer" onClick={() => onListen(song)}>

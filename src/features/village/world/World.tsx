@@ -24,6 +24,11 @@ import { CinemaScreen } from "@/features/cinema/CinemaScreen";
 import { cinemaSec, getCinema, mmss, type CinemaAction, type CinemaResponse, type CinemaState } from "@/features/cinema/cinema";
 import { QUESTS, type QuestProgress } from "@/features/quests/quests";
 import { useWeather } from "@/features/weather/weather";
+import { EMPTY_MUSIC, getMusic, type MusicAction, type MusicResponse, type MusicState } from "@/features/music/music";
+import { MusicModal } from "@/features/music/MusicModal";
+import { MiniPlayer } from "@/features/music/MiniPlayer";
+import { CafeMusicArt } from "@/features/music/CafeMusicArt";
+import { OfferModal } from "@/features/meetup/OfferModal";
 import { WeatherLayer } from "@/features/weather/WeatherLayer";
 import { callRpc, type LoveResult } from "@/shared/supabase/rpc";
 import { mutedStore, sound } from "@/shared/sound/sound";
@@ -82,6 +87,8 @@ type ModalKind =
   | { kind: "confess"; sid: string; name: string }
   | { kind: "reply"; sid: string; name: string; line: string }
   | { kind: "cinema" }
+  | { kind: "music" }
+  | { kind: "musicOffer"; sid: string; name: string; until: number }
   | null;
 
 const KEYMAP: Record<string, Dir> = {
@@ -182,6 +189,15 @@ export function World({ me, realtime = true }: Props) {
   const [cine, setCine] = useState<CinemaState>(EMPTY_CINEMA);
   const [cineOffset, setCineOffset] = useState(0);
   const [cineDuration, setCineDuration] = useState(0);
+  const [music, setMusicState] = useState<MusicState>(EMPTY_MUSIC);
+  const [musicOffset, setMusicOffset] = useState(0);
+  const [musicDuration, setMusicDuration] = useState(0);
+  const musicRef = useRef(music);
+  useEffect(() => {
+    musicRef.current = music;
+  }, [music]);
+  /** 음악 같이 듣기 신청을 보낸 상대 · 시각 (30초에 한 번) */
+  const lastMusicInvite = useRef(new Map<string, number>());
   const level = levelOf(love).lv;
   /** 창이 열려 있는 동안 레벨이 오르면, 창을 닫은 뒤 레벨업 창을 띄워요 (US-07) */
   const pendingLevel = useRef<number | null>(null);
@@ -388,6 +404,15 @@ export function World({ me, realtime = true }: Props) {
     cineRef.current = cine;
   }, [cine]);
   const syncCinemaRef = useRef<(announce: boolean) => Promise<void>>(async () => {});
+
+  // 카페에 들어오면 지금 나오는 곡부터 맞추고, 20초마다 다시 확인해요
+  const syncMusicRef = useRef<(announce: boolean) => Promise<void>>(async () => {});
+  useEffect(() => {
+    if (scene !== "cafe" || !realtime) return;
+    void syncMusicRef.current(false);
+    const id = window.setInterval(() => void syncMusicRef.current(true), 20_000);
+    return () => window.clearInterval(id);
+  }, [scene, realtime]);
 
   // 영화관에 들어오면 지금 상영 상태부터 맞추고(나중에 들어온 사람도 지금 위치부터 봐요),
   // 운영자가 상영을 멈춘 것도 알 수 있게 20초마다 다시 확인해요
@@ -618,6 +643,76 @@ export function World({ me, realtime = true }: Props) {
     syncCinemaRef.current = syncCinema;
   });
 
+  // ── 카페 음악 ──
+  async function syncMusic(announce: boolean) {
+    try {
+      const r = await getMusic();
+      if (sceneRef.current !== "cafe") return;
+      applyMusic(r, announce ? null : "quiet");
+    } catch {
+      // 다음 확인 때 다시 맞춰요
+    }
+  }
+  useEffect(() => {
+    syncMusicRef.current = syncMusic;
+  });
+
+  /** action이 null이면 바뀐 내용을 보고 알림을 정해요. quiet면 알리지 않아요 */
+  function applyMusic(r: MusicResponse, action: MusicAction | null | "quiet") {
+    const prev = musicRef.current;
+    const next: MusicState = { video_id: r.video_id, title: r.title, started_at: r.started_at, paused_at: r.paused_at };
+    setMusicOffset(r.server_now - nowMs());
+    setMusicState(next);
+    if (next.video_id !== prev.video_id) setMusicDuration(0);
+    if (action === "quiet") return;
+    const changed = prev.video_id !== next.video_id || prev.started_at !== next.started_at || prev.paused_at !== next.paused_at;
+    if (!changed) return;
+    const a: MusicAction =
+      action ??
+      (next.video_id !== prev.video_id ? "play_new" : next.paused_at !== null && prev.paused_at === null ? "pause" : next.paused_at === null && prev.paused_at !== null ? "resume" : "seek");
+    if (!next.video_id) return;
+    if (a === "play_new") {
+      sound("chime");
+      toast(`카페에 새 곡이 나와요: ${next.title ?? "유튜브 곡"}`);
+      addChat("카페", `지금 나오는 곡: ${next.title ?? "유튜브 곡"}`);
+    } else if (a === "pause") toast("음악을 멈췄어요. 카페에 있는 모두의 음악이 같이 멈춰요");
+    else if (a === "resume") toast("음악을 다시 틀었어요");
+    else toast("음악 위치를 옮겼어요. 모두 같이 들어요");
+  }
+
+  function onMusicChanged(res: MusicResponse, action: MusicAction) {
+    applyMusic(res, action);
+    channelRef.current?.send("music_sync", {});
+  }
+
+  /** 카페 음악 코너로 가서 창을 열어요 */
+  function goMusicCorner() {
+    const walk = () => engine.walkTo("cafeMusic", 350, 440);
+    if (sceneRef.current === "cafe") return walk();
+    goScene("cafe");
+    window.setTimeout(walk, 700);
+  }
+
+  function inviteMusic(sid: string, name: string) {
+    closeModal();
+    const last = lastMusicInvite.current.get(sid) ?? 0;
+    if (nowMs() - last < CONFESS_GAP_MS) return toast("조금 있다가 다시 해 주세요");
+    lastMusicInvite.current.set(sid, nowMs());
+    channelRef.current?.send("music_invite", { from: channelRef.current.mySid(), to: sid });
+    say(meRef.current, "카페에서 음악 같이 들을래요?", 2500);
+    addChat(CHAT_TAG[sceneRef.current], `${me.nickname} → ${name}: 카페에서 음악 같이 들을래요?`);
+  }
+
+  function answerMusic(sid: string, name: string, accept: boolean) {
+    closeModal();
+    channelRef.current?.send("music_answer", { from: channelRef.current.mySid(), to: sid, accept });
+    if (accept) {
+      say(meRef.current, "좋아요! 같이 들어요 ♪", 2500);
+      toast(`${name}님과 카페 음악 코너로 가요`);
+      goMusicCorner();
+    } else say(meRef.current, "다음에 같이 들어요!", 2500);
+  }
+
   function cinemaReact(text: string, fromSid?: string) {
     const world = worldRef.current;
     if (fromSid) say(peerEls.current.get(fromSid) ?? null, text, 2000);
@@ -647,6 +742,24 @@ export function World({ me, realtime = true }: Props) {
     } else if (ev === "cinema_sync") {
       // 방송은 "바뀌었어요"라는 신호로만 쓰고, 실제 상태는 서버(get_cinema)에서 다시 받아요
       void syncCinema(true);
+    } else if (ev === "music_sync") {
+      void syncMusic(true);
+    } else if (ev === "music_invite" && typeof p.from === "string" && p.to === mySid) {
+      const name = nameOf(p.from) ?? "누군가";
+      sound("chime");
+      if (modalRef.current) toast(`${name}님이 카페에서 음악 같이 듣자고 해요`);
+      else setModal({ kind: "musicOffer", sid: p.from, name, until: nowMs() + 30_000 });
+    } else if (ev === "music_answer" && typeof p.from === "string" && p.to === mySid) {
+      const name = nameOf(p.from) ?? "상대";
+      if (p.accept) {
+        say(peerEls.current.get(p.from) ?? null, "좋아요! 같이 들어요 ♪", 2500);
+        sound("chime");
+        toast(`${name}님과 카페 음악 코너로 가요`);
+        goMusicCorner();
+      } else {
+        say(peerEls.current.get(p.from) ?? null, "다음에 같이 들어요!", 2500);
+        toast(`${name}님이 다음에 같이 듣자고 했어요`);
+      }
     } else if (ev === "cinema_react" && typeof p.sid === "string" && typeof p.text === "string") {
       cinemaReact(p.text.slice(0, 12), p.sid);
     } else meetupRef.current.onSceneEvent(ev, p);
@@ -707,6 +820,8 @@ export function World({ me, realtime = true }: Props) {
         if (m.promiseSpot === k) return toast(`여기서 ${m.promiseWith}님을 기다려요`);
         return toast("약속한 사람과 둘이 앉는 자리예요. 사람 옆에서 Space를 눌러 약속을 잡아 보세요");
       }
+      case "cafeMusic":
+        return setModal({ kind: "music" });
       case "cafeExit":
       case "cinemaExit":
         return goScene("street");
@@ -877,7 +992,12 @@ export function World({ me, realtime = true }: Props) {
           )}
           {scene === "subway" && <SubwayArt />}
           {scene === "street" && <StreetArt />}
-          {scene === "cafe" && <CafeArt />}
+          {scene === "cafe" && (
+            <>
+              <CafeArt />
+              <CafeMusicArt playing={!!music.video_id && music.paused_at === null} />
+            </>
+          )}
           {weather && (scene === "village" || scene === "street") && <WeatherLayer weather={weather} />}
           {scene === "cinema" && <CinemaArt screen={<CinemaScreen state={cine} offset={cineOffset} onDuration={setCineDuration} />} beamOn={!!cine.video_id && cine.paused_at === null} />}
 
@@ -1120,6 +1240,7 @@ export function World({ me, realtime = true }: Props) {
             closeModal();
             void meetup.askOuting(modal.sid, modal.name, kind);
           }}
+          onMusic={() => inviteMusic(modal.sid, modal.name)}
         />
       )}
       {modal?.kind === "reply" && <ReplyModal name={modal.name} line={modal.line} onClose={closeModal} onReply={(r) => replyConfess(modal.sid, r)} />}
@@ -1153,6 +1274,23 @@ export function World({ me, realtime = true }: Props) {
             if (worldRef.current) burstHearts(worldRef.current, p.x, p.y - headOf(l.lv));
           }}
         />
+      )}
+      {modal?.kind === "music" && (
+        <MusicModal state={music} offset={musicOffset} duration={music.video_id ? musicDuration : 0} people={people} onChanged={onMusicChanged} onClose={closeModal} />
+      )}
+      {modal?.kind === "musicOffer" && (
+        <OfferModal
+          key={modal.sid + modal.until}
+          title="음악 같이 듣기 신청"
+          sub={`${modal.name}님이 같이 음악 듣고 싶대요`}
+          quote="카페에서 음악 같이 들을래요?"
+          note="수락하면 카페 음악 코너로 가요. 카페에 있는 사람은 모두 같은 곡을 같은 시간으로 들어요."
+          until={modal.until}
+          onAnswer={(a) => answerMusic(modal.sid, modal.name, a)}
+        />
+      )}
+      {scene === "cafe" && realtime && music.video_id && (
+        <MiniPlayer state={music} offset={musicOffset} onDuration={setMusicDuration} onOpen={() => setModal({ kind: "music" })} />
       )}
       {meetup.ui}
     </div>

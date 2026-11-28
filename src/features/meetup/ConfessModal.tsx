@@ -16,11 +16,13 @@ type Props = {
   onConfess: (line: string) => void;
   onPromise: (spot: SpotId) => void;
   onOuting: (kind: OutingKind) => void;
+  /** 카페에서 음악 같이 듣자고 하기 */
+  onMusic: () => void;
   onClose: () => void;
 };
 
 /** 고백 창 (US-19). 맨 위에 카페 약속 잡기(US-23), 그 아래 같이 가자고 하기(US-28 · 29) */
-export function ConfessModal({ name, inSubway, promiseWith, outingWith, onConfess, onPromise, onOuting, onClose }: Props) {
+export function ConfessModal({ name, inSubway, promiseWith, outingWith, onConfess, onPromise, onOuting, onMusic, onClose }: Props) {
   const [own, setOwn] = useState("");
   const [err, setErr] = useState(false);
   const groups: [string, string[]][] = inSubway
@@ -61,6 +63,9 @@ export function ConfessModal({ name, inSubway, promiseWith, outingWith, onConfes
               {OUTINGS[k].ask}
             </button>
           ))}
+          <button type="button" className="chip line" onClick={onMusic}>
+            카페에서 음악 같이 들을래요?
+          </button>
         </div>
         {outingWith && <span className="small">지금은 {outingWith}님과 함께 있어요</span>}
       </div>
