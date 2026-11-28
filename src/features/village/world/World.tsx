@@ -28,6 +28,9 @@ import { EMPTY_MUSIC, getMusic, setMusic, type MusicAction, type MusicResponse, 
 import { MusicModal } from "@/features/music/MusicModal";
 import { CafeMusicArt } from "@/features/music/CafeMusicArt";
 import { OfferModal } from "@/features/meetup/OfferModal";
+import { TreeArt } from "@/features/wishes/TreeArt";
+import { WishModal } from "@/features/wishes/WishModal";
+import { getWishes, type WishBoard } from "@/features/wishes/wishes";
 import { WeatherLayer } from "@/features/weather/WeatherLayer";
 import { callRpc, type LoveResult } from "@/shared/supabase/rpc";
 import { mutedStore, sound } from "@/shared/sound/sound";
@@ -87,6 +90,7 @@ type ModalKind =
   | { kind: "reply"; sid: string; name: string; line: string }
   | { kind: "cinema" }
   | { kind: "music" }
+  | { kind: "wish" }
   | { kind: "musicOffer"; sid: string; name: string; until: number }
   | null;
 
@@ -197,6 +201,7 @@ export function World({ me, realtime = true }: Props) {
   useEffect(() => {
     musicRef.current = music;
   }, [music]);
+  const [wishBoard, setWishBoard] = useState<WishBoard>({ wishes: [], total: 0, today_mine: 0 });
   /** 음악 같이 듣기 신청을 보낸 상대 · 시각 (30초에 한 번) */
   const lastMusicInvite = useRef(new Map<string, number>());
   const level = levelOf(love).lv;
@@ -405,6 +410,33 @@ export function World({ me, realtime = true }: Props) {
     cineRef.current = cine;
   }, [cine]);
   const syncCinemaRef = useRef<(announce: boolean) => Promise<void>>(async () => {});
+
+  // 소원 트리 광장에 들어오면 걸린 소원을 불러오고, 30초마다 다시 확인해요
+  const loadWishesRef = useRef<() => Promise<void>>(async () => {});
+  useEffect(() => {
+    loadWishesRef.current = async () => {
+      try {
+        const b = await getWishes();
+        if (sceneRef.current === "tree") setWishBoard(b);
+      } catch {
+        // 다음 확인 때 다시 불러와요
+      }
+    };
+  });
+  useEffect(() => {
+    if (scene !== "tree") return;
+    if (!realtime) {
+      // 개발 미리보기: ?wishes=60 처럼 가짜 소원으로 트리 모양을 확인해요
+      const n = process.env.NODE_ENV === "development" ? Number(new URLSearchParams(window.location.search).get("wishes") ?? 0) : 0;
+      const colors = ["#E8607A", "#6C8FD9", "#7DBB6A", "#F2B640", "#A77BD9"];
+      const wishes = Array.from({ length: n }, (_, i) => ({ id: `dev-${i}`, body: `연습 소원 ${i + 1}번이에요`, author_nickname: "설레는 펭귄", color: colors[i % 5], is_mine: i % 7 === 0, reported: false }));
+      void Promise.resolve().then(() => setWishBoard({ wishes, total: n, today_mine: 0 }));
+      return;
+    }
+    void loadWishesRef.current();
+    const id = window.setInterval(() => void loadWishesRef.current(), 30_000);
+    return () => window.clearInterval(id);
+  }, [scene, realtime]);
 
   // 카페에 들어오면 지금 나오는 곡부터 맞추고, 20초마다 다시 확인해요
   const syncMusicRef = useRef<(announce: boolean) => Promise<void>>(async () => {});
@@ -762,6 +794,10 @@ export function World({ me, realtime = true }: Props) {
     } else if (ev === "cinema_sync") {
       // 방송은 "바뀌었어요"라는 신호로만 쓰고, 실제 상태는 서버(get_cinema)에서 다시 받아요
       void syncCinema(true);
+    } else if (ev === "wish_hung") {
+      void loadWishesRef.current();
+      const name = typeof p.from === "string" ? nameOf(p.from) : null;
+      if (name) toast(`${name}님이 트리에 소원을 걸었어요`);
     } else if (ev === "music_sync") {
       void syncMusic(true);
     } else if (ev === "music_invite" && typeof p.from === "string" && p.to === mySid) {
@@ -842,6 +878,9 @@ export function World({ me, realtime = true }: Props) {
       }
       case "cafeMusic":
         return setModal({ kind: "music" });
+      case "wishTree":
+        void loadWishesRef.current();
+        return setModal({ kind: "wish" });
       case "cafeExit":
       case "cinemaExit":
         return goScene("street");
@@ -1028,7 +1067,8 @@ export function World({ me, realtime = true }: Props) {
               />
             </>
           )}
-          {weather && (scene === "village" || scene === "street") && <WeatherLayer weather={weather} />}
+          {scene === "tree" && <TreeArt wishes={wishBoard.wishes} total={wishBoard.total} />}
+          {weather && (scene === "village" || scene === "street" || scene === "tree") && <WeatherLayer weather={weather} />}
           {scene === "cinema" && <CinemaArt screen={<CinemaScreen state={cine} offset={cineOffset} onDuration={setCineDuration} onTogglePause={() => void toggleCinemaPause()} />} beamOn={!!cine.video_id && cine.paused_at === null} />}
 
           {roomSpot && (
@@ -1303,6 +1343,20 @@ export function World({ me, realtime = true }: Props) {
       )}
       {modal?.kind === "music" && (
         <MusicModal state={music} offset={musicOffset} duration={music.video_id ? musicDuration : 0} people={people} onChanged={onMusicChanged} onClose={closeModal} />
+      )}
+      {modal?.kind === "wish" && (
+        <WishModal
+          board={wishBoard}
+          isAdmin={me.is_admin}
+          onClose={closeModal}
+          onChanged={() => void loadWishesRef.current()}
+          onHung={(r) => {
+            applyLove(r, "소원을 걸어서");
+            toast("트리에 소원을 걸었어요. 모두가 볼 수 있어요");
+            channelRef.current?.send("wish_hung", { from: channelRef.current.mySid() });
+            void loadWishesRef.current();
+          }}
+        />
       )}
       {modal?.kind === "musicOffer" && (
         <OfferModal

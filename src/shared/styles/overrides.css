@@ -312,3 +312,84 @@ body.compact .wrap {
 .screen-toggle:hover {
   background: var(--honey);
 }
+
+/* 소원 트리 */
+.wish-orn {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.12);
+  cursor: help;
+}
+.wish-orn::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -7px;
+  width: 2px;
+  height: 6px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+.wish-orn.mine {
+  outline: 2px dashed var(--honey);
+  outline-offset: 2px;
+}
+.wish-bubble {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  max-width: 260px;
+  padding: 6px 12px;
+  background: var(--white);
+  border: 2.5px solid var(--ink);
+  border-radius: 12px 12px 12px 2px;
+  font-size: 13px;
+  line-height: 1.45;
+  pointer-events: none;
+  animation: wish-pop 4.4s ease-out forwards;
+}
+.wish-bubble b {
+  font-family: var(--display);
+  font-weight: 400;
+  color: var(--rose-dark);
+}
+@keyframes wish-pop {
+  0% { opacity: 0; transform: translate(-50%, -80%); }
+  10%, 85% { opacity: 1; transform: translate(-50%, -100%); }
+  100% { opacity: 0; transform: translate(-50%, -110%); }
+}
+.tree-light {
+  animation: tree-light 1.8s ease-in-out infinite alternate;
+}
+@keyframes tree-light {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wish-bubble, .tree-light { animation: none; }
+}
+.wish-sign {
+  transform: translate(-50%, -100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 14px;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.wish-sign b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 16px;
+}
+.tree-star.on {
+  filter: drop-shadow(0 0 8px rgba(255, 210, 122, 0.95));
+  animation: tree-light 1.4s ease-in-out infinite alternate;
+}

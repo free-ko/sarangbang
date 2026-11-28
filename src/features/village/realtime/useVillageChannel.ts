@@ -34,6 +34,7 @@ export const SCENE_EVENTS = [
   "music_sync",
   "music_invite",
   "music_answer",
+  "wish_hung",
 ] as const;
 export type SceneEvent = (typeof SCENE_EVENTS)[number];
 
