@@ -1,26 +1,121 @@
 @import "tailwindcss";
 
+/* 연습 버전(docs/연습버전/sarangbang-play.html)의 색과 글꼴을 그대로 가져와요. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --page: #a9d49a;
+  --ink: #2b2a33;
+  --ink-soft: #55535e;
+  --paper: #fff8ee;
+  --white: #ffffff;
+  --grass: #bfe0b0;
+  --rose: #c8405e;
+  --rose-dark: #a8324e;
+  --rose-soft: #f7cdd7;
+  --heart: #e8607a;
+  --honey: #ffd27a;
+  --sky: #cfe3fa;
+  --lemon: #fff1b8;
+  --display: var(--font-jua), var(--font-gowun), system-ui, sans-serif;
+  --body: var(--font-gowun), system-ui, sans-serif;
+  color-scheme: light;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-page: var(--page);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-paper: var(--paper);
+  --color-rose: var(--rose);
+  --color-rose-dark: var(--rose-dark);
+  --color-rose-soft: var(--rose-soft);
+  --color-honey: var(--honey);
+  --font-display: var(--display);
+  --font-sans: var(--body);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 15px;
+}
+
+button {
+  font-family: inherit;
+  color: inherit;
+}
+
+:where(button, a, input, textarea, select):focus-visible {
+  outline: 3px solid var(--rose);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 20px;
+    border: 2.5px solid var(--ink);
+    border-radius: 14px;
+    font-family: var(--display);
+    font-size: 17px;
+    cursor: pointer;
+    background: var(--white);
+  }
+  .btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--rose);
+    color: var(--white);
+    box-shadow: 0 4px 0 var(--ink);
+  }
+  .btn-primary:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--ink);
+  }
+  .btn-small {
+    min-height: 40px;
+    font-size: 15px;
+    padding: 0 14px;
+  }
+  .panel {
+    width: min(600px, 100%);
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    box-sizing: border-box;
+    padding: 24px;
+    background: var(--paper);
+    border: 3px solid var(--ink);
+    border-radius: 22px;
+    box-shadow: 0 8px 0 var(--ink);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .swatch {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2.5px solid var(--ink);
+    cursor: pointer;
+  }
+  .swatch[aria-pressed="true"] {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

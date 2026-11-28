@@ -1,32 +1,23 @@
 import { Suspense } from "react";
-import { connection } from "next/server";
-import { checkSupabaseHealth } from "@/shared/supabase/health";
+import { createClient } from "@/shared/supabase/server";
+import { getMe } from "@/features/profile/api";
+import { ProfileModal } from "@/features/profile/ProfileModal";
+import { VillagePlaceholder } from "./VillagePlaceholder";
 
-const LABEL = {
-  ok: "Supabase 연결됨",
-  "missing-env": ".env.local에 Supabase 환경 변수가 없어요",
-  error: "Supabase 연결 실패",
-} as const;
+async function Village() {
+  const supabase = await createClient();
+  const me = await getMe(supabase);
 
-async function SupabaseStatus() {
-  await connection();
-  const health = await checkSupabaseHealth();
+  // 처음 로그인했으면 프로필 창부터 열어요 (US-01).
+  if (!me) return <ProfileModal me={null} />;
 
-  return (
-    <p data-testid="supabase-status" className={health.status === "ok" ? "text-green-600" : "text-red-600"}>
-      {LABEL[health.status]}
-      {health.status === "error" && ` (${health.message})`}
-    </p>
-  );
+  return <VillagePlaceholder me={me} />;
 }
 
 export default function Home() {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-3 p-4">
-      <h1 className="text-2xl font-bold">사랑방</h1>
-      <Suspense fallback={<p className="text-gray-500">연결 확인 중…</p>}>
-        <SupabaseStatus />
-      </Suspense>
-    </main>
+    <Suspense fallback={<main className="grid min-h-dvh place-items-center font-display text-xl">사랑방에 들어가는 중…</main>}>
+      <Village />
+    </Suspense>
   );
 }
