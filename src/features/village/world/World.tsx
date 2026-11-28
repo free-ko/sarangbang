@@ -10,7 +10,7 @@ import { BoardModal } from "@/features/letters/BoardModal";
 import { InboxModal } from "@/features/letters/InboxModal";
 import { FeedbackModal } from "@/features/feedback/FeedbackModal";
 import { LevelUpModal } from "@/features/growth/LevelUpModal";
-import { levelOf } from "@/features/growth/levels";
+import { levelOf, nextOf } from "@/features/growth/levels";
 import { JukeboxModal } from "@/features/jukebox/JukeboxModal";
 import { FortuneModal } from "@/features/fortune/FortuneModal";
 import type { LuckyPlace } from "@/features/fortune/fortune";
@@ -62,7 +62,6 @@ import {
   WORLD_W,
   type SceneId,
   type SpotId,
-  type Zone,
   type ZoneId,
 } from "./constants";
 import { charDistance } from "./collision";
@@ -73,11 +72,12 @@ import { bigHeart, burstHearts, floaty, say } from "./effects";
 import { useGameLoop, type Dir, type PromptOverride } from "./useGameLoop";
 import { useVillageChannel, type PeerMeta } from "../realtime/useVillageChannel";
 import { TopBar } from "../hud/TopBar";
-import { LevelChip, LevelSummary } from "../hud/LevelCard";
+import { LevelChip } from "../hud/LevelCard";
 import { Minimap } from "../hud/Minimap";
-import { QuestList } from "../hud/Quests";
 import { HudDock, type DockPanel } from "../hud/HudDock";
-import { ChatBox, ChatInput, ChatLines, type ChatLine } from "../hud/Chat";
+import { MobileChat, MobileMenu } from "../hud/MobileSheets";
+import { CharacterSvg } from "@/shared/character/CharacterSvg";
+import { ChatBox, type ChatLine } from "../hud/Chat";
 import { Hotbar, type HotbarKey } from "../hud/Hotbar";
 
 type ModalKind =
@@ -99,6 +99,8 @@ type ModalKind =
   | { kind: "music" }
   | { kind: "wish" }
   | { kind: "tour" }
+  | { kind: "mmenu" }
+  | { kind: "mchat" }
   | { kind: "musicOffer"; sid: string; name: string; until: number }
   | null;
 
@@ -198,8 +200,6 @@ export function World({ me, realtime = true }: Props) {
   /** 휴대폰 카메라: 좁은 화면이면 게임 루프가 내 캐릭터를 따라 마을을 옮겨 그려요 */
   const cam = useRef({ compact: false, w: 0, h: 0 });
   const weather = useWeather();
-  const [zone, setZone] = useState<Zone | null>(null);
-  const [nearName, setNearName] = useState<string | null>(null);
   const [chat, setChat] = useState<ChatLine[]>(() => [{ id: chatSeq++, kind: "알림", text: `${me.nickname}님이 사랑방에 들어왔어요` }]);
   const muted = useSyncExternalStore(mutedStore.subscribe, mutedStore.get, () => false);
   const [love, setLove] = useState(me.love);
@@ -219,6 +219,11 @@ export function World({ me, realtime = true }: Props) {
   /** 음악 같이 듣기 신청을 보낸 상대 · 시각 (30초에 한 번) */
   const lastMusicInvite = useRef(new Map<string, number>());
   const level = levelOf(love).lv;
+  const levelPct = (() => {
+    const l = levelOf(love);
+    const n = nextOf(l);
+    return n ? Math.max(0, Math.min(100, ((love - l.need) / (n.need - l.need)) * 100)) : 100;
+  })();
   /** 창이 열려 있는 동안 레벨이 오르면, 창을 닫은 뒤 레벨업 창을 띄워요 (US-07) */
   const pendingLevel = useRef<number | null>(null);
   const peerEls = useRef(new Map<string, HTMLDivElement>());
@@ -362,7 +367,7 @@ export function World({ me, realtime = true }: Props) {
     promptTextRef,
     mapMeRef,
     isFree: () => modalRef.current === null && !transitRef.current && !meetupRef.current.blocking(),
-    onZoneChange: setZone,
+    onZoneChange: () => {},
     onArrive: (z) => openZone(z.id),
     onTick: (dt, player, dir) => {
       // 사랑방 주인 근처(170px 안)에 오면 말풍선을 보여 줘요. 창이 열려 있으면 숨겨요
@@ -370,7 +375,8 @@ export function World({ me, realtime = true }: Props) {
       if (bubble) bubble.classList.toggle("near", modalRef.current === null && Math.hypot(player.x - 494, player.y - 290) < 170);
       const c = cam.current;
       if (c.compact && worldRef.current && c.w) {
-        const s = c.w / MOBILE_VIEW_W;
+        // 가로로는 MOBILE_VIEW_W만큼 보이고, 세로가 더 길면 마을이 화면 아래까지 꽉 차도록 더 확대해요
+        const s = Math.max(c.w / MOBILE_VIEW_W, c.h / WORLD_H);
         const clamp = (v: number, min: number) => Math.min(0, Math.max(min, v));
         const tx = clamp(c.w / 2 - player.x * s, c.w - WORLD_W * s);
         const ty = clamp(c.h / 2 - (player.y - 40) * s, c.h - WORLD_H * s);
@@ -414,7 +420,6 @@ export function World({ me, realtime = true }: Props) {
           near = { sid: p.sid, name: p.nickname, x: st.x, y: st.y, level: p.level };
         }
       }
-      if (near?.sid !== nearPeer.current?.sid) setNearName(near?.name ?? null);
       nearPeer.current = near;
     },
     blockAt: (nx, ny, x, y) => {
@@ -655,7 +660,6 @@ export function World({ me, realtime = true }: Props) {
       const [x, y] = arrivePos(next, prev);
       engine.teleport(x, y, "right");
       setScene(next);
-      setZone(null);
       fadeRef.current?.classList.remove("on");
       transitRef.current = false;
       const msg = meetupRef.current.isMovieDate() && next === "cinema" ? `${meetupRef.current.outingWith}님과 영화관에 왔어요` : arriveMsg(next, prev);
@@ -1087,7 +1091,8 @@ export function World({ me, realtime = true }: Props) {
       if (e.key === "Enter") {
         if (t && t.tagName === "BUTTON") return;
         e.preventDefault();
-        (document.body.classList.contains("compact") ? mChatInputRef : chatInputRef).current?.focus();
+        if (document.body.classList.contains("compact")) setModal({ kind: "mchat" });
+        else chatInputRef.current?.focus();
         return;
       }
       if (["1", "2", "3", "4", "5", "6", "7"].includes(e.key) && !transitRef.current) {
@@ -1112,21 +1117,68 @@ export function World({ me, realtime = true }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 휴대폰 방향 버튼: 누르는 동안만 움직여요
-  const dpad = (dir: Dir) => ({
-    onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => {
-      e.preventDefault();
-      engine.keys.current[dir] = true;
+  // ── 휴대폰: 화면을 누른 채 끌면 조이스틱으로 걷고, 톡 치면 Space처럼 가까운 장소 · 사람을 열어요 ──
+  const touchRef = useRef<{ id: number; x: number; y: number; t: number; drag: boolean } | null>(null);
+  const joyRef = useRef<HTMLDivElement>(null);
+  const knobRef = useRef<HTMLDivElement>(null);
+  const endTouch = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const tc = touchRef.current;
+    if (!tc || tc.id !== e.pointerId) return;
+    touchRef.current = null;
+    if (joyRef.current) joyRef.current.hidden = true;
+    engine.setAxis(0, 0);
+    // 거의 움직이지 않고 짧게 눌렀다 떼면 "톡"이에요
+    if (e.type === "pointerup" && !tc.drag && perfMs() - tc.t < 350 && !transitRef.current) interact();
+  };
+  const stageTouch = {
+    onPointerDown: (e: ReactPointerEvent<HTMLDivElement>) => {
+      if ((e.target as HTMLElement).closest("input,button,a,textarea,select")) return;
+      focusStage();
+      if (e.pointerType !== "touch" || modalRef.current || meetupRef.current.blocking()) return;
+      const stage = stageRef.current;
+      if (!stage) return;
+      touchRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: perfMs(), drag: false };
       try {
-        e.currentTarget.setPointerCapture(e.pointerId);
+        stage.setPointerCapture(e.pointerId);
       } catch {
-        // 포인터 캡처를 못 해도 pointerup으로 멈춰요
+        // 캡처를 못 해도 pointerup으로 멈춰요
       }
+      const r = stage.getBoundingClientRect();
+      const joy = joyRef.current;
+      if (joy) {
+        joy.style.left = `${e.clientX - r.left}px`;
+        joy.style.top = `${e.clientY - r.top}px`;
+        joy.hidden = false;
+      }
+      if (knobRef.current) knobRef.current.style.transform = "";
     },
-    onPointerUp: () => (engine.keys.current[dir] = false),
-    onPointerCancel: () => (engine.keys.current[dir] = false),
-    onLostPointerCapture: () => (engine.keys.current[dir] = false),
-  });
+    onPointerMove: (e: ReactPointerEvent<HTMLDivElement>) => {
+      const tc = touchRef.current;
+      if (!tc || tc.id !== e.pointerId) return;
+      const dx = e.clientX - tc.x;
+      const dy = e.clientY - tc.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 12) tc.drag = true;
+      if (!tc.drag) return;
+      const k = Math.min(d, 40) / d;
+      if (knobRef.current) knobRef.current.style.transform = `translate(${dx * k}px,${dy * k}px)`;
+      engine.setAxis(dx / d, dy / d);
+    },
+    onPointerUp: endTouch,
+    onPointerCancel: endTouch,
+  };
+  /** 터치 화면이면 안내를 "Space" 대신 "터치"로 보여요 */
+  const [isTouch, setIsTouch] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(pointer: coarse)");
+    const update = () => setIsTouch(mq.matches);
+    const first = window.setTimeout(update, 0);
+    mq.addEventListener("change", update);
+    return () => {
+      window.clearTimeout(first);
+      mq.removeEventListener("change", update);
+    };
+  }, []);
 
   const peerDotRef =
     (sid: string): Ref<HTMLSpanElement> =>
@@ -1141,23 +1193,20 @@ export function World({ me, realtime = true }: Props) {
   return (
     <div className="wrap">
       <div className="mtop" aria-label="지금 상태">
-        <span className="pill" style={{ background: "var(--paper)", height: 36, fontSize: 13 }}>
+        <button type="button" className="m-lv" onClick={() => setModal({ kind: "npc" })} aria-label={`Lv.${level} ${levelOf(love).name}. 성장 단계 보기`}>
+          <CharacterSvg level={level} color={me.color} width={26} />
+          Lv.{level}
+          <span className="bar">
+            <span style={{ display: "block", height: "100%", width: `${levelPct}%`, background: "var(--heart)" }} />
+          </span>
+        </button>
+        <span className="pill" style={{ background: "var(--paper)", height: 34, fontSize: 12, padding: "0 10px" }}>
           <span className="a-pulse" style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--leaf)" }} />
           {peopleText(scene, people)}
         </span>
-        {weather && (
-          <span className="pill" style={{ background: "var(--ink)", color: "var(--white)", height: 36, fontSize: 13 }}>
-            서울 {weather.label} {weather.temp}°
-          </span>
-        )}
-        <button
-          type="button"
-          className="pill"
-          style={{ height: 36, padding: "0 12px", background: "var(--paper)", fontSize: 13, cursor: "pointer", marginLeft: "auto" }}
-          aria-pressed={muted}
-          onClick={() => mutedStore.set(!muted)}
-        >
-          {muted ? "소리 끔" : "소리 켬"}
+        <button type="button" className="pill" style={{ position: "relative", height: 34, padding: "0 12px", background: "var(--rose)", color: "var(--white)", fontSize: 13, cursor: "pointer" }} onClick={() => setModal({ kind: "inbox" })} aria-label={`내 편지함${unread ? `, 새 답장 ${unread}개` : ""}`}>
+          📮 편지함
+          {unread > 0 && <span className="badge">{unread}</span>}
         </button>
       </div>
       <div
@@ -1166,9 +1215,7 @@ export function World({ me, realtime = true }: Props) {
         data-time={dayPhase}
         tabIndex={0}
         aria-label="사랑방 마을. 방향키로 움직이고 Space로 장소를 열어요."
-        onPointerDown={(e) => {
-          if (!(e.target as HTMLElement).closest("input,button")) focusStage();
-        }}
+        {...stageTouch}
       >
         <div ref={worldRef} className="world">
           {scene === "village" && (
@@ -1231,7 +1278,7 @@ export function World({ me, realtime = true }: Props) {
           <Character ref={meRef} name={me.nickname} level={level} color={me.color} me />
 
           <div ref={promptRef} className="prompt" hidden>
-            <span className="key">Space</span>
+            <span className="key">{isTouch ? "터치" : "Space"}</span>
             <span ref={promptTextRef} />
           </div>
 
@@ -1269,6 +1316,26 @@ export function World({ me, realtime = true }: Props) {
           <ChatBox lines={chat} inputRef={chatInputRef} onSend={sendChat} onDone={focusStage} />
           <Hotbar onAct={hotbar} />
         </div>
+        <div ref={joyRef} className="joy" hidden>
+          <div ref={knobRef} className="joy-knob" />
+        </div>
+        {compact && (
+          <div className="m-float">
+            <div className="m-recent" aria-hidden="true">
+              {chat.slice(-2).map((l) => (
+                <div key={l.id}>
+                  [{l.kind}] {l.text}
+                </div>
+              ))}
+            </div>
+            <button type="button" className="btn" onClick={() => setModal({ kind: "mchat" })}>
+              💬 채팅
+            </button>
+            <button type="button" className="btn primary" onClick={() => setModal({ kind: "mmenu" })}>
+              ☰ 메뉴
+            </button>
+          </div>
+        )}
         <div ref={fadeRef} className="fade" />
         <div className="rain" aria-hidden="true" />
         {meetup.bar && (
@@ -1299,78 +1366,6 @@ export function World({ me, realtime = true }: Props) {
           </div>
         </div>
       )}
-
-      <div className="touch" aria-label="휴대폰 조작 버튼">
-        <div className="dpad">
-          <span />
-          <button type="button" aria-label="위로" {...dpad("up")}>
-            ↑
-          </button>
-          <span />
-          <button type="button" aria-label="왼쪽으로" {...dpad("left")}>
-            ←
-          </button>
-          <span />
-          <button type="button" aria-label="오른쪽으로" {...dpad("right")}>
-            →
-          </button>
-          <span />
-          <button type="button" aria-label="아래로" {...dpad("down")}>
-            ↓
-          </button>
-          <span />
-        </div>
-        <div className="quick">
-          {(
-            [
-              ["1", "편지"],
-              ["2", "유리병"],
-              ["3", "게시판"],
-              ["4", "감정"],
-              ["5", "노래"],
-              ["6", "운세"],
-              ["7", "이동"],
-            ] as const
-          ).map(([k, label]) => (
-            <button key={k} type="button" className="btn small" onClick={() => hotbar(k)}>
-              {label}
-            </button>
-          ))}
-          <button type="button" className="btn small" onClick={() => setModal({ kind: "feedback" })}>
-            의견
-          </button>
-          <button type="button" className="btn small" onClick={() => setModal({ kind: "inbox" })}>
-            편지함{unread > 0 && ` ${unread}`}
-          </button>
-        </div>
-        <button type="button" className="act" onClick={interact}>
-          {nearName ? "고백하기" : zone ? zone.label : "가까이 가서 눌러요"}
-        </button>
-      </div>
-
-      <div className="mhud" aria-label="내 상태">
-        <div className="mrow">
-          <div className="card" style={{ display: "flex", gap: 12, alignItems: "center" }}>
-            <LevelSummary love={love} color={me.color} />
-          </div>
-          <details className="card">
-            <summary style={{ fontFamily: "var(--display)", fontSize: 16, cursor: "pointer" }}>
-              오늘의 퀘스트 {QUESTS.filter((q) => (quests[q.id] ?? 0) >= q.goal).length}/{QUESTS.length}
-            </summary>
-            <div style={{ marginTop: 8 }}>
-              <QuestList progress={quests} />
-            </div>
-          </details>
-        </div>
-        <div className="card chat" style={{ padding: "10px 12px" }}>
-          <div>
-            <ChatLines lines={chat} />
-          </div>
-          <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6, padding: "6px 8px", background: "rgba(255,255,255,.14)", borderRadius: 8 }}>
-            <ChatInput inputRef={mChatInputRef} onSend={sendChat} onDone={focusStage} mobile />
-          </label>
-        </div>
-      </div>
 
       <div className="below">
         <p className="note">사랑방에서는 무작위 닉네임으로만 보여요. 편지와 답장에는 쓴 순간의 닉네임이 남아요.</p>
@@ -1524,6 +1519,25 @@ export function World({ me, realtime = true }: Props) {
         />
       )}
       {modal?.kind === "tour" && <TourModal color={me.color} onClose={closeModal} />}
+      {modal?.kind === "mmenu" && (
+        <MobileMenu
+          quests={quests}
+          unread={unread}
+          muted={muted}
+          notifyOn={notifyOn}
+          onClose={closeModal}
+          onHotbar={(k) => hotbar(k)}
+          onInbox={() => setModal({ kind: "inbox" })}
+          onFeedback={() => setModal({ kind: "feedback" })}
+          onTour={() => setModal({ kind: "tour" })}
+          onToggleSound={() => mutedStore.set(!muted)}
+          onToggleNotify={async () => {
+            const ok = await notifyStore.set(!notifyOn);
+            toast(ok ? "답장이 오면 다른 탭을 보고 있어도 알려 드릴게요" : notifyOn ? "답장 알림을 껐어요" : "브라우저에서 알림이 허용되지 않았어요");
+          }}
+        />
+      )}
+      {modal?.kind === "mchat" && <MobileChat lines={chat} inputRef={mChatInputRef} onSend={sendChat} onClose={closeModal} />}
       {meetup.ui}
     </div>
   );

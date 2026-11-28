@@ -49,6 +49,8 @@ export function useGameLoop(opts: Options) {
 
   const player = useRef<Player>({ x: START_POS[0], y: START_POS[1], face: "right", moving: false });
   const keys = useRef<Record<Dir, boolean>>({ left: false, right: false, up: false, down: false });
+  /** 휴대폰 조이스틱(화면을 누른 채 끌기) 방향. 키보드를 누르고 있지 않을 때 써요 */
+  const axis = useRef({ x: 0, y: 0 });
   const auto = useRef<AutoWalk | null>(null);
   const zoneRef = useRef<Zone | null>(null);
 
@@ -64,6 +66,10 @@ export function useGameLoop(opts: Options) {
 
       let dx = free ? Number(k.right) - Number(k.left) : 0;
       let dy = free ? Number(k.down) - Number(k.up) : 0;
+      if (free && !dx && !dy && (axis.current.x || axis.current.y)) {
+        dx = axis.current.x;
+        dy = axis.current.y;
+      }
       const scene = o.sceneRef.current;
       const target = free ? (o.follow?.() ?? null) : null;
       /** 따라가며 움직인 방향. 키 입력이 없어도 다른 사람에게 이동을 알려야 해요 */
@@ -180,12 +186,18 @@ export function useGameLoop(opts: Options) {
   return {
     player,
     keys,
+    axis,
     /** 지금 서 있는 장소 */
     currentZone: () => zoneRef.current,
     walkTo(zone: ZoneId, tx: number, ty: number) {
       auto.current = { zone, tx, ty, still: 0 };
     },
     isAutoWalking: () => auto.current !== null,
+    /** 조이스틱 방향 (-1~1). 0, 0이면 멈춰요 */
+    setAxis(x: number, y: number) {
+      axis.current.x = x;
+      axis.current.y = y;
+    },
     cancelAuto() {
       auto.current = null;
     },
@@ -202,6 +214,7 @@ export function useGameLoop(opts: Options) {
     clearKeys() {
       const k = keys.current;
       k.left = k.right = k.up = k.down = false;
+      axis.current.x = axis.current.y = 0;
     },
   };
 }

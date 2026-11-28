@@ -522,3 +522,182 @@ html {
   word-break: keep-all;
   overflow-wrap: break-word;
 }
+
+/* ───────── 휴대폰: 게임 화면을 꽉 채우고, 끌어서 걷기 · 톡 쳐서 열기 ───────── */
+/* 예전 방향 버튼 · 아래 카드 · 안내 문구는 쓰지 않아요 */
+.touch {
+  display: none !important;
+}
+body.compact .mhud,
+body.compact .below {
+  display: none !important;
+}
+body.compact .wrap {
+  min-height: 100dvh;
+}
+body.compact .stage {
+  aspect-ratio: auto;
+  height: calc(100dvh - 72px);
+  max-height: none;
+  border-radius: 14px;
+  touch-action: none;
+}
+/* 위 상태 줄 */
+body.compact .mtop {
+  height: 48px;
+  justify-content: space-between;
+}
+.m-lv {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 3px 10px 3px 4px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-family: var(--display);
+  font-size: 13px;
+}
+.m-lv .bar {
+  width: 44px;
+  height: 7px;
+  border-width: 1.5px;
+}
+/* 아래 떠 있는 버튼 · 최근 채팅 */
+.m-float {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 3400;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+.m-float .btn {
+  pointer-events: auto;
+  height: 46px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+.m-recent {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  background: rgba(43, 42, 51, 0.62);
+  color: #fff8ee;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.m-recent div {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 조이스틱: 누른 자리에 나타나요 */
+.joy {
+  position: absolute;
+  z-index: 3300;
+  width: 96px;
+  height: 96px;
+  margin: -48px 0 0 -48px;
+  border: 3px solid rgba(43, 42, 51, 0.55);
+  border-radius: 50%;
+  background: rgba(255, 248, 238, 0.35);
+  pointer-events: none;
+}
+.joy-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 42px;
+  height: 42px;
+  margin: -21px 0 0 -21px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--rose);
+}
+/* 메뉴 시트 */
+.m-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.m-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  background: var(--white);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.m-tile:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+.m-icon {
+  font-size: 24px;
+}
+.m-tile .badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+}
+.m-chat {
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+.m-chat .chat-log {
+  max-height: 40dvh;
+}
+.m-chat-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--ink);
+  border-radius: 12px;
+}
+.m-chat-input input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  color: var(--white);
+  font-family: inherit;
+  font-size: 16px;
+}
+
+/* 개발 미리보기 안내 띠는 휴대폰 화면에서 숨겨요 (실제 사이트와 똑같이 보려고) */
+body.compact .dev-note {
+  display: none !important;
+}
+
+/* 터치 화면: ESC 안내는 숨기고, 버튼 글자는 한 줄로 */
+@media (pointer: coarse) {
+  .mhead .esc {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .actions .btn {
+    white-space: nowrap;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .btn .plus {
+    font-size: 11px;
+    padding: 1px 6px;
+  }
+}
