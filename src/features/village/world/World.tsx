@@ -4,11 +4,20 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Po
 import type { Me } from "@/features/profile/types";
 import { ProfileModal } from "@/features/profile/ProfileModal";
 import { NpcModal } from "@/features/npc/NpcModal";
+import { LetterModal } from "@/features/letters/LetterModal";
+import { BottleModal } from "@/features/letters/BottleModal";
+import { BoardModal } from "@/features/letters/BoardModal";
+import { InboxModal } from "@/features/letters/InboxModal";
+import { LevelUpModal } from "@/features/growth/LevelUpModal";
+import { levelOf } from "@/features/growth/levels";
+import { QUESTS, type QuestProgress } from "@/features/quests/quests";
+import { callRpc, type LoveResult } from "@/shared/supabase/rpc";
+import { heartHtml } from "@/shared/ui/icons";
 import { toast } from "@/shared/ui/toast";
 import { CHAR_SIZE, COMPACT_WIDTH, HOTKEY_TARGETS, WORLD_W, type Zone, type ZoneId } from "./constants";
 import { VillageArt, NpcBubble } from "./VillageArt";
 import { Character } from "./Character";
-import { burstHearts, say } from "./effects";
+import { burstHearts, floaty, say } from "./effects";
 import { useGameLoop, type Dir } from "./useGameLoop";
 import { TitleCard, TopBar } from "../hud/TopBar";
 import { LevelCard, LevelSummary } from "../hud/LevelCard";
@@ -18,7 +27,16 @@ import { ChatBox, ChatInput, ChatLines, type ChatLine } from "../hud/Chat";
 import { Hotbar, type HotbarKey } from "../hud/Hotbar";
 import { KeyGuide } from "../hud/KeyGuide";
 
-type ModalKind = "npc" | "profile" | null;
+type ModalKind =
+  | { kind: "npc" }
+  | { kind: "profile" }
+  | { kind: "letter" }
+  | { kind: "bottle" }
+  | { kind: "board" }
+  | { kind: "boardLetter"; letterId: string }
+  | { kind: "inbox" }
+  | { kind: "levelUp"; level: number }
+  | null;
 
 const KEYMAP: Record<string, Dir> = {
   ArrowLeft: "left",
@@ -37,9 +55,6 @@ const KEYMAP: Record<string, Dir> = {
 
 /** 아직 만들지 않은 장소. 기능을 붙일 때마다 여기서 지워요 */
 const COMING_SOON: Partial<Record<ZoneId, string>> = {
-  mail: "우체통",
-  beach: "유리병 바닷가",
-  board: "게시판",
   song: "주크박스",
   fortune: "사랑 점집",
   station: "지하철",
@@ -93,12 +108,18 @@ export function World({ me }: { me: Me }) {
   const [zone, setZone] = useState<Zone | null>(null);
   const [chat, setChat] = useState<ChatLine[]>(() => [{ id: chatSeq++, kind: "알림", text: `${me.nickname}님이 사랑방에 들어왔어요` }]);
   const [muted, setMuted] = useState(false);
+  const [love, setLove] = useState(me.love);
+  const [quests, setQuests] = useState<QuestProgress>(me.quests ?? {});
+  const [unread, setUnread] = useState(me.unread_count ?? 0);
+  const level = levelOf(love).lv;
+  /** 창이 열려 있는 동안 레벨이 오르면, 창을 닫은 뒤 레벨업 창을 띄워요 (US-07) */
+  const pendingLevel = useRef<number | null>(null);
   // 서버에서는 말풍선을 그리지 않고, 브라우저에서 저장값을 읽어요
   const npcMet = useSyncExternalStore(npcMetStore.subscribe, npcMetStore.get, () => true);
 
   const engine = useGameLoop({
     scene: "village",
-    level: me.level,
+    level,
     meRef,
     promptRef,
     promptTextRef,
@@ -140,17 +161,66 @@ export function World({ me }: { me: Me }) {
   }, [focusStage]);
 
   const closeModal = useCallback(() => {
-    setModal(null);
-    focusStage();
+    const lv = pendingLevel.current;
+    pendingLevel.current = null;
+    setModal(lv ? { kind: "levelUp", level: lv } : null);
+    if (!lv) focusStage();
   }, [focusStage]);
+
+  /** 사랑 · 퀘스트 · 새 답장 수를 서버 값으로 맞춰요 */
+  const refreshMe = useCallback(async () => {
+    try {
+      const fresh = await callRpc<Me | null>("get_me");
+      if (!fresh) return;
+      setLove(fresh.love);
+      setQuests(fresh.quests ?? {});
+      setUnread(fresh.unread_count ?? 0);
+    } catch {
+      // 다음 행동 때 다시 맞춰요
+    }
+  }, []);
+
+  /** 편지 · 답장 · 공감으로 사랑을 먹었을 때 효과를 보여 줘요 */
+  const applyLove = useCallback(
+    (r: LoveResult, why: string) => {
+      const quest = r.quest_done ? QUESTS.find((q) => q.id === r.quest_done) : undefined;
+      const base = r.love_gained - (quest?.bonus ?? 0);
+      const p = engine.player.current;
+      const head = CHAR_SIZE[levelOf(r.love_total).lv] ?? 52;
+      const world = worldRef.current;
+      if (base > 0) {
+        addChat("알림", `${why} 사랑 ${base}개를 먹었어요`);
+        if (world) {
+          floaty(world, p.x + 30, p.y - head - 20, `+${base} 사랑`);
+          burstHearts(world, p.x, p.y - head);
+        }
+      }
+      if (quest) {
+        window.setTimeout(() => {
+          toast(`퀘스트를 깼어요: ${quest.label}`);
+          addChat("알림", `퀘스트 보너스로 사랑 ${quest.bonus}개를 먹었어요`);
+          if (world) floaty(world, p.x - 30, p.y - head - 20, `+${quest.bonus} ${heartHtml(16)}`);
+        }, 1100);
+      }
+      setLove(r.love_total);
+      if (r.leveled_up) pendingLevel.current = r.level;
+      refreshMe();
+    },
+    // engine.player는 ref라서 바뀌지 않아요
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [addChat, refreshMe],
+  );
 
   function openZone(id: ZoneId) {
     engine.clearKeys();
     if (id === "npc") {
-      setModal("npc");
+      setModal({ kind: "npc" });
       if (!npcMet) npcMetStore.set();
       return;
     }
+    if (id === "mail") return setModal({ kind: "letter" });
+    if (id === "beach") return setModal({ kind: "bottle" });
+    if (id === "board") return setModal({ kind: "board" });
     const place = COMING_SOON[id];
     if (place) toast(`${place} 문은 곧 열려요`);
   }
@@ -164,7 +234,7 @@ export function World({ me }: { me: Me }) {
   const emote = () => {
     const p = engine.player.current;
     say(meRef.current, "♥", 2000);
-    if (worldRef.current) burstHearts(worldRef.current, p.x, p.y - (CHAR_SIZE[me.level] ?? 52));
+    if (worldRef.current) burstHearts(worldRef.current, p.x, p.y - (CHAR_SIZE[level] ?? 52));
   };
 
   const hotbar = (key: HotbarKey) => {
@@ -266,7 +336,7 @@ export function World({ me }: { me: Me }) {
             {!npcMet && <NpcBubble />}
           </div>
 
-          <Character ref={meRef} name={me.nickname} level={me.level} color={me.color} me />
+          <Character ref={meRef} name={me.nickname} level={level} color={me.color} me />
 
           <div ref={promptRef} className="prompt" hidden>
             <span className="key">Space</span>
@@ -274,18 +344,18 @@ export function World({ me }: { me: Me }) {
           </div>
 
           <TitleCard />
-          <LevelCard love={me.love} color={me.color} />
+          <LevelCard love={love} color={me.color} />
           <TopBar
             sceneName="마을"
             people={1}
-            unread={0}
+            unread={unread}
             muted={muted}
-            onInbox={() => toast("내 편지함은 곧 열려요")}
+            onInbox={() => setModal({ kind: "inbox" })}
             onFeedback={() => toast("의견 게시판은 곧 열려요")}
             onToggleSound={() => setMuted((m) => !m)}
           />
           <Minimap meDotRef={mapMeRef} />
-          <QuestCard progress={{}} />
+          <QuestCard progress={quests} />
           <ChatBox lines={chat} inputRef={chatInputRef} onSend={sendChat} onDone={focusStage} />
           <Hotbar onAct={hotbar} />
           <KeyGuide />
@@ -330,7 +400,7 @@ export function World({ me }: { me: Me }) {
           <button type="button" className="btn small" onClick={() => toast("의견 게시판은 곧 열려요")}>
             의견
           </button>
-          <button type="button" className="btn small" onClick={() => toast("내 편지함은 곧 열려요")}>
+          <button type="button" className="btn small" onClick={() => setModal({ kind: "inbox" })}>
             편지함
           </button>
         </div>
@@ -342,11 +412,11 @@ export function World({ me }: { me: Me }) {
       <div className="mhud" aria-label="내 상태">
         <div className="mrow">
           <div className="card" style={{ display: "flex", gap: 12, alignItems: "center" }}>
-            <LevelSummary love={me.love} color={me.color} />
+            <LevelSummary love={love} color={me.color} />
           </div>
           <div className="card">
             <div style={{ fontFamily: "var(--display)", fontSize: 16, marginBottom: 8 }}>오늘의 퀘스트</div>
-            <QuestList progress={{}} />
+            <QuestList progress={quests} />
           </div>
         </div>
         <div className="card chat" style={{ padding: "10px 12px" }}>
@@ -368,8 +438,40 @@ export function World({ me }: { me: Me }) {
         </form>
       </div>
 
-      {modal === "npc" && <NpcModal love={me.love} color={me.color} onEditProfile={() => setModal("profile")} onClose={closeModal} />}
-      {modal === "profile" && <ProfileModal me={me} onClose={closeModal} />}
+      {modal?.kind === "npc" && <NpcModal love={love} color={me.color} onEditProfile={() => setModal({ kind: "profile" })} onClose={closeModal} />}
+      {modal?.kind === "profile" && <ProfileModal me={{ ...me, love, level }} onClose={closeModal} />}
+      {modal?.kind === "letter" && (
+        <LetterModal
+          nickname={me.nickname}
+          onClose={closeModal}
+          onSent={(r) => {
+            closeModal();
+            toast("우체통에 편지를 넣었어요");
+            applyLove(r, "편지를 보내서");
+          }}
+        />
+      )}
+      {modal?.kind === "bottle" && <BottleModal from="beach" onClose={closeModal} onLove={applyLove} />}
+      {modal?.kind === "board" && <BoardModal onClose={closeModal} onOpen={(id) => setModal({ kind: "boardLetter", letterId: id })} />}
+      {modal?.kind === "boardLetter" && (
+        <BottleModal from="board" letterId={modal.letterId} onBack={() => setModal({ kind: "board" })} onClose={closeModal} onLove={applyLove} />
+      )}
+      {modal?.kind === "inbox" && <InboxModal onClose={closeModal} onWrite={() => setModal({ kind: "letter" })} onRead={() => setUnread(0)} />}
+      {modal?.kind === "levelUp" && (
+        <LevelUpModal
+          level={modal.level}
+          color={me.color}
+          onClose={closeModal}
+          onBrag={() => {
+            const l = levelOf(love);
+            closeModal();
+            addChat("마을", `${me.nickname}: Lv.${l.lv} ${l.name}가 됐어요!`);
+            say(meRef.current, `Lv.${l.lv} 됐어요!`, 3000);
+            const p = engine.player.current;
+            if (worldRef.current) burstHearts(worldRef.current, p.x, p.y - (CHAR_SIZE[l.lv] ?? 52));
+          }}
+        />
+      )}
     </div>
   );
 }

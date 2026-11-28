@@ -4,7 +4,7 @@ const B = "00000000-0000-0000-0000-00000000000b";
 const C = "00000000-0000-0000-0000-00000000000c";
 const D = "00000000-0000-0000-0000-00000000000d";
 
-export default async function ({ as, rpc, check, addUser, raw }) {
+export default async function lettersTest({ as, rpc, check, addUser, raw }) {
   for (const [id, mail] of [[A, "a@x"], [B, "b@x"], [C, "c@x"], [D, "d@x"]]) await addUser(id, mail);
 
   console.log("\n[프로필]");

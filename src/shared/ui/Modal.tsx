@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { XIcon } from "./icons";
 
 type Props = {
@@ -9,19 +9,30 @@ type Props = {
   icon?: ReactNode;
   wide?: boolean;
   dark?: boolean;
-  /** 닫기 요청 (ESC, 바깥 클릭, X 버튼) */
+  /** 닫기 (확인이 끝난 뒤) */
   onClose: () => void;
+  /** 쓰던 내용이 있으면 true. 닫기 전에 "창을 닫을까요?"를 물어요 (US-11) */
+  isDirty?: () => boolean;
   /** false면 머리글을 그리지 않아요 (레벨업 창처럼 직접 그릴 때) */
   header?: boolean;
   children: ReactNode;
 };
 
 /** 연습 버전 openModal()과 같은 모양의 창이에요. 열릴 때 첫 입력칸이나 버튼으로 포커스를 옮겨요. */
-export function Modal({ title, sub, icon, wide, dark, onClose, header = true, children }: Props) {
+export function Modal({ title, sub, icon, wide, dark, onClose, isDirty, header = true, children }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const onCloseRef = useRef(onClose);
+  const [confirming, setConfirming] = useState(false);
+
+  const requestClose = useRef<() => void>(() => {});
   useEffect(() => {
-    onCloseRef.current = onClose;
+    requestClose.current = () => {
+      if (!confirming && isDirty?.()) {
+        setConfirming(true);
+        panelRef.current?.scrollTo({ top: 0 });
+        return;
+      }
+      onClose();
+    };
   });
 
   useEffect(() => {
@@ -30,7 +41,7 @@ export function Modal({ title, sub, icon, wide, dark, onClose, header = true, ch
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        onCloseRef.current();
+        requestClose.current();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -41,7 +52,7 @@ export function Modal({ title, sub, icon, wide, dark, onClose, header = true, ch
     <div
       className="modal"
       onPointerDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) requestClose.current();
       }}
     >
       <div
@@ -51,6 +62,25 @@ export function Modal({ title, sub, icon, wide, dark, onClose, header = true, ch
         aria-modal="true"
         aria-label={typeof title === "string" ? title : undefined}
       >
+        {confirming && (
+          <div className="confirm" role="alert">
+            <span>쓰던 내용은 임시로 저장해 뒀어요. 창을 닫을까요?</span>
+            <button
+              type="button"
+              className="btn small"
+              autoFocus
+              onClick={() => {
+                setConfirming(false);
+                panelRef.current?.querySelector("textarea")?.focus();
+              }}
+            >
+              계속 쓰기
+            </button>
+            <button type="button" className="btn small primary" onClick={onClose}>
+              닫기
+            </button>
+          </div>
+        )}
         {header && (
           <div className="mhead">
             {icon}
@@ -59,7 +89,7 @@ export function Modal({ title, sub, icon, wide, dark, onClose, header = true, ch
               {sub && <p>{sub}</p>}
             </div>
             <span className="esc">ESC</span>
-            <button type="button" className="x" aria-label="닫기" onClick={onClose}>
+            <button type="button" className="x" aria-label="닫기" onClick={() => requestClose.current()}>
               <XIcon />
             </button>
           </div>
