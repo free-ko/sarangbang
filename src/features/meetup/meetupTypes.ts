@@ -1,7 +1,7 @@
 import type { IFacingPoint, IPoint, TSceneId, TSpotId } from "@/entities/scene";
 import type { ILoveResult } from "@/shared/supabase";
 import type { TOutingKind } from "./lines";
-import type { IRoomMsg } from "./RoomChatModal";
+import type { IRoomMessage } from "./RoomChatModal";
 
 export type TRequestType = "promise" | "outing";
 export type TRequestVia = "scene" | "room";
@@ -77,7 +77,7 @@ export interface IPendingRequest {
 }
 
 export interface IMeetupRoom {
-  log: IRoomMsg[];
+  log: IRoomMessage[];
   asked: TOutingKind | null;
   askedId: string | null;
   isOutingLocked: boolean;

@@ -22,7 +22,7 @@ interface ICharacterSvgProps {
   level: number;
   color: string;
   width: number;
-  ears?: boolean;
+  hasEars?: boolean;
 }
 
 interface IHeartPathParams {
@@ -85,7 +85,7 @@ function Feet({ color, y = 51, gap = 7 }: IFeetProps) {
   );
 }
 
-export function CharacterSvg({ level, color, width, ears = true }: ICharacterSvgProps) {
+export function CharacterSvg({ level, color, width, hasEars = true }: ICharacterSvgProps) {
   const height = Math.round((width * VIEWBOX_HEIGHT) / VIEWBOX_WIDTH);
   const shadow = <ellipse cx="22" cy="54" rx={10 + Math.min(level, MAX_LEVEL) * 1.6} ry="3" fill={INK} opacity={0.15} />;
   const wrapInSvg = (children: ReactNode) => (
@@ -113,7 +113,7 @@ export function CharacterSvg({ level, color, width, ears = true }: ICharacterSvg
         <Feet color={color} gap={6} y={52} />
         <ellipse cx="22" cy="36" rx="16" ry="15" fill={SKIN} {...OUTLINE_STROKE} />
         <path d="M6.6 39 a16 15 0 0 0 30.8 0 q-15.4 5 -30.8 0z" fill={color} stroke={INK} strokeWidth={2} />
-        {ears && (
+        {hasEars && (
           <>
             <path d="M10 26 L10 18 L16 23 Z" fill={SKIN} stroke={INK} strokeWidth={2} strokeLinejoin="round" />
             <path d="M34 26 L34 18 L28 23 Z" fill={SKIN} stroke={INK} strokeWidth={2} strokeLinejoin="round" />
@@ -139,7 +139,7 @@ export function CharacterSvg({ level, color, width, ears = true }: ICharacterSvg
         <path d="M10 31 h24 v6 h-24 z" fill={GOLD} stroke={INK} strokeWidth={2} />
         <path d="M28 37 l3 9 l-6 0 z" fill={GOLD} stroke={INK} strokeWidth={2} strokeLinejoin="round" />
         <circle cx="22" cy="19" r="15" fill={SKIN} {...OUTLINE_STROKE} />
-        {ears && (
+        {hasEars && (
           <>
             <path d="M9 11 L10 -1 L18 7 Z" fill={SKIN} stroke={INK} strokeWidth={2} strokeLinejoin="round" />
             <path d="M35 11 L34 -1 L26 7 Z" fill={SKIN} stroke={INK} strokeWidth={2} strokeLinejoin="round" />
@@ -166,7 +166,7 @@ export function CharacterSvg({ level, color, width, ears = true }: ICharacterSvg
         <path d="M9 29 h26 v5 h-26 z" fill={GOLD} stroke={INK} strokeWidth={2} />
         <path d={heartPath({ x: 22, y: 40, scale: 1 })} fill="#FFFFFF" stroke={INK} strokeWidth={1.2} />
         <circle cx="22" cy="16" r="15.5" fill={SKIN} {...OUTLINE_STROKE} />
-        {ears && (
+        {hasEars && (
           <>
             <path d="M8.5 9 L6 -9 L17 3 Z" fill={SKIN} stroke={INK} strokeWidth={2} strokeLinejoin="round" />
             <path d="M9.6 4 L8.4 -4 L13.5 1.5 Z" fill={CHEEK} />
@@ -194,7 +194,7 @@ export function CharacterSvg({ level, color, width, ears = true }: ICharacterSvg
       <path d={heartPath({ x: 22, y: 36.6, scale: 0.75 })} fill={HEART} />
       <path d="M9 29 h26 v5 h-26 z" fill={GOLD} stroke={INK} strokeWidth={2} />
       <circle cx="22" cy="16" r="16" fill={SKIN} {...OUTLINE_STROKE} />
-      {ears && (
+      {hasEars && (
         <>
           <path d="M8 9 L5 -8 L17 3 Z" fill={SKIN} stroke={INK} strokeWidth={2} strokeLinejoin="round" />
           <path d="M9.2 4 L7.8 -3 L13.5 1.5 Z" fill={CHEEK} />

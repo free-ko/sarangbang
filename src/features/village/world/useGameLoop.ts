@@ -195,8 +195,8 @@ export function useGameLoop(params: IUseGameLoopParams) {
         const headSize = CHAR_SIZE[level] ?? CHAR_SIZE[DEFAULT_LEVEL];
         prompt.hidden = false;
         promptText.textContent = zone.label;
-        prompt.style.left = `${zone.px ?? player.x}px`;
-        prompt.style.top = `${zone.py ?? player.y - headSize * PROMPT_HEAD_RATE - PROMPT_GAP_PX}px`;
+        prompt.style.left = `${zone.promptX ?? player.x}px`;
+        prompt.style.top = `${zone.promptY ?? player.y - headSize * PROMPT_HEAD_RATE - PROMPT_GAP_PX}px`;
       };
 
       const update = (deltaSec: number) => {

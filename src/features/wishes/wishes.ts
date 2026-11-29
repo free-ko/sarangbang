@@ -52,7 +52,7 @@ const WISH_ERROR_MESSAGES: Record<string, string> = {
   not_signed_in: "로그인이 풀렸어요. 새로고침하거나 다시 로그인해 주세요.",
 };
 
-export function wishError(error: unknown) {
+export function wishErrorText(error: unknown) {
   if (!(error instanceof RpcError)) return UNSTABLE_CONNECTION_MESSAGE;
   return WISH_ERROR_MESSAGES[error.code] ?? RETRY_LATER_MESSAGE;
 }

@@ -30,7 +30,7 @@ export function MeetupModals({ lonely, room, isRoomOpen, promise, offer, onConso
         spotName={SPOTS[promise.spot].name}
         log={room.log}
         asked={room.asked}
-        outingLocked={room.isOutingLocked}
+        isOutingLocked={room.isOutingLocked}
         onSend={onSendRoom}
         onAskOuting={onAskOuting}
         onAnswerOuting={onAnswer}

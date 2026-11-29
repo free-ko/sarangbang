@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type ChangeEvent } from "react";
 import { HeartIcon, Modal, toast } from "@/shared/ui";
-import { errorText, getFeed, unhideAll } from "./api";
+import { letterErrorText, getFeed, unhideAll } from "./api";
 import { CARD_BG, CATEGORIES, type TCategory, type TFeedSort, type ILetterView } from "./types";
 
 const BOARD_PAGE_SIZE = 30;
@@ -37,7 +37,7 @@ export function BoardModal({ onClose, onOpen }: IBoardModalProps) {
       setHasMore(page.length === BOARD_PAGE_SIZE);
       setErrorMessage(null);
     } catch (error) {
-      setErrorMessage(errorText(error));
+      setErrorMessage(letterErrorText(error));
     }
   }, []);
 
@@ -51,7 +51,7 @@ export function BoardModal({ onClose, onOpen }: IBoardModalProps) {
       toast("숨긴 글을 다시 보여 줄게요");
       loadFeed({ category: filter, sort, offset: 0 });
     } catch (error) {
-      toast(errorText(error));
+      toast(letterErrorText(error));
     }
   };
 
@@ -70,7 +70,7 @@ export function BoardModal({ onClose, onOpen }: IBoardModalProps) {
   );
 
   return (
-    <Modal title="사랑방 게시판" sub="마을 사람들이 남긴 고민이에요. 눌러서 읽고 답장해 보세요." wide onClose={onClose}>
+    <Modal title="사랑방 게시판" sub="마을 사람들이 남긴 고민이에요. 눌러서 읽고 답장해 보세요." isWide onClose={onClose}>
       <div className="row-between">
         <div className="chips">
           {[null, ...CATEGORIES].map((category) => (

@@ -9,7 +9,7 @@ export const blockedIn = (scene: TSceneId, { x, y }: IPoint) =>
 export const charDistance = (from: IPoint, to: IPoint) => Math.hypot(from.x - to.x, (from.y - to.y) * VERTICAL_DISTANCE_WEIGHT);
 
 export const findZone = (scene: TSceneId, { x, y }: IPoint): IZone | null =>
-  ZONES.find((zone) => zone.scene === scene && (zone.test ? zone.test(x, y) : Math.hypot(x - zone.x!, y - zone.y!) < zone.r!)) ?? null;
+  ZONES.find((zone) => zone.scene === scene && (zone.test ? zone.test(x, y) : Math.hypot(x - zone.x!, y - zone.y!) < zone.radius!)) ?? null;
 
 interface IMoveWithinParams {
   scene: TSceneId;

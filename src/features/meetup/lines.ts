@@ -21,7 +21,7 @@ export const OUTINGS: Record<TOutingKind, IOutingLines> = {
   movie: { ask: "영화 보러 갈래요?", yes: "좋아요! 같이 가요 ♥", no: "다음에 꼭 같이 가요!", asked: "영화 보러 가자고 해요" },
 };
 
-export const pick = <TItem,>(list: readonly TItem[]): TItem => list[Math.floor(Math.random() * list.length)];
+export const pickRandom = <TItem,>(list: readonly TItem[]): TItem => list[Math.floor(Math.random() * list.length)];
 
 interface IStoodRecord {
   day: string;
@@ -35,7 +35,7 @@ const KST_DATE_KEY_LENGTH = 10;
 const getKstDateKey = () => new Date(Date.now() + KST_OFFSET_MS).toISOString().slice(0, KST_DATE_KEY_LENGTH);
 
 // [정책]: 거절당하거나 바람맞은 횟수는 한국 시간 0시에 처음부터 다시 세고, 이 브라우저에만 저장해요. (R-33)
-export function bumpStood(): number {
+export function countStoodUp(): number {
   let stoodCount = 1;
   try {
     const savedRecord: IStoodRecord | null = JSON.parse(window.localStorage.getItem(STOOD_STORAGE_KEY) ?? "null");

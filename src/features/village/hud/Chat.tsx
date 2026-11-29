@@ -41,10 +41,10 @@ interface IChatInputProps {
   inputRef?: Ref<HTMLInputElement>;
   onSend: (text: string) => void;
   onDone: () => void;
-  mobile?: boolean;
+  isMobile?: boolean;
 }
 
-export function ChatInput({ inputRef, onSend, onDone, mobile = false }: IChatInputProps) {
+export function ChatInput({ inputRef, onSend, onDone, isMobile = false }: IChatInputProps) {
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape") {
       event.currentTarget.blur();
@@ -70,7 +70,7 @@ export function ChatInput({ inputRef, onSend, onDone, mobile = false }: IChatInp
       aria-label="채팅 입력"
       autoComplete="off"
       onKeyDown={handleKeyDown}
-      style={mobile ? { fontSize: 16 } : undefined}
+      style={isMobile ? { fontSize: 16 } : undefined}
     />
   );
 }

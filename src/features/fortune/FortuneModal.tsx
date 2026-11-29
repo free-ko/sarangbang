@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Modal } from "@/shared/ui";
 import { useLatestRef } from "@/shared/hooks";
-import { loadFortune, readFortune, saveFortune, todayStr, WEATHERS, type TLuckyPlace, type ISavedFortune, type TWeatherId } from "./fortune";
+import { loadFortune, readFortune, saveFortune, getTodayKey, WEATHERS, type TLuckyPlace, type ISavedFortune, type TWeatherId } from "./fortune";
 
 const MIN_BIRTH_DATE = "1930-01-01";
 
@@ -23,7 +23,7 @@ interface IFortuneModalProps {
 }
 
 export function FortuneModal({ suggested = null, onSeen, onGoLucky, onClose }: IFortuneModalProps) {
-  const today = todayStr();
+  const today = getTodayKey();
   const [saved, setSaved] = useState<ISavedFortune | null>(() => loadFortune());
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [birth, setBirth] = useState<string>(saved?.birth ?? "");

@@ -1,4 +1,4 @@
-export { errorText } from "./api";
+export { letterErrorText } from "./api";
 export { BoardModal } from "./BoardModal";
 export { BottleModal } from "./BottleModal";
 export { InboxModal } from "./InboxModal";

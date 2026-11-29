@@ -70,7 +70,7 @@ const PLACE_SEED_SHIFT = 13;
 const FNV1A_OFFSET_BASIS = 2166136261;
 const FNV1A_PRIME = 16777619;
 
-export function hashStr(text: string): number {
+export function hashString(text: string): number {
   let hash = FNV1A_OFFSET_BASIS;
   for (let i = 0; i < text.length; i++) {
     hash ^= text.charCodeAt(i);
@@ -88,7 +88,7 @@ export function zodiac(month: number, day: number) {
 
 const toTwoDigits = (value: number) => String(value).padStart(2, "0");
 
-export const todayStr = (date = new Date()) => `${date.getFullYear()}-${toTwoDigits(date.getMonth() + 1)}-${toTwoDigits(date.getDate())}`;
+export const getTodayKey = (date = new Date()) => `${date.getFullYear()}-${toTwoDigits(date.getMonth() + 1)}-${toTwoDigits(date.getDate())}`;
 
 const toTti = (birthYear: number) => {
   const animalCount = TTI_ANIMALS.length;
@@ -116,7 +116,7 @@ interface IReadFortuneParams {
 export function readFortune({ birth, weatherId, day }: IReadFortuneParams): IFortune {
   const [birthYear, birthMonth, birthDay] = birth.split("-").map(Number);
   const weather = WEATHERS.find((weatherOption) => weatherOption.id === weatherId) ?? CLOUDY_WEATHER;
-  const seed = hashStr(`${birth}|${day}|${weatherId}`);
+  const seed = hashString(`${birth}|${day}|${weatherId}`);
   return {
     star: zodiac(birthMonth, birthDay),
     tti: toTti(birthYear),

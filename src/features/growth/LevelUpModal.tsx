@@ -26,13 +26,13 @@ export function LevelUpModal({ level, color, onBrag, onClose }: ILevelUpModalPro
   if (!currentLevel || !previousLevel) return null;
 
   return (
-    <Modal title="레벨 업" dark header={false} onClose={onClose}>
+    <Modal title="레벨 업" isDark hasHeader={false} onClose={onClose}>
       <span style={{ fontSize: 13, color: "var(--honey)", fontWeight: 700 }}>LEVEL UP</span>
       <div className="lvstage">
         <span className="ring" />
         <span className="ring b" />
         <div className="a-grow">
-          <CharacterSvg level={currentLevel.lv} color={color} width={110} />
+          <CharacterSvg level={currentLevel.level} color={color} width={110} />
         </div>
         {BURSTS.map(([dx, dy], index) => (
           <span key={index} className="burst" style={{ "--dx": `${dx}px`, "--dy": `${dy}px`, animationDelay: `${index * 0.3}s` } as CSSProperties}>
@@ -44,7 +44,7 @@ export function LevelUpModal({ level, color, onBrag, onClose }: ILevelUpModalPro
       </div>
       <h2 style={{ margin: 0, fontFamily: "var(--display)", fontWeight: 400, fontSize: 28 }}>사랑을 먹고 쑥 자랐어요!</h2>
       <p style={{ margin: 0, color: "#E4E2EA" }}>
-        Lv.{previousLevel.lv} {previousLevel.name} → Lv.{currentLevel.lv} {currentLevel.name} · {currentLevel.item}
+        Lv.{previousLevel.level} {previousLevel.name} → Lv.{currentLevel.level} {currentLevel.name} · {currentLevel.item}
       </p>
       <div className="actions" style={{ width: "100%" }}>
         <button type="button" className="btn honey" onClick={onBrag}>

@@ -116,12 +116,12 @@ export type TZoneId =
 interface IZoneCircle {
   x?: number;
   y?: number;
-  r?: number;
+  radius?: number;
 }
 
 interface IZoneHintPosition {
-  px?: number;
-  py?: number;
+  promptX?: number;
+  promptY?: number;
 }
 
 export interface IZone extends IZoneCircle, IZoneHintPosition {
@@ -133,29 +133,29 @@ export interface IZone extends IZoneCircle, IZoneHintPosition {
 
 // [주의]: 위에서부터 먼저 맞는 장소를 써요. 순서를 바꾸면 범위가 겹치는 곳에서 다른 장소가 잡혀요.
 export const ZONES: IZone[] = [
-  { id: "mail", scene: "village", x: 236, y: 420, r: 95, label: "편지 쓰기", px: 236, py: 214 },
-  { id: "board", scene: "village", x: 900, y: 420, r: 105, label: "게시판 보기", px: 900, py: 180 },
-  { id: "npc", scene: "village", x: 494, y: 318, r: 80, label: "사랑방 주인과 이야기하기", px: 590, py: 300 },
-  { id: "song", scene: "village", x: 116, y: 562, r: 82, label: "오늘의 사랑 노래 듣기", px: 116, py: 370 },
-  { id: "fortune", scene: "village", x: 765, y: 575, r: 80, label: "사랑 운세 보기", px: 765, py: 398 },
-  { id: "station", scene: "village", x: 393, y: 562, r: 72, label: "지하철 타기", px: 393, py: 392 },
+  { id: "mail", scene: "village", x: 236, y: 420, radius: 95, label: "편지 쓰기", promptX: 236, promptY: 214 },
+  { id: "board", scene: "village", x: 900, y: 420, radius: 105, label: "게시판 보기", promptX: 900, promptY: 180 },
+  { id: "npc", scene: "village", x: 494, y: 318, radius: 80, label: "사랑방 주인과 이야기하기", promptX: 590, promptY: 300 },
+  { id: "song", scene: "village", x: 116, y: 562, radius: 82, label: "오늘의 사랑 노래 듣기", promptX: 116, promptY: 370 },
+  { id: "fortune", scene: "village", x: 765, y: 575, radius: 80, label: "사랑 운세 보기", promptX: 765, promptY: 398 },
+  { id: "station", scene: "village", x: 393, y: 562, radius: 72, label: "지하철 타기", promptX: 393, promptY: 392 },
   { id: "beach", scene: "village", test: (_x, y) => y >= 572, label: "유리병 줍기" },
-  { id: "exit1", scene: "subway", x: 300, y: 380, r: 75, label: "사랑방 마을역에서 내리기", px: 300, py: 232 },
-  { id: "exit2", scene: "subway", x: 900, y: 380, r: 75, label: "번화가역에서 내리기", px: 900, py: 232 },
-  { id: "tStation", scene: "street", x: 395, y: 372, r: 60, label: "지하철 타기", px: 395, py: 210 },
-  { id: "cafe", scene: "street", x: 585, y: 372, r: 60, label: "카페 들어가기", px: 585, py: 160 },
-  { id: "cinema", scene: "street", x: 790, y: 372, r: 65, label: "영화관 들어가기", px: 790, py: 150 },
-  { id: "wishTree", scene: "street", x: 640, y: 560, r: 160, label: "소원 트리에 소원 걸기 · 소원 보기" },
-  { id: "lot", scene: "street", x: 960, y: 372, r: 55, label: "빈 가게 보기", px: 960, py: 210 },
-  { id: "spot_window", scene: "cafe", x: 510, y: 440, r: 80, label: "1층 창가 자리" },
-  { id: "spot_sofa", scene: "cafe", x: 250, y: 530, r: 80, label: "푹신한 소파 자리" },
-  { id: "spot_corner", scene: "cafe", x: 820, y: 530, r: 80, label: "구석 2인석" },
-  { id: "cafeExit", scene: "cafe", x: 560, y: 592, r: 60, label: "카페 나가기" },
-  { id: "cafeMusic", scene: "cafe", x: 164, y: 418, r: 72, label: "DJ 부스에서 음악 고르기" },
+  { id: "exit1", scene: "subway", x: 300, y: 380, radius: 75, label: "사랑방 마을역에서 내리기", promptX: 300, promptY: 232 },
+  { id: "exit2", scene: "subway", x: 900, y: 380, radius: 75, label: "번화가역에서 내리기", promptX: 900, promptY: 232 },
+  { id: "tStation", scene: "street", x: 395, y: 372, radius: 60, label: "지하철 타기", promptX: 395, promptY: 210 },
+  { id: "cafe", scene: "street", x: 585, y: 372, radius: 60, label: "카페 들어가기", promptX: 585, promptY: 160 },
+  { id: "cinema", scene: "street", x: 790, y: 372, radius: 65, label: "영화관 들어가기", promptX: 790, promptY: 150 },
+  { id: "wishTree", scene: "street", x: 640, y: 560, radius: 160, label: "소원 트리에 소원 걸기 · 소원 보기" },
+  { id: "lot", scene: "street", x: 960, y: 372, radius: 55, label: "빈 가게 보기", promptX: 960, promptY: 210 },
+  { id: "spot_window", scene: "cafe", x: 510, y: 440, radius: 80, label: "1층 창가 자리" },
+  { id: "spot_sofa", scene: "cafe", x: 250, y: 530, radius: 80, label: "푹신한 소파 자리" },
+  { id: "spot_corner", scene: "cafe", x: 820, y: 530, radius: 80, label: "구석 2인석" },
+  { id: "cafeExit", scene: "cafe", x: 560, y: 592, radius: 60, label: "카페 나가기" },
+  { id: "cafeMusic", scene: "cafe", x: 164, y: 418, radius: 72, label: "DJ 부스에서 음악 고르기" },
 
-  { id: "cineScreen", scene: "cinema", x: 600, y: 410, r: 120, label: "영화 같이 보기" },
-  { id: "popcorn", scene: "cinema", x: 200, y: 400, r: 80, label: "팝콘 사기" },
-  { id: "cinemaExit", scene: "cinema", x: 560, y: 600, r: 50, label: "영화관 나가기" },
+  { id: "cineScreen", scene: "cinema", x: 600, y: 410, radius: 120, label: "영화 같이 보기" },
+  { id: "popcorn", scene: "cinema", x: 200, y: 400, radius: 80, label: "팝콘 사기" },
+  { id: "cinemaExit", scene: "cinema", x: 560, y: 600, radius: 50, label: "영화관 나가기" },
 ];
 
 export const SCENE_NAME: Record<TSceneId, string> = {
@@ -234,24 +234,24 @@ interface ICafeSpot {
   name: string;
   x: number;
   y: number;
-  a: TRequesterSeat;
-  b: TInviteeSeat;
+  requesterSeat: TRequesterSeat;
+  inviteeSeat: TInviteeSeat;
 }
 
 export const SPOTS: Record<TSpotId, ICafeSpot> = {
-  window: { name: "1층 창가 자리", x: 510, y: 430, a: [450, 444], b: [570, 444] },
-  sofa: { name: "푹신한 소파 자리", x: 250, y: 520, a: [190, 534], b: [310, 534] },
-  corner: { name: "구석 2인석", x: 820, y: 520, a: [760, 534], b: [880, 534] },
+  window: { name: "1층 창가 자리", x: 510, y: 430, requesterSeat: [450, 444], inviteeSeat: [570, 444] },
+  sofa: { name: "푹신한 소파 자리", x: 250, y: 520, requesterSeat: [190, 534], inviteeSeat: [310, 534] },
+  corner: { name: "구석 2인석", x: 820, y: 520, requesterSeat: [760, 534], inviteeSeat: [880, 534] },
 };
 
 interface ICinemaCoupleSeat {
   x: number;
   y: number;
-  a: [number, number];
-  b: [number, number];
+  leaderSeat: [number, number];
+  followerSeat: [number, number];
 }
 
-export const COUPLE: ICinemaCoupleSeat = { x: 650, y: 510, a: [626, 516], b: [674, 516] };
+export const COUPLE: ICinemaCoupleSeat = { x: 650, y: 510, leaderSeat: [626, 516], followerSeat: [674, 516] };
 
 export const BUMP_DIST = 34;
 export const CONFESS_DIST = 64;

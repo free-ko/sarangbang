@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { callRpc } from "@/shared/supabase";
-import { errorText } from "@/features/letters";
+import { letterErrorText } from "@/features/letters";
 import { adminStopCinema } from "@/features/cinema";
 import { StatsPanel } from "./StatsPanel";
 import { ChatAdmin } from "./ChatAdmin";
@@ -61,7 +61,7 @@ export function AdminBoard() {
       setHasMore(page.length === ADMIN_PAGE_SIZE);
       setErrorMessage(null);
     } catch (error) {
-      setErrorMessage(errorText(error));
+      setErrorMessage(letterErrorText(error));
     }
   }, []);
 
@@ -73,7 +73,7 @@ export function AdminBoard() {
       const markDeleted = target === "letter" ? markLetterDeleted : markReplyDeleted;
       setLetters((previousLetters) => markDeleted(previousLetters ?? [], id));
     } catch (error) {
-      setErrorMessage(errorText(error));
+      setErrorMessage(letterErrorText(error));
     }
   };
 
@@ -82,7 +82,7 @@ export function AdminBoard() {
       await adminStopCinema();
       window.alert("상영을 멈추고 영상을 내렸어요. 영화관에 다시 들어오는 사람부터 빈 스크린이 보여요.");
     } catch (error) {
-      setErrorMessage(errorText(error));
+      setErrorMessage(letterErrorText(error));
     }
   };
 

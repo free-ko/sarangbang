@@ -2,10 +2,10 @@ import type { ReactNode } from "react";
 
 interface ICinemaArtProps {
   screen: ReactNode;
-  beamOn: boolean;
+  isBeamOn: boolean;
 }
 
-export function CinemaArt({ screen, beamOn }: ICinemaArtProps) {
+export function CinemaArt({ screen, isBeamOn }: ICinemaArtProps) {
   return (
     <div className="scene">
       <div
@@ -183,7 +183,7 @@ export function CinemaArt({ screen, beamOn }: ICinemaArtProps) {
       >
         커플석
       </div>
-      <div className={beamOn ? "beam on" : "beam"} />
+      <div className={isBeamOn ? "beam on" : "beam"} />
       <div
         className="abs"
         style={{

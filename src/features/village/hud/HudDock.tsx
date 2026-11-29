@@ -14,11 +14,11 @@ interface IHudDockProps {
   quests: TQuestProgress;
   map: ReactNode | null;
   weatherText: string | null;
-  muted: boolean;
+  isMuted: boolean;
   onToggleSound: () => void;
   onFeedback: () => void;
   onTour: () => void;
-  notifyOn: boolean;
+  isNotifyOn: boolean;
   onToggleNotify: () => void;
   mutedCount: number;
   onUnmuteAll: () => void;
@@ -90,7 +90,7 @@ function Panel({ title, children }: IPanelProps) {
   );
 }
 
-export function HudDock({ open, onToggle, quests, map, weatherText, muted, onToggleSound, onFeedback, onTour, notifyOn, onToggleNotify, mutedCount, onUnmuteAll }: IHudDockProps) {
+export function HudDock({ open, onToggle, quests, map, weatherText, isMuted, onToggleSound, onFeedback, onTour, isNotifyOn, onToggleNotify, mutedCount, onUnmuteAll }: IHudDockProps) {
   const clock = useClock();
   const remainingQuestCount = QUESTS.filter((quest) => (quests[quest.id] ?? 0) < quest.goal).length;
 
@@ -120,8 +120,8 @@ export function HudDock({ open, onToggle, quests, map, weatherText, muted, onTog
           </button>
           <div className="row-between" style={{ gap: 8 }}>
             <span className="small">답장 오면 브라우저 알림</span>
-            <button type="button" className={`btn small${notifyOn ? " primary" : ""}`} aria-pressed={notifyOn} onClick={onToggleNotify}>
-              {notifyOn ? "켜짐" : "켜기"}
+            <button type="button" className={`btn small${isNotifyOn ? " primary" : ""}`} aria-pressed={isNotifyOn} onClick={onToggleNotify}>
+              {isNotifyOn ? "켜짐" : "켜기"}
             </button>
           </div>
           <div className="row-between" style={{ gap: 8 }}>
@@ -152,8 +152,8 @@ export function HudDock({ open, onToggle, quests, map, weatherText, muted, onTog
         <DockButton label="의견" onClick={onFeedback}>
           {ICONS.feedback}
         </DockButton>
-        <DockButton label={muted ? "소리 켜기" : "소리 끄기"} onClick={onToggleSound}>
-          {muted ? <SoundOff /> : <SoundOn />}
+        <DockButton label={isMuted ? "소리 켜기" : "소리 끄기"} onClick={onToggleSound}>
+          {isMuted ? <SoundOff /> : <SoundOn />}
         </DockButton>
       </div>
     </div>

@@ -19,13 +19,13 @@ import {
   getOuting,
   getPromise,
   meetPromise,
-  meetupError,
+  meetupErrorText,
   outingToMovie,
   requestOuting,
   requestPromise,
 } from "./api";
 import { brokenHeartHtml } from "./icons";
-import { bumpStood, OUTINGS, pick, WAITING_LINES, type TOutingKind } from "./lines";
+import { countStoodUp, OUTINGS, pickRandom, WAITING_LINES, type TOutingKind } from "./lines";
 import { meetupBarText } from "./meetupText";
 import type {
   ILonelyState,
@@ -152,7 +152,7 @@ export function useMeetup(context: IMeetupContext) {
       });
 
   const showRejected = () => {
-    const stoodCount = bumpStood();
+    const stoodCount = countStoodUp();
     sound("sad");
     contextRef.current.floatyMe({ html: brokenHeartHtml(36), className: "h" });
     toast(stoodCount >= DOUBLE_STOOD_COUNT ? `약속이 거절됐어요… 오늘 벌써 ${stoodCount}번째예요` : "약속이 거절됐어요…");
@@ -160,7 +160,7 @@ export function useMeetup(context: IMeetupContext) {
 
   const pushRoomMessage = (isMine: boolean, text: string) => {
     const currentRoom = roomRef.current;
-    if (currentRoom) setRoom({ ...currentRoom, log: [...currentRoom.log, { id: roomMessageSeq++, me: isMine, text }] });
+    if (currentRoom) setRoom({ ...currentRoom, log: [...currentRoom.log, { id: roomMessageSeq++, isMine, text }] });
   };
 
   async function askPromise({ toSid, partner, spot }: IAskPromiseParams) {
@@ -173,7 +173,7 @@ export function useMeetup(context: IMeetupContext) {
       // [정책]: 대답 방송을 놓쳤을 수 있어서 대답 시간이 지나면 서버에 한 번 더 확인해요.
       window.setTimeout(() => void checkPending("promise", promiseId), PENDING_CHECK_DELAY_MS);
     } catch (error) {
-      toast(meetupError(error));
+      toast(meetupErrorText(error));
     }
   }
 
@@ -223,7 +223,7 @@ export function useMeetup(context: IMeetupContext) {
       if (via === "room") {
         void roomChannel.actions.send("outing_request", payload);
         const currentRoom = roomRef.current;
-        if (currentRoom) setRoom({ ...currentRoom, isOutingLocked: true, log: [...currentRoom.log, { id: roomMessageSeq++, me: true, text: askText }] });
+        if (currentRoom) setRoom({ ...currentRoom, isOutingLocked: true, log: [...currentRoom.log, { id: roomMessageSeq++, isMine: true, text: askText }] });
       } else {
         contextRef.current.sendScene("outing_request", payload);
         contextRef.current.addChat("알림", `${partner}님에게 "${askText}"`);
@@ -231,7 +231,7 @@ export function useMeetup(context: IMeetupContext) {
       contextRef.current.sayMe({ text: askText, durationMs: SPEECH_MS });
       window.setTimeout(() => void checkPending("outing", outingId), PENDING_CHECK_DELAY_MS);
     } catch (error) {
-      toast(meetupError(error));
+      toast(meetupErrorText(error));
     }
   }
 
@@ -246,7 +246,7 @@ export function useMeetup(context: IMeetupContext) {
     const currentRoom = roomRef.current;
     if (via === "room" && currentRoom && nextOffer.kind) {
       setOffer(nextOffer);
-      setRoom({ ...currentRoom, asked: nextOffer.kind, askedId: requestId, log: [...currentRoom.log, { id: roomMessageSeq++, me: false, text: OUTINGS[nextOffer.kind].ask }] });
+      setRoom({ ...currentRoom, asked: nextOffer.kind, askedId: requestId, log: [...currentRoom.log, { id: roomMessageSeq++, isMine: false, text: OUTINGS[nextOffer.kind].ask }] });
       return;
     }
     // [정책]: 이미 다른 신청 창이 떠 있으면 이번 신청은 띄우지 않고, 30초 뒤 거절로 처리돼요.
@@ -302,7 +302,7 @@ export function useMeetup(context: IMeetupContext) {
       if (currentOffer.type === "promise") await answerPromiseOffer(currentOffer, isAccepted);
       else await answerOutingOffer(currentOffer, isAccepted);
     } catch (error) {
-      toast(meetupError(error));
+      toast(meetupErrorText(error));
     }
   }
 
@@ -361,7 +361,7 @@ export function useMeetup(context: IMeetupContext) {
     const spot = SPOTS[currentPromise.spot];
     void confirmMeet(currentPromise.id);
     const isRequester = currentPromise.role === "from";
-    const [seatX, seatY] = isRequester ? spot.a : spot.b;
+    const [seatX, seatY] = isRequester ? spot.requesterSeat : spot.inviteeSeat;
     contextRef.current.teleport({ x: seatX, y: seatY, face: isRequester ? "right" : "left" });
     setSeat(currentPromise.spot);
     setRoom({ log: [], asked: null, askedId: null, isOutingLocked: false });
@@ -425,7 +425,7 @@ export function useMeetup(context: IMeetupContext) {
   }
 
   function showStoodUp(currentPromise: IMeetupPromise) {
-    const stoodCount = bumpStood();
+    const stoodCount = countStoodUp();
     const spotName = SPOTS[currentPromise.spot].name;
     contextRef.current.setLonely(true);
     sound("sad");
@@ -487,7 +487,7 @@ export function useMeetup(context: IMeetupContext) {
     const currentOuting = outingRef.current;
     if (!currentOuting || contextRef.current.scene() !== "cinema") return;
     const isLeader = currentOuting.role === "leader";
-    const [seatX, seatY] = isLeader ? COUPLE.a : COUPLE.b;
+    const [seatX, seatY] = isLeader ? COUPLE.leaderSeat : COUPLE.followerSeat;
     contextRef.current.teleport({ x: seatX, y: seatY, face: isLeader ? "right" : "left" });
     setSeat("couple");
     contextRef.current.bigHeart({ x: COUPLE.x, y: COUPLE.y - 110 });
@@ -560,7 +560,7 @@ export function useMeetup(context: IMeetupContext) {
     if (tickAt >= currentPromise.deadline + DEADLINE_GRACE_MS) return resolveDeadline();
     if (isAtSpot && tickAt - waitingSinceRef.current > WAITING_LINE_GAP_MS) {
       waitingSinceRef.current = tickAt;
-      contextRef.current.sayMe({ text: pick(WAITING_LINES), durationMs: 2000 });
+      contextRef.current.sayMe({ text: pickRandom(WAITING_LINES), durationMs: 2000 });
     }
   }
 

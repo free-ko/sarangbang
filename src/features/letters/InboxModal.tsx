@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { HeartIcon, Modal } from "@/shared/ui";
-import { errorText, getMyLetters } from "./api";
+import { letterErrorText, getMyLetters } from "./api";
 import type { ILetterView } from "./types";
 
 interface IInboxModalProps {
@@ -21,7 +21,7 @@ export function InboxModal({ onClose, onWrite, onRead }: IInboxModalProps) {
         setLetters(myLetters);
         onRead();
       })
-      .catch((error) => setErrorMessage(errorText(error)));
+      .catch((error) => setErrorMessage(letterErrorText(error)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

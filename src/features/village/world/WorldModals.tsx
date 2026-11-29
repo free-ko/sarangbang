@@ -110,7 +110,7 @@ export function WorldModals({ modal, data, actions }: IWorldModalsProps) {
     case "feedback":
       return <FeedbackModal isAdmin={me.is_admin} onClose={closeModal} />;
     case "jukebox":
-      return <JukeboxModal questDone={(data.quests.song ?? 0) >= 1} onClose={closeModal} onListen={(song) => actions.listenSong(song.title, song.artist)} />;
+      return <JukeboxModal isQuestDone={(data.quests.song ?? 0) >= 1} onClose={closeModal} onListen={(song) => actions.listenSong(song.title, song.artist)} />;
     case "fortune":
       return <FortuneModal suggested={data.fortuneSuggestion} onClose={closeModal} onGoLucky={actions.goLucky} onSeen={actions.seeFortune} />;
     case "travel":
@@ -120,7 +120,7 @@ export function WorldModals({ modal, data, actions }: IWorldModalsProps) {
       return (
         <ConfessModal
           name={modal.name}
-          inSubway={data.scene === "subway"}
+          isInSubway={data.scene === "subway"}
           promiseWith={data.promiseWith}
           outingWith={data.outingWith}
           onClose={closeModal}
@@ -183,8 +183,8 @@ export function WorldModals({ modal, data, actions }: IWorldModalsProps) {
         <MobileMenu
           quests={data.quests}
           unread={data.unread}
-          muted={data.isMuted}
-          notifyOn={data.isNotifyOn}
+          isMuted={data.isMuted}
+          isNotifyOn={data.isNotifyOn}
           onClose={closeModal}
           onHotbar={actions.hotbar}
           onInbox={() => openModal({ kind: "inbox" })}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, type CSSProperties, type ReactNode } from "react";
-import { mmss, type ICinemaState } from "./cinema";
+import { formatMinutesSeconds, type ICinemaState } from "./cinema";
 import { useSyncedYouTube } from "./useSyncedYouTube";
 
 const DEFAULT_LIVE_TEXT = "같이 보는 중";
@@ -71,7 +71,7 @@ export function CinemaScreen({ state, offset, onDuration, className = "cine-scre
               </button>
             )}
             <span className="grow">{isPaused ? "일시정지" : liveText}</span>
-            <span>{mmss(elapsedSec)}</span>
+            <span>{formatMinutesSeconds(elapsedSec)}</span>
           </div>
         </>
       )}

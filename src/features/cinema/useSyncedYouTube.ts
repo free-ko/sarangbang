@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useLatestRef } from "@/shared/hooks";
-import { cinemaSec, type ICinemaState } from "./cinema";
+import { getCinemaPositionSec, type ICinemaState } from "./cinema";
 import { loadYouTube, type IYouTubePlayer } from "./youtube";
 
 const YOUTUBE_PLAYING = 1;
@@ -31,7 +31,7 @@ export function useSyncedYouTube({ hostRef, state, offset, onDuration }: IUseSyn
   const [needsUnmute, setNeedsUnmute] = useState<boolean>(false);
   const [elapsedSec, setElapsedSec] = useState<number>(0);
 
-  const targetSec = () => cinemaSec(stateRef.current, offsetRef.current);
+  const targetSec = () => getCinemaPositionSec(stateRef.current, offsetRef.current);
 
   const sync = () => {
     const player = playerRef.current;

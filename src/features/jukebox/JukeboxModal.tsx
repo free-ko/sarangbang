@@ -27,12 +27,12 @@ const VinylRecord = ({ size, isSpinning = true }: IVinylRecordProps) => (
 const QuestRewardTag = () => <span className="plus">퀘스트 ♥+1</span>;
 
 interface IJukeboxModalProps {
-  questDone: boolean;
+  isQuestDone: boolean;
   onListen: (song: ISong) => void;
   onClose: () => void;
 }
 
-export function JukeboxModal({ questDone, onListen, onClose }: IJukeboxModalProps) {
+export function JukeboxModal({ isQuestDone, onListen, onClose }: IJukeboxModalProps) {
   const [mood, setMood] = useState<TMood | null>(null);
   const [songIndex, setSongIndex] = useState<number>(0);
   const [playingVideoId, setPlayingVideoId] = useState<string | null>(null);
@@ -74,11 +74,11 @@ export function JukeboxModal({ questDone, onListen, onClose }: IJukeboxModalProp
       <div className="actions">
         {song.videoId ? (
           <button type="button" className="btn primary" onClick={handleListenClick}>
-            ▶ 바로 듣기{!questDone && <QuestRewardTag />}
+            ▶ 바로 듣기{!isQuestDone && <QuestRewardTag />}
           </button>
         ) : (
           <a className="btn primary" href={searchUrl(song)} target="_blank" rel="noopener noreferrer" onClick={() => onListen(song)}>
-            유튜브에서 듣기{!questDone && <QuestRewardTag />}
+            유튜브에서 듣기{!isQuestDone && <QuestRewardTag />}
           </a>
         )}
         {mood && (

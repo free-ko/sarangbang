@@ -16,7 +16,7 @@ interface ILonelyModalProps {
 
 export function LonelyModal({ partner, count, onCoffee }: ILonelyModalProps) {
   return (
-    <Modal title={LONELY_TITLE} dark header={false} onClose={onCoffee}>
+    <Modal title={LONELY_TITLE} isDark hasHeader={false} onClose={onCoffee}>
       <span style={{ fontSize: 13, color: "var(--honey)", fontWeight: 700 }}>{LONELY_TITLE}</span>
       <div className="lvstage">
         <div className="a-grow">

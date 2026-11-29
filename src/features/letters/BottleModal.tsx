@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { HeartIcon, Modal, toast } from "@/shared/ui";
 import type { ILoveResult } from "@/shared/supabase";
-import { errorText, getLetter, getRandomLetter, hideLetter, likeLetter, reportLetter, sendReply } from "./api";
+import { letterErrorText, getLetter, getRandomLetter, hideLetter, likeLetter, reportLetter, sendReply } from "./api";
 import { drafts } from "./drafts";
 import { BottleIcon } from "./icons";
 import type { ILetterView } from "./types";
@@ -42,7 +42,7 @@ export function BottleModal(props: TBottleModalProps & IBottleModalCallbacks) {
         setReplyError(null);
         setIsReported(false);
       } catch (error) {
-        setLoadError(errorText(error));
+        setLoadError(letterErrorText(error));
         setLetter(null);
       }
     },
@@ -56,7 +56,7 @@ export function BottleModal(props: TBottleModalProps & IBottleModalCallbacks) {
       setLetter({ ...letter, liked: true, hearts: likeResult.hearts });
       onLove(likeResult, "공감을 눌러서");
     } catch (error) {
-      toast(errorText(error));
+      toast(letterErrorText(error));
     }
   };
 
@@ -83,7 +83,7 @@ export function BottleModal(props: TBottleModalProps & IBottleModalCallbacks) {
       onLove(replyResult, "답장을 써서");
       setLetter(await getLetter(letter.id));
     } catch (error) {
-      setReplyError(errorText(error, REPLY_DAILY_LIMIT_MESSAGE));
+      setReplyError(letterErrorText(error, REPLY_DAILY_LIMIT_MESSAGE));
     } finally {
       setIsSending(false);
     }
@@ -100,7 +100,7 @@ export function BottleModal(props: TBottleModalProps & IBottleModalCallbacks) {
       }
       onClose();
     } catch (error) {
-      toast(errorText(error));
+      toast(letterErrorText(error));
     }
   };
 
@@ -111,7 +111,7 @@ export function BottleModal(props: TBottleModalProps & IBottleModalCallbacks) {
       setIsReported(true);
       toast("신고했어요. 3명이 신고하면 모두에게서 숨겨져요");
     } catch (error) {
-      toast(errorText(error));
+      toast(letterErrorText(error));
     }
   };
 

@@ -107,15 +107,15 @@ export function VillageArt() {
 }
 
 interface INpcBubbleProps {
-  met: boolean;
+  hasMet: boolean;
   ref?: Ref<HTMLDivElement>;
 }
 
-export function NpcBubble({ met, ref }: INpcBubbleProps) {
+export function NpcBubble({ hasMet, ref }: INpcBubbleProps) {
   return (
     <div ref={ref} id="npcBubble" className="abs npc-bubble" style={{ left: 302, top: 214, zIndex: 285, width: 166 }}>
       <div style={{ fontFamily: "var(--display)", fontSize: 13, color: "var(--rose-dark)", marginBottom: 2 }}>사랑방 주인</div>
-      {met ? "또 왔네요! Space를 누르면 사랑방 이야기를 다시 들려줄게요." : "어서 와요! 저한테 와서 Space를 누르면 사랑방 이야기를 들려줄게요."}
+      {hasMet ? "또 왔네요! Space를 누르면 사랑방 이야기를 다시 들려줄게요." : "어서 와요! 저한테 와서 Space를 누르면 사랑방 이야기를 들려줄게요."}
       <svg className="npc-tail" width="16" height="22" viewBox="0 0 16 22" aria-hidden="true">
         <path d="M1 1 L15 11 L1 21" fill="#FFFFFF" stroke="#2B2A33" strokeWidth="2.5" strokeLinejoin="round" />
         <rect x="0" y="3" width="3" height="16" fill="#FFFFFF" />

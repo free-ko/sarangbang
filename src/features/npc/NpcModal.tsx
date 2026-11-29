@@ -1,7 +1,7 @@
 "use client";
 
 import { Modal } from "@/shared/ui";
-import { Ladder, levelOf } from "@/features/growth";
+import { Ladder, getLevelInfo } from "@/features/growth";
 
 interface INpcModalProps {
   love: number;
@@ -11,7 +11,7 @@ interface INpcModalProps {
 }
 
 export function NpcModal({ love, color, onEditProfile, onClose }: INpcModalProps) {
-  const currentLevel = levelOf(love);
+  const currentLevel = getLevelInfo(love);
   return (
     <Modal title="사랑방 주인" sub="사랑방에 온 걸 환영해요" onClose={onClose}>
       <p style={{ margin: 0, lineHeight: 1.7 }}>
@@ -33,9 +33,9 @@ export function NpcModal({ love, color, onEditProfile, onClose }: INpcModalProps
       </div>
       <div className="field">
         <div className="flabel">
-          자라는 단계 · 지금 Lv.{currentLevel.lv} {currentLevel.name}
+          자라는 단계 · 지금 Lv.{currentLevel.level} {currentLevel.name}
         </div>
-        <Ladder current={currentLevel.lv} color={color} />
+        <Ladder current={currentLevel.level} color={color} />
       </div>
       <div className="actions">
         <button type="button" className="btn" onClick={onEditProfile}>

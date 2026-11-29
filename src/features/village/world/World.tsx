@@ -6,7 +6,7 @@ import { chatError, getChat, postChat, useMutedPeers } from "@/features/chat";
 import { useCinemaSync } from "@/features/cinema";
 import { festiveMode } from "@/features/festive";
 import type { TLuckyPlace } from "@/features/fortune";
-import { levelOf, nextOf } from "@/features/growth";
+import { getLevelInfo, getNextLevel } from "@/features/growth";
 import { MeetupModals, useMeetup, type TOutingKind } from "@/features/meetup";
 import { useCafeMusic } from "@/features/music";
 import { npcMetStore } from "@/features/npc";
@@ -78,10 +78,10 @@ let chatSeq = 0;
 
 interface IWorldProps {
   me: IMe;
-  realtime?: boolean;
+  isRealtime?: boolean;
 }
 
-export function World({ me, realtime: isRealtime = true }: IWorldProps) {
+export function World({ me, isRealtime = true }: IWorldProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
   const meRef = useRef<HTMLDivElement>(null);
@@ -118,10 +118,10 @@ export function World({ me, realtime: isRealtime = true }: IWorldProps) {
   const { data: dayPhaseData } = useDayPhase();
   const myStatus = useMyStatus({ me, isRealtime });
   const { love, quests, unread } = myStatus.data;
-  const levelInfo = levelOf(love);
-  const level = levelInfo.lv;
-  const nextLevel = nextOf(levelInfo);
-  const levelPercent = nextLevel ? Math.max(0, Math.min(100, ((love - levelInfo.need) / (nextLevel.need - levelInfo.need)) * 100)) : 100;
+  const levelInfo = getLevelInfo(love);
+  const level = levelInfo.level;
+  const nextLevel = getNextLevel(levelInfo);
+  const levelPercent = nextLevel ? Math.max(0, Math.min(100, ((love - levelInfo.requiredLove) / (nextLevel.requiredLove - levelInfo.requiredLove)) * 100)) : 100;
 
   const addChat = useCallback((kind: string, text: string) => {
     setChat((lines) => [...lines, { id: chatSeq++, kind, text }].slice(-CHAT_KEEP));
@@ -314,7 +314,7 @@ export function World({ me, realtime: isRealtime = true }: IWorldProps) {
     const quest = result.quest_done ? QUESTS.find((candidate) => candidate.id === result.quest_done) : undefined;
     const baseGain = result.love_gained - (quest?.bonus ?? 0);
     const player = engine.data.playerRef.current;
-    const head = headOf(levelOf(result.love_total).lv);
+    const head = headOf(getLevelInfo(result.love_total).level);
     if (baseGain > 0) {
       addNotice(`${reason} 사랑 ${baseGain}개를 먹었어요`);
       floatyAt({ x: player.x + 30, y: player.y - head - FLOATY_LIFT_PX, html: `+${baseGain} 사랑` });
@@ -543,9 +543,9 @@ export function World({ me, realtime: isRealtime = true }: IWorldProps) {
 
   const brag = () => {
     closeModal();
-    addChat(sceneTag(), `${me.nickname}: Lv.${levelInfo.lv} ${levelInfo.name}가 됐어요!`);
-    sayMe({ text: `Lv.${levelInfo.lv} 됐어요!`, durationMs: LEVEL_SPEECH_MS });
-    burstAt({ x: engine.data.playerRef.current.x, y: engine.data.playerRef.current.y - headOf(levelInfo.lv) });
+    addChat(sceneTag(), `${me.nickname}: Lv.${levelInfo.level} ${levelInfo.name}가 됐어요!`);
+    sayMe({ text: `Lv.${levelInfo.level} 됐어요!`, durationMs: LEVEL_SPEECH_MS });
+    burstAt({ x: engine.data.playerRef.current.x, y: engine.data.playerRef.current.y - headOf(levelInfo.level) });
   };
 
   useKeyboardControls({
@@ -679,7 +679,7 @@ export function World({ me, realtime: isRealtime = true }: IWorldProps) {
           {channel.data.peers.map((peer) => (
             <Character key={peer.sid} ref={peerCharacterRef(peer.sid)} name={peer.nickname} level={peer.level} color={peer.color} />
           ))}
-          <Character ref={meRef} name={me.nickname} level={level} color={me.color} me />
+          <Character ref={meRef} name={me.nickname} level={level} color={me.color} isMe />
 
           <div ref={promptRef} className="prompt" hidden>
             <span className="key">{joystick.data.isTouchScreen ? "터치" : "Space"}</span>
@@ -694,11 +694,11 @@ export function World({ me, realtime: isRealtime = true }: IWorldProps) {
             quests={quests}
             map={scene === "village" ? <Minimap meDotRef={mapMeRef} peers={channel.data.peers.map((peer) => peer.sid)} peerDotRef={peerDotRef} /> : null}
             weatherText={weather ? `서울 ${weather.label} ${weather.temp}°` : null}
-            muted={isMuted}
+            isMuted={isMuted}
             onToggleSound={toggleSound}
             onFeedback={() => setModal({ kind: "feedback" })}
             onTour={() => setModal({ kind: "tour" })}
-            notifyOn={isNotifyOn}
+            isNotifyOn={isNotifyOn}
             onToggleNotify={toggleNotify}
             mutedCount={mutedPeers.data.mutedCount}
             onUnmuteAll={social.actions.unmuteAll}

@@ -113,10 +113,10 @@ function getPointOnCurve({ start, control, end }: IGarlandCurve, progress: numbe
 interface IWishTreeProps {
   wishes: IWish[];
   total: number;
-  festive?: boolean;
+  isFestive?: boolean;
 }
 
-export function WishTree({ wishes: allWishes, total, festive = false }: IWishTreeProps) {
+export function WishTree({ wishes: allWishes, total, isFestive = false }: IWishTreeProps) {
   const [shownWishIndex, setShownWishIndex] = useState<number | null>(null);
   const wishes = allWishes.slice(-MAX_ORNAMENTS);
   const stage = treeStage(total);
@@ -208,7 +208,7 @@ export function WishTree({ wishes: allWishes, total, festive = false }: IWishTre
         return (
           <span
             key={wish.id}
-            className={`wish-orn sm${wish.is_mine ? " mine" : ""}${festive ? " festive" : ""}`}
+            className={`wish-orn sm${wish.is_mine ? " mine" : ""}${isFestive ? " festive" : ""}`}
             data-delay={index % 5}
             title={`${wish.author_nickname}: ${wish.body}`}
             style={{ left: ornamentPosition.x, top: ornamentPosition.y, background: wish.color, zIndex: TREE_Z_INDEX + 1 }}

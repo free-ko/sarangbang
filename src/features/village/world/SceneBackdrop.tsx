@@ -42,7 +42,7 @@ export function SceneBackdrop({ scene, npcBubbleRef, hasMetNpc, weather, festive
       {scene === "village" && (
         <div className="scene">
           <VillageArt />
-          <NpcBubble ref={npcBubbleRef} met={hasMetNpc} />
+          <NpcBubble ref={npcBubbleRef} hasMet={hasMetNpc} />
         </div>
       )}
       {scene === "subway" && <SubwayArt />}
@@ -51,7 +51,7 @@ export function SceneBackdrop({ scene, npcBubbleRef, hasMetNpc, weather, festive
         <>
           <CafeArt />
           <CafeMusicArt
-            playing={isPlaying(music.state)}
+            isPlaying={isPlaying(music.state)}
             screen={(screenProps) => (
               <CinemaScreen
                 state={music.state}
@@ -65,14 +65,14 @@ export function SceneBackdrop({ scene, npcBubbleRef, hasMetNpc, weather, festive
           />
         </>
       )}
-      {scene === "street" && <WishTree wishes={wishBoard.wishes} total={wishBoard.total} festive={festive === "christmas"} />}
+      {scene === "street" && <WishTree wishes={wishBoard.wishes} total={wishBoard.total} isFestive={festive === "christmas"} />}
       {hasSky && <SkyBody sky={weather?.sky ?? null} />}
       {weather && hasSky && <WeatherLayer weather={{ ...weather, isDay: isDaytime() }} />}
-      {festive !== "none" && <FestiveLayer scene={scene} mode={festive} snowing={weather?.sky === "snow"} />}
+      {festive !== "none" && <FestiveLayer scene={scene} mode={festive} isSnowing={weather?.sky === "snow"} />}
       {scene === "cinema" && (
         <CinemaArt
           screen={<CinemaScreen state={cinema.state} offset={cinema.offset} onDuration={cinema.onDuration} onTogglePause={cinema.onTogglePause} />}
-          beamOn={isPlaying(cinema.state)}
+          isBeamOn={isPlaying(cinema.state)}
         />
       )}
     </>

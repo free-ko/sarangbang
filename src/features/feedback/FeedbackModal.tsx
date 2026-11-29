@@ -30,7 +30,7 @@ export function FeedbackModal({ isAdmin, onClose }: IFeedbackModalProps) {
       title={view.kind === "write" ? "의견 쓰기" : "의견 게시판"}
       sub={SUBTITLES[view.kind]}
       icon={<FeedbackIcon />}
-      wide={view.kind !== "write"}
+      isWide={view.kind !== "write"}
       onClose={onClose}
       isDirty={() => dirtyRef.current}
     >

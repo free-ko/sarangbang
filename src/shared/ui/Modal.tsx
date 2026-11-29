@@ -9,16 +9,16 @@ interface IModalProps {
   title: ReactNode;
   sub?: ReactNode;
   icon?: ReactNode;
-  wide?: boolean;
-  dark?: boolean;
-  soft?: boolean;
+  isWide?: boolean;
+  isDark?: boolean;
+  isSoft?: boolean;
   onClose: () => void;
   isDirty?: () => boolean;
-  header?: boolean;
+  hasHeader?: boolean;
   children: ReactNode;
 }
 
-export function Modal({ title, sub, icon, wide, dark, soft, onClose, isDirty, header = true, children }: IModalProps) {
+export function Modal({ title, sub, icon, isWide, isDark, isSoft, onClose, isDirty, hasHeader = true, children }: IModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [isConfirming, setIsConfirming] = useState<boolean>(false);
   const requestCloseRef = useRef<() => void>(() => {});
@@ -58,10 +58,10 @@ export function Modal({ title, sub, icon, wide, dark, soft, onClose, isDirty, he
   }, []);
 
   return (
-    <div className={soft ? "modal soft" : "modal"} onPointerDown={handleBackdropPointerDown}>
+    <div className={isSoft ? "modal soft" : "modal"} onPointerDown={handleBackdropPointerDown}>
       <div
         ref={panelRef}
-        className={`panel${wide ? " wide" : ""}${dark ? " dark" : ""}`}
+        className={`panel${isWide ? " wide" : ""}${isDark ? " dark" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-label={typeof title === "string" ? title : undefined}
@@ -77,7 +77,7 @@ export function Modal({ title, sub, icon, wide, dark, soft, onClose, isDirty, he
             </button>
           </div>
         )}
-        {header && (
+        {hasHeader && (
           <div className="mhead">
             {icon}
             <div className="grow">

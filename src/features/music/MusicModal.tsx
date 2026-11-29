@@ -79,7 +79,7 @@ export function MusicModal({ state, offset, duration, people, onChanged, onClose
   );
 
   return (
-    <Modal title="카페에서 같이 음악 듣기" sub={`손님 ${people}명이 같은 곡을 같은 시간으로 들어요`} icon={<NoteIcon />} soft onClose={onClose}>
+    <Modal title="카페에서 같이 음악 듣기" sub={`손님 ${people}명이 같은 곡을 같은 시간으로 들어요`} icon={<NoteIcon />} isSoft onClose={onClose}>
       <div className="reward" style={{ background: hasSong ? "var(--lemon)" : "var(--white)" }}>
         {hasSong ? (
           <span style={{ flex: 1 }}>
@@ -94,7 +94,7 @@ export function MusicModal({ state, offset, duration, people, onChanged, onClose
           state={state}
           offset={offset}
           duration={duration}
-          busy={isBusy}
+          isBusy={isBusy}
           onAction={(action, seconds) => void requestMusicAction(action, { seconds })}
         />
       )}

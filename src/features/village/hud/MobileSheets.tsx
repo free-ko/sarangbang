@@ -37,8 +37,8 @@ function Grid({ items }: IGridProps) {
 interface IMobileMenuProps {
   quests: TQuestProgress;
   unread: number;
-  muted: boolean;
-  notifyOn: boolean;
+  isMuted: boolean;
+  isNotifyOn: boolean;
   onHotbar: (key: THotbarKey) => void;
   onInbox: () => void;
   onFeedback: () => void;
@@ -49,7 +49,7 @@ interface IMobileMenuProps {
   extra?: ReactNode;
 }
 
-export function MobileMenu({ quests, unread, muted, notifyOn, onHotbar, onInbox, onFeedback, onTour, onToggleSound, onToggleNotify, onClose, extra }: IMobileMenuProps) {
+export function MobileMenu({ quests, unread, isMuted, isNotifyOn, onHotbar, onInbox, onFeedback, onTour, onToggleSound, onToggleNotify, onClose, extra }: IMobileMenuProps) {
   const completedQuestCount = QUESTS.filter((quest) => (quests[quest.id] ?? 0) >= quest.goal).length;
   const closeMenuThen = (action: () => void) => () => {
     onClose();
@@ -57,7 +57,7 @@ export function MobileMenu({ quests, unread, muted, notifyOn, onHotbar, onInbox,
   };
 
   return (
-    <Modal title="메뉴" sub="가고 싶은 곳이나 하고 싶은 걸 골라요" soft onClose={onClose}>
+    <Modal title="메뉴" sub="가고 싶은 곳이나 하고 싶은 걸 골라요" isSoft onClose={onClose}>
       <Grid
         items={[
           { icon: "✉️", label: "편지 쓰기", onClick: closeMenuThen(() => onHotbar("1")) },
@@ -80,11 +80,11 @@ export function MobileMenu({ quests, unread, muted, notifyOn, onHotbar, onInbox,
         </div>
       </details>
       <div className="chips">
-        <button type="button" className="btn small" onClick={onToggleSound} aria-pressed={!muted}>
-          {muted ? "🔇 소리 꺼짐" : "🔊 소리 켜짐"}
+        <button type="button" className="btn small" onClick={onToggleSound} aria-pressed={!isMuted}>
+          {isMuted ? "🔇 소리 꺼짐" : "🔊 소리 켜짐"}
         </button>
-        <button type="button" className="btn small" onClick={onToggleNotify} aria-pressed={notifyOn}>
-          {notifyOn ? "🔔 답장 알림 켜짐" : "🔕 답장 알림 켜기"}
+        <button type="button" className="btn small" onClick={onToggleNotify} aria-pressed={isNotifyOn}>
+          {isNotifyOn ? "🔔 답장 알림 켜짐" : "🔕 답장 알림 켜기"}
         </button>
         <button type="button" className="btn small" onClick={closeMenuThen(onTour)}>
           ❓ 둘러보기
@@ -115,12 +115,12 @@ interface IMobileChatProps {
 
 export function MobileChat({ lines, inputRef, onSend, onClose }: IMobileChatProps) {
   return (
-    <Modal title="채팅" sub="지금 같은 장소에 있는 사람들과 이야기해요 (24시간 보관)" soft onClose={onClose}>
+    <Modal title="채팅" sub="지금 같은 장소에 있는 사람들과 이야기해요 (24시간 보관)" isSoft onClose={onClose}>
       <div className="chat m-chat">
         <ChatLines lines={lines} />
       </div>
       <label className="m-chat-input">
-        <ChatInput inputRef={inputRef} onSend={onSend} onDone={() => {}} mobile />
+        <ChatInput inputRef={inputRef} onSend={onSend} onDone={() => {}} isMobile />
       </label>
     </Modal>
   );

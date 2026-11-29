@@ -9,7 +9,7 @@ interface IDjScreenSlotProps {
 }
 
 interface ICafeMusicArtProps {
-  playing: boolean;
+  isPlaying: boolean;
   screen: (props: IDjScreenSlotProps) => ReactNode;
 }
 
@@ -71,7 +71,7 @@ function DjBooth({ isPlaying }: IDjPartProps) {
   );
 }
 
-export function CafeMusicArt({ playing, screen }: ICafeMusicArtProps) {
+export function CafeMusicArt({ isPlaying, screen }: ICafeMusicArtProps) {
   return (
     <>
       <div
@@ -79,12 +79,12 @@ export function CafeMusicArt({ playing, screen }: ICafeMusicArtProps) {
         style={{ left: DJ_SCREEN_BOUNDS.left - 10, top: DJ_SCREEN_BOUNDS.top - 10, width: DJ_SCREEN_BOUNDS.width + 20, height: DJ_SCREEN_BOUNDS.height + 20, zIndex: 300 }}
       />
       {screen({ className: "dj-screen", style: { ...DJ_SCREEN_BOUNDS, zIndex: 301 }, empty: <EmptyScreen /> })}
-      <div className={`abs dj-sign${playing ? " on" : ""}`} style={{ left: DJ_SCREEN_BOUNDS.left + DJ_SCREEN_BOUNDS.width / 2, top: DJ_SCREEN_BOUNDS.top + DJ_SCREEN_BOUNDS.height + 4, zIndex: 302 }}>
+      <div className={`abs dj-sign${isPlaying ? " on" : ""}`} style={{ left: DJ_SCREEN_BOUNDS.left + DJ_SCREEN_BOUNDS.width / 2, top: DJ_SCREEN_BOUNDS.top + DJ_SCREEN_BOUNDS.height + 4, zIndex: 302 }}>
         ♪ ON AIR
       </div>
-      <DjCharacter isPlaying={playing} />
-      <DjBooth isPlaying={playing} />
-      {playing && (
+      <DjCharacter isPlaying={isPlaying} />
+      <DjBooth isPlaying={isPlaying} />
+      {isPlaying && (
         <>
           <span className="abs a-note" style={{ left: 74, top: 300, zIndex: 390, fontSize: 22 }}>
             ♪

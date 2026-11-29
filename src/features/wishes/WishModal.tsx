@@ -12,7 +12,7 @@ import {
   reportWish,
   treeStage,
   WISH_COLORS,
-  wishError,
+  wishErrorText,
   type IWishBoard,
 } from "./wishes";
 
@@ -62,7 +62,7 @@ export function WishModal({ board, isAdmin, onHung, onChanged, onClose }: IWishM
       setBody("");
       onHung(result);
     } catch (error) {
-      setErrorMessage(wishError(error));
+      setErrorMessage(wishErrorText(error));
     } finally {
       setIsBusy(false);
     }
@@ -74,7 +74,7 @@ export function WishModal({ board, isAdmin, onHung, onChanged, onClose }: IWishM
       toast(successMessage);
       onChanged();
     } catch (error) {
-      toast(wishError(error));
+      toast(wishErrorText(error));
     }
   };
 

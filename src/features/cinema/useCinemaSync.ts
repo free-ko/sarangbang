@@ -5,7 +5,7 @@ import { sound } from "@/shared/sound";
 import { useLatestRef } from "@/shared/hooks";
 import { nowMs } from "@/shared/time";
 import { toast } from "@/shared/ui";
-import { cinemaError, cinemaSec, getCinema, mmss, setCinema, type ICinemaState, type TCinemaAction, type TCinemaResponse } from "./cinema";
+import { cinemaError, getCinemaPositionSec, getCinema, formatMinutesSeconds, setCinema, type ICinemaState, type TCinemaAction, type TCinemaResponse } from "./cinema";
 
 const EMPTY_CINEMA: ICinemaState = { video_id: null, started_at: null, paused_at: null };
 const SYNC_INTERVAL_MS = 20_000;
@@ -21,7 +21,7 @@ function inferCinemaAction({ next, previous, offset }: IInferCinemaActionParams)
   if (next.video_id !== previous.video_id) return "play_new";
   if (next.paused_at !== null && previous.paused_at === null) return "pause";
   if (next.paused_at === null && previous.paused_at !== null) return "resume";
-  if (cinemaSec(next, offset) < RESTART_THRESHOLD_SEC) return "restart";
+  if (getCinemaPositionSec(next, offset) < RESTART_THRESHOLD_SEC) return "restart";
   return "seek";
 }
 
@@ -52,7 +52,7 @@ export function useCinemaSync({ isWatching, onBroadcast, onNotice }: IUseCinemaS
     }
     if (action === "pause") return toast("일시정지했어요. 모두의 화면이 같이 멈춰요");
     if (action === "resume") return toast("다시 재생해요. 모두의 화면이 같이 움직여요");
-    if (action === "seek") return toast(`${mmss(cinemaSec(next, offset))}로 옮겼어요. 모두의 화면이 같이 움직여요`);
+    if (action === "seek") return toast(`${formatMinutesSeconds(getCinemaPositionSec(next, offset))}로 옮겼어요. 모두의 화면이 같이 움직여요`);
     toast("처음부터 다시 봐요");
   };
 

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { World } from "@/features/village";
-import { levelOf } from "@/features/growth";
+import { getLevelInfo } from "@/features/growth";
 import { Toaster } from "@/shared/ui";
 import type { IMe } from "@/features/profile";
 
@@ -22,7 +22,7 @@ async function DevWorld({ searchParams }: IDevWorldProps) {
     nickname: typeof name === "string" ? name : DEFAULT_NICKNAME,
     color: (typeof color === "string" ? `#${color}` : DEFAULT_COLOR) as IMe["color"],
     love,
-    level: levelOf(love).lv,
+    level: getLevelInfo(love).level,
     is_admin: false,
   };
   return (
@@ -33,7 +33,7 @@ async function DevWorld({ searchParams }: IDevWorldProps) {
           진짜 사랑방으로
         </Link>
       </div>
-      <World me={me} realtime={realtimeParam === REALTIME_ON} />
+      <World me={me} isRealtime={realtimeParam === REALTIME_ON} />
     </>
   );
 }

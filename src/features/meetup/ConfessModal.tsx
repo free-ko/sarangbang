@@ -14,7 +14,7 @@ const REPORT_REASON_MAX_LENGTH = 100;
 
 interface IConfessModalProps {
   name: string;
-  inSubway: boolean;
+  isInSubway: boolean;
   promiseWith: string | null;
   outingWith: string | null;
   onConfess: (line: string) => void;
@@ -26,12 +26,12 @@ interface IConfessModalProps {
   onClose: () => void;
 }
 
-export function ConfessModal({ name, inSubway, promiseWith, outingWith, onConfess, onPromise, onOuting, onMusic, onMute, onReport, onClose }: IConfessModalProps) {
+export function ConfessModal({ name, isInSubway, promiseWith, outingWith, onConfess, onPromise, onOuting, onMusic, onMute, onReport, onClose }: IConfessModalProps) {
   const [ownLine, setOwnLine] = useState<string>("");
   const [isReporting, setIsReporting] = useState<boolean>(false);
   const [reportReason, setReportReason] = useState<string>("");
   const [hasEmptyLineError, setHasEmptyLineError] = useState<boolean>(false);
-  const confessLineGroups = inSubway ? [SUBWAY_LINE_GROUP, COMMON_LINE_GROUP] : [COMMON_LINE_GROUP, SUBWAY_LINE_GROUP];
+  const confessLineGroups = isInSubway ? [SUBWAY_LINE_GROUP, COMMON_LINE_GROUP] : [COMMON_LINE_GROUP, SUBWAY_LINE_GROUP];
 
   const handleOwnLineSend = () => {
     const trimmedLine = ownLine.trim();

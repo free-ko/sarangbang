@@ -35,7 +35,7 @@ const MEETUP_ERROR_MESSAGES: Record<string, string> = {
 const UNKNOWN_RPC_ERROR_MESSAGE = "잠시 뒤에 다시 시도해 주세요";
 const NETWORK_ERROR_MESSAGE = "연결이 불안정해요. 잠시 뒤에 다시 시도해 주세요";
 
-export function meetupError(error: unknown) {
+export function meetupErrorText(error: unknown) {
   if (error instanceof RpcError) return MEETUP_ERROR_MESSAGES[error.code] ?? UNKNOWN_RPC_ERROR_MESSAGE;
   return NETWORK_ERROR_MESSAGE;
 }

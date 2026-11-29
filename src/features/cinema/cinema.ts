@@ -19,7 +19,7 @@ export const youtubeId = (url: string) => url.trim().match(YOUTUBE_VIDEO_ID_PATT
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
 
-export function cinemaSec(cinema: ICinemaState, serverOffsetMs: number) {
+export function getCinemaPositionSec(cinema: ICinemaState, serverOffsetMs: number) {
   if (!cinema.video_id || cinema.started_at === null) return 0;
   const endAt = cinema.paused_at ?? Date.now() + serverOffsetMs;
   return Math.max(0, (endAt - cinema.started_at) / MS_PER_SECOND);
@@ -27,7 +27,7 @@ export function cinemaSec(cinema: ICinemaState, serverOffsetMs: number) {
 
 const toTwoDigits = (value: number) => String(value).padStart(2, "0");
 
-export const mmss = (totalSeconds: number) =>
+export const formatMinutesSeconds = (totalSeconds: number) =>
   `${toTwoDigits(Math.floor(totalSeconds / SECONDS_PER_MINUTE))}:${toTwoDigits(Math.floor(totalSeconds) % SECONDS_PER_MINUTE)}`;
 
 export const REACTIONS = ["♥ 설레요", "ㅋㅋㅋ", "ㅠㅠ 감동", "와…"];

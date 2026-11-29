@@ -5,9 +5,9 @@ import { Modal } from "@/shared/ui";
 import { PlaybackControls, type TPlaybackAction } from "./PlaybackControls";
 import {
   cinemaError,
-  cinemaSec,
+  getCinemaPositionSec,
   INVALID_YOUTUBE_LINK_MESSAGE,
-  mmss,
+  formatMinutesSeconds,
   REACTIONS,
   seekCinema,
   setCinema,
@@ -104,7 +104,7 @@ export function CinemaModal({ state, offset, duration, people, dateWith, onChang
       title={dateWith ? "둘이서 영화 보기" : "사랑방 영화관"}
       sub={dateWith ? `${dateWith}님과 커플석에 나란히 앉았어요` : `관객 ${people}명이 같은 영상을 같은 시간으로 함께 봐요`}
       icon={<FilmIcon />}
-      soft
+      isSoft
       onClose={onClose}
     >
       <div className="reward" style={{ background: hasVideo ? "var(--lemon)" : "var(--white)" }}>
@@ -113,7 +113,7 @@ export function CinemaModal({ state, offset, duration, people, dateWith, onChang
             <span style={{ flex: 1 }}>
               <b>{isPaused ? "일시정지" : "상영 중"}</b> · 영상 {state.video_id}
             </span>
-            <b>{mmss(cinemaSec(state, offset))}</b>
+            <b>{formatMinutesSeconds(getCinemaPositionSec(state, offset))}</b>
           </>
         ) : (
           <span>아직 상영 중인 영상이 없어요. 유튜브 링크를 올리면 바로 상영해요.</span>
@@ -146,7 +146,7 @@ export function CinemaModal({ state, offset, duration, people, dateWith, onChang
       )}
       {hasVideo && (
         <>
-          <PlaybackControls state={state} offset={offset} duration={duration} busy={isBusy} onAction={handlePlaybackAction} />
+          <PlaybackControls state={state} offset={offset} duration={duration} isBusy={isBusy} onAction={handlePlaybackAction} />
           <a className="btn small" style={{ alignSelf: "flex-start" }} href={`${YOUTUBE_WATCH_URL}${state.video_id}`} target="_blank" rel="noopener noreferrer">
             유튜브에서 열기
           </a>

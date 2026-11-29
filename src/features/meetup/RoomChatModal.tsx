@@ -7,25 +7,25 @@ import { OUTINGS, ROOM_QUICK, type TOutingKind } from "./lines";
 
 const MESSAGE_MAX_LENGTH = 60;
 
-export interface IRoomMsg {
+export interface IRoomMessage {
   id: number;
-  me: boolean;
+  isMine: boolean;
   text: string;
 }
 
 interface IRoomChatModalProps {
   partner: string;
   spotName: string;
-  log: IRoomMsg[];
+  log: IRoomMessage[];
   asked: TOutingKind | null;
-  outingLocked: boolean;
+  isOutingLocked: boolean;
   onSend: (text: string) => void;
   onAskOuting: (kind: TOutingKind) => void;
   onAnswerOuting: (isAccepted: boolean) => void;
   onLeave: (isBlocking: boolean) => void;
 }
 
-export function RoomChatModal({ partner, spotName, log, asked, outingLocked, onSend, onAskOuting, onAnswerOuting, onLeave }: IRoomChatModalProps) {
+export function RoomChatModal({ partner, spotName, log, asked, isOutingLocked, onSend, onAskOuting, onAnswerOuting, onLeave }: IRoomChatModalProps) {
   const [draftText, setDraftText] = useState<string>("");
   const [isBlockingPartner, setIsBlockingPartner] = useState<boolean>(false);
   const messageLogRef = useRef<HTMLDivElement>(null);
@@ -53,11 +53,11 @@ export function RoomChatModal({ partner, spotName, log, asked, outingLocked, onS
   );
 
   return (
-    <Modal title="둘만의 자리" sub={`${partner}님과 ${spotName} · 다른 사람은 이 대화를 볼 수 없어요`} icon={<LockIcon />} soft onClose={() => onLeave(isBlockingPartner)}>
+    <Modal title="둘만의 자리" sub={`${partner}님과 ${spotName} · 다른 사람은 이 대화를 볼 수 없어요`} icon={<LockIcon />} isSoft onClose={() => onLeave(isBlockingPartner)}>
       <div ref={messageLogRef} style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 240, overflow: "auto", padding: 4 }} aria-live="polite">
         {log.length ? (
           log.map((message) => (
-            <div key={message.id} className={`msg ${message.me ? "me" : "you"}`}>
+            <div key={message.id} className={`msg ${message.isMine ? "me" : "you"}`}>
               {message.text}
             </div>
           ))
@@ -109,7 +109,7 @@ export function RoomChatModal({ partner, spotName, log, asked, outingLocked, onS
         <div className="flabel">같이 나가자고 하기</div>
         <div className="chips">
           {(Object.keys(OUTINGS) as TOutingKind[]).map((outingKind) => (
-            <button key={outingKind} type="button" className="chip line" disabled={outingLocked || !!asked} onClick={() => onAskOuting(outingKind)}>
+            <button key={outingKind} type="button" className="chip line" disabled={isOutingLocked || !!asked} onClick={() => onAskOuting(outingKind)}>
               {OUTINGS[outingKind].ask}
             </button>
           ))}

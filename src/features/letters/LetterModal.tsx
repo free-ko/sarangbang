@@ -3,7 +3,7 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { HeartIcon, Modal } from "@/shared/ui";
 import type { ILoveResult } from "@/shared/supabase";
-import { sendLetter, errorText } from "./api";
+import { sendLetter, letterErrorText } from "./api";
 import { drafts } from "./drafts";
 import { MailboxIcon } from "./icons";
 import { CATEGORIES, type TCategory } from "./types";
@@ -59,7 +59,7 @@ export function LetterModal({ nickname, onClose, onSent }: ILetterModalProps) {
       drafts.clearLetter();
       onSent(result);
     } catch (error) {
-      setErrorMessage(errorText(error, LETTER_DAILY_LIMIT_MESSAGE));
+      setErrorMessage(letterErrorText(error, LETTER_DAILY_LIMIT_MESSAGE));
       setIsSending(false);
     }
   };

@@ -68,15 +68,15 @@ function ChristmasLights({ y }: IChristmasLightsProps) {
 interface IFestiveLayerProps {
   scene: TSceneId;
   mode: Exclude<TFestiveMode, "none">;
-  snowing: boolean;
+  isSnowing: boolean;
 }
 
-export function FestiveLayer({ scene, mode, snowing }: IFestiveLayerProps) {
+export function FestiveLayer({ scene, mode, isSnowing }: IFestiveLayerProps) {
   const isOutdoor = scene === "village" || scene === "street";
   if (!isOutdoor) return null;
   return (
     <div className="wx" aria-hidden="true" style={{ zIndex: 2945 }}>
-      {!snowing && <div className="wx-fill wx-snow" style={{ opacity: 0.55 }} />}
+      {!isSnowing && <div className="wx-fill wx-snow" style={{ opacity: 0.55 }} />}
       <ChristmasLights y={scene === "street" ? 60 : 96} />
       {scene === "street" && mode === "christmas" && (
         <div className="xmas-banner" style={{ left: 640, top: 18 }}>

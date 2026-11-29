@@ -44,7 +44,7 @@ export const unhideAll = () => callRpc<{ ok: true }>("unhide_all");
 export const reportLetter = (letterId: string) => callRpc<{ ok: true }>("report_letter", { p_letter_id: letterId });
 export const getMyLetters = () => callRpc<ILetterView[]>("get_my_letters");
 
-export function errorText(error: unknown, dailyLimitMessage = DEFAULT_DAILY_LIMIT_MESSAGE): string {
+export function letterErrorText(error: unknown, dailyLimitMessage = DEFAULT_DAILY_LIMIT_MESSAGE): string {
   if (!(error instanceof RpcError)) return NETWORK_ERROR_MESSAGE;
   if (error.code === DAILY_LIMIT_CODE) return dailyLimitMessage;
   return ERROR_MESSAGES[error.code] ?? UNKNOWN_RPC_ERROR_MESSAGE;
