@@ -50,10 +50,10 @@ export function BottleModal(props: TBottleModalProps & IBottleModalCallbacks) {
   );
 
   const handleLikeClick = async () => {
-    if (!letter || letter.liked || letter.is_mine) return;
+    if (!letter || letter.is_liked || letter.is_mine) return;
     try {
       const likeResult = await likeLetter(letter.id);
-      setLetter({ ...letter, liked: true, hearts: likeResult.hearts });
+      setLetter({ ...letter, is_liked: true, hearts: likeResult.hearts });
       onLove(likeResult, "공감을 눌러서");
     } catch (error) {
       toast(letterErrorText(error));
@@ -155,13 +155,13 @@ export function BottleModal(props: TBottleModalProps & IBottleModalCallbacks) {
             <button
               type="button"
               className="btn small"
-              aria-pressed={letter.liked}
-              style={{ borderRadius: 999, background: letter.liked ? "var(--rose-soft)" : "var(--white)" }}
+              aria-pressed={letter.is_liked}
+              style={{ borderRadius: 999, background: letter.is_liked ? "var(--rose-soft)" : "var(--white)" }}
               disabled={letter.is_mine}
               onClick={handleLikeClick}
             >
-              <HeartIcon size={18} className={letter.liked ? undefined : "a-beat"} />
-              {letter.liked ? "공감했어요" : "나도 공감해요"} · {letter.hearts}
+              <HeartIcon size={18} className={letter.is_liked ? undefined : "a-beat"} />
+              {letter.is_liked ? "공감했어요" : "나도 공감해요"} · {letter.hearts}
             </button>
           </div>
 

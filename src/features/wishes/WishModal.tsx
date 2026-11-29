@@ -132,7 +132,7 @@ export function WishModal({ board, isAdmin, onHung, onChanged, onClose }: IWishM
             <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
               <b className="who">{wish.author_nickname}</b> {wish.body}
             </span>
-            {!wish.is_mine && !wish.reported && (
+            {!wish.is_mine && !wish.is_reported && (
               <button type="button" className="btn small" onClick={() => runWishAction(() => reportWish(wish.id), "신고했어요. 3명이 신고하면 모두에게서 숨겨요")}>
                 신고
               </button>

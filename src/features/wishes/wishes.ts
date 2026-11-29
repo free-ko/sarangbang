@@ -1,6 +1,6 @@
 import { callRpc, RpcError, type ILoveResult } from "@/shared/supabase";
 
-export interface IWish { id: string; body: string; author_nickname: string; color: string; is_mine: boolean; reported: boolean }
+export interface IWish { id: string; body: string; author_nickname: string; color: string; is_mine: boolean; is_reported: boolean }
 export interface IWishBoard { wishes: IWish[]; total: number; today_mine: number }
 type THangWishResult = ILoveResult & { wish_id: string };
 interface IOkResult { ok: true }

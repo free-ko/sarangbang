@@ -28,11 +28,11 @@ export function useFeedbackPost(postId: string) {
   const [isSending, setIsSending] = useState<boolean>(false);
 
   const like = async () => {
-    if (!post || post.liked || post.is_mine) return;
+    if (!post || post.is_liked || post.is_mine) return;
     try {
       const result = await likeFeedback(post.id);
-      if (result.hot && !post.hot) toast("공감 5개가 모여 HOT 의견이 됐어요");
-      setPost({ ...post, liked: true, likes: result.likes, hot: result.hot });
+      if (result.is_hot && !post.is_hot) toast("공감 5개가 모여 HOT 의견이 됐어요");
+      setPost({ ...post, is_liked: true, likes: result.likes, is_hot: result.is_hot });
     } catch (likeError) {
       toast(feedbackErrorText(likeError));
     }

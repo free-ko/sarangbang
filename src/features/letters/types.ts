@@ -26,7 +26,7 @@ export interface ILetterView {
   hearts: number;
   reply_count: number;
   is_mine: boolean;
-  liked: boolean;
+  is_liked: boolean;
   replies?: IReplyView[] | null;
   // [백엔드]: new_replies는 get_my_letters 응답에만 있어요. 마지막으로 편지함을 연 뒤 새로 달린 답장 수예요.
   new_replies?: number;

@@ -31,9 +31,9 @@ export interface IFeedbackView {
   status: TFeedbackStatus;
   likes: number;
   comment_count: number;
-  hot: boolean;
+  is_hot: boolean;
   is_mine: boolean;
-  liked: boolean;
+  is_liked: boolean;
   comments?: IFeedbackComment[] | null;
 }
 
@@ -57,7 +57,7 @@ interface ICreateFeedbackParams {
 export const createFeedback = ({ category, title, body }: ICreateFeedbackParams) =>
   callRpc<{ post_id: string }>("create_feedback", { p_category: category, p_title: title, p_body: body });
 export const commentFeedback = (id: string, body: string) => callRpc<IFeedbackView>("comment_feedback", { p_post_id: id, p_body: body });
-export const likeFeedback = (id: string) => callRpc<{ likes: number; hot: boolean }>("like_feedback", { p_post_id: id });
+export const likeFeedback = (id: string) => callRpc<{ likes: number; is_hot: boolean }>("like_feedback", { p_post_id: id });
 export const hideFeedback = (id: string) => callRpc("hide_feedback", { p_post_id: id });
 export const unhideFeedbackAll = () => callRpc("unhide_feedback_all");
 export const reportFeedback = (id: string) => callRpc("report_feedback", { p_post_id: id });

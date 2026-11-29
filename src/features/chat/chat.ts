@@ -42,7 +42,7 @@ export const adminUserReports = (limit = ADMIN_REPORT_LIMIT) =>
 export const getChat = (scene: TSceneId) => callRpc<IChatRecord[]>("get_chat", { p_scene: scene });
 
 export const adminListChat = (limit = ADMIN_CHAT_LIMIT) =>
-  callRpc<{ id: number; scene: TSceneId; nickname: string; body: string; deleted: boolean }[]>("admin_list_chat", { p_limit: limit });
+  callRpc<{ id: number; scene: TSceneId; nickname: string; body: string; is_deleted: boolean }[]>("admin_list_chat", { p_limit: limit });
 export const adminDeleteChat = (id: number) => callRpc<{ ok: true }>("admin_delete_chat", { p_id: id });
 
 const CHAT_ERROR_MESSAGES: Record<string, string> = {

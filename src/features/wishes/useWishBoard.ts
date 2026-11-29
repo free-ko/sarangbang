@@ -17,7 +17,7 @@ function previewBoard(): IWishBoard {
     author_nickname: "설레는 펭귄",
     color: WISH_COLORS[index % WISH_COLORS.length],
     is_mine: index % PREVIEW_MINE_EVERY === 0,
-    reported: false,
+    is_reported: false,
   }));
   return { wishes, total, today_mine: 0 };
 }

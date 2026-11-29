@@ -13,7 +13,7 @@ interface IAdminReply {
   id: string;
   body: string;
   author_nickname: string;
-  deleted: boolean;
+  is_deleted: boolean;
 }
 
 interface IAdminLetter {
@@ -24,7 +24,7 @@ interface IAdminLetter {
   hearts: number;
   report_count: number;
   hidden_by_reports: boolean;
-  deleted: boolean;
+  is_deleted: boolean;
   replies: IAdminReply[];
 }
 
@@ -38,13 +38,13 @@ const DELETE_ACTIONS: Record<TDeleteTarget, { confirmMessage: string; rpcName: s
 };
 
 function markLetterDeleted(letters: IAdminLetter[], letterId: string): IAdminLetter[] {
-  return letters.map((letter) => (letter.id === letterId ? { ...letter, deleted: true } : letter));
+  return letters.map((letter) => (letter.id === letterId ? { ...letter, is_deleted: true } : letter));
 }
 
 function markReplyDeleted(letters: IAdminLetter[], replyId: string): IAdminLetter[] {
   return letters.map((letter) => ({
     ...letter,
-    replies: letter.replies.map((reply) => (reply.id === replyId ? { ...reply, deleted: true } : reply)),
+    replies: letter.replies.map((reply) => (reply.id === replyId ? { ...reply, is_deleted: true } : reply)),
   }));
 }
 
@@ -116,7 +116,7 @@ export function AdminBoard() {
       {!letters && !errorMessage && <p className="small">불러오는 중이에요…</p>}
       {letters?.length === 0 && <p>아직 편지가 없어요.</p>}
       {letters?.map((letter) => (
-        <div key={letter.id} className="card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10, opacity: letter.deleted ? 0.5 : 1 }}>
+        <div key={letter.id} className="card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10, opacity: letter.is_deleted ? 0.5 : 1 }}>
           <div className="row-between">
             <span style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
               <span className="tagpill">{letter.category}</span>
@@ -126,7 +126,7 @@ export function AdminBoard() {
                 </span>
               )}
               {letter.hidden_by_reports && <span className="status">신고로 숨김</span>}
-              {letter.deleted && <span className="status">지움</span>}
+              {letter.is_deleted && <span className="status">지움</span>}
             </span>
             <span className="small">
               {letter.author_nickname} · 공감 {letter.hearts}
@@ -136,22 +136,22 @@ export function AdminBoard() {
             {letter.body}
           </div>
           {letter.replies.map((reply) => (
-            <div key={reply.id} className="reply row-between" style={{ background: "var(--white)", opacity: reply.deleted ? 0.5 : 1 }}>
+            <div key={reply.id} className="reply row-between" style={{ background: "var(--white)", opacity: reply.is_deleted ? 0.5 : 1 }}>
               <span style={{ flex: 1, minWidth: 0 }}>
                 {reply.body}
                 <div className="who">
                   {reply.author_nickname}
-                  {reply.deleted ? " · 지움" : ""}
+                  {reply.is_deleted ? " · 지움" : ""}
                 </div>
               </span>
-              {!reply.deleted && (
+              {!reply.is_deleted && (
                 <button type="button" className="btn small" onClick={() => handleDelete("reply", reply.id)}>
                   답장 지우기
                 </button>
               )}
             </div>
           ))}
-          {!letter.deleted && (
+          {!letter.is_deleted && (
             <div className="actions">
               <button type="button" className="btn small" onClick={() => handleDelete("letter", letter.id)}>
                 편지 지우기

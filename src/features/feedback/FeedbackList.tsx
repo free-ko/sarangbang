@@ -77,7 +77,7 @@ export function FeedbackList({ onWrite, onOpen }: IFeedbackListProps) {
               <span className="tagpill" style={{ padding: "2px 8px" }}>
                 {post.category}
               </span>
-              {post.hot && <span className="hot">HOT</span>}
+              {post.is_hot && <span className="hot">HOT</span>}
               <StatusPill status={post.status} />
               {post.is_mine && (
                 <span className="lvtag" style={{ background: "var(--rose)" }}>

@@ -44,7 +44,7 @@ export default async function feedbackTest({ rpc, check, addUser }) {
   for (const u of [C, E, F]) await rpc(u, "like_feedback", [P]);
   check("공감 4개면 HOT 아님", (await rpc(B, "get_feedback", ["hot", 20, 0])).data.length === 0);
   const hot = (await rpc(G, "like_feedback", [P])).data;
-  check("공감 5개면 HOT", hot.hot === true && (await rpc(B, "get_feedback", ["hot", 20, 0])).data.length === 1, hot);
+  check("공감 5개면 HOT", hot.is_hot === true && (await rpc(B, "get_feedback", ["hot", 20, 0])).data.length === 1, hot);
   check("종류 탭", (await rpc(B, "get_feedback", ["아이디어", 20, 0])).data.length === 1 && (await rpc(B, "get_feedback", ["건의", 20, 0])).data.length === 0);
 
   console.log("\n[운영자]");

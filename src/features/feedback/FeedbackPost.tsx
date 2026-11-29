@@ -81,7 +81,7 @@ export function FeedbackPost({ postId, isAdmin, dirtyRef, onBack }: IFeedbackPos
         <span className="tagpill" style={{ padding: "2px 8px" }}>
           {post.category}
         </span>
-        {post.hot && <span className="hot">HOT</span>}
+        {post.is_hot && <span className="hot">HOT</span>}
         <StatusPill status={post.status} />
       </div>
       <h3 style={{ margin: 0, fontFamily: "var(--display)", fontWeight: 400, fontSize: 24, textWrap: "balance", overflowWrap: "anywhere" }}>{post.title}</h3>
@@ -93,13 +93,13 @@ export function FeedbackPost({ postId, isAdmin, dirtyRef, onBack }: IFeedbackPos
         <button
           type="button"
           className="btn small"
-          aria-pressed={post.liked}
-          style={{ borderRadius: 999, background: post.liked ? "var(--rose-soft)" : "var(--white)" }}
+          aria-pressed={post.is_liked}
+          style={{ borderRadius: 999, background: post.is_liked ? "var(--rose-soft)" : "var(--white)" }}
           disabled={post.is_mine}
           onClick={actions.like}
         >
           <HeartIcon size={18} />
-          {post.liked ? "공감했어요" : "공감"} · {post.likes}
+          {post.is_liked ? "공감했어요" : "공감"} · {post.likes}
         </button>
         {isAdmin && <AdminTools post={post} onChanged={actions.setPost} onDeleted={onBack} />}
       </div>

@@ -41,11 +41,11 @@ export function ChatAdmin() {
         {!rows && <p className="small">불러오는 중이에요…</p>}
         {rows?.length === 0 && <p className="small">최근 채팅이 없어요.</p>}
         {rows?.map((row) => (
-          <div key={row.id} className="row-between" style={{ gap: 10, opacity: row.deleted ? 0.45 : 1 }}>
+          <div key={row.id} className="row-between" style={{ gap: 10, opacity: row.is_deleted ? 0.45 : 1 }}>
             <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
               <span className="tagpill">{CHAT_TAG[row.scene]}</span> <b>{row.nickname}</b> {row.body}
             </span>
-            {!row.deleted && (
+            {!row.is_deleted && (
               <button type="button" className="btn small" onClick={() => handleDeleteClick(row.id)}>
                 지우기
               </button>
