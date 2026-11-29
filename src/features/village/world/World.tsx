@@ -1,86 +1,43 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type Ref } from "react";
-import type { Me } from "@/features/profile/types";
-import { ProfileModal } from "@/features/profile/ProfileModal";
-import { NpcModal } from "@/features/npc/NpcModal";
-import { LetterModal } from "@/features/letters/LetterModal";
-import { BottleModal } from "@/features/letters/BottleModal";
-import { BoardModal } from "@/features/letters/BoardModal";
-import { InboxModal } from "@/features/letters/InboxModal";
-import { FeedbackModal } from "@/features/feedback/FeedbackModal";
-import { LevelUpModal } from "@/features/growth/LevelUpModal";
-import { levelOf, nextOf } from "@/features/growth/levels";
-import { JukeboxModal } from "@/features/jukebox/JukeboxModal";
-import { FortuneModal } from "@/features/fortune/FortuneModal";
-import type { LuckyPlace } from "@/features/fortune/fortune";
-import { TravelModal } from "@/features/travel/TravelModal";
-import { ConfessModal } from "@/features/meetup/ConfessModal";
-import { ReplyModal } from "@/features/meetup/ReplyModal";
-import { GOOD_REPLIES } from "@/features/meetup/lines";
-import { useMeetup } from "@/features/meetup/useMeetup";
-import { CinemaModal } from "@/features/cinema/CinemaModal";
-import { CinemaScreen } from "@/features/cinema/CinemaScreen";
-import { cinemaError, cinemaSec, getCinema, mmss, setCinema, type CinemaAction, type CinemaResponse, type CinemaState } from "@/features/cinema/cinema";
-import { QUESTS, type QuestProgress } from "@/features/quests/quests";
-import { useWeather } from "@/features/weather/weather";
-import { EMPTY_MUSIC, getMusic, setMusic, type MusicAction, type MusicResponse, type MusicState } from "@/features/music/music";
-import { MusicModal } from "@/features/music/MusicModal";
-import { CafeMusicArt } from "@/features/music/CafeMusicArt";
-import { OfferModal } from "@/features/meetup/OfferModal";
-import { chatError, getChat, muteSid, mutedSids, postChat, replyConfess as replyConfessRpc, reportSid, sendConfess, unmuteAll } from "@/features/chat/chat";
-import { usePrivateChannel } from "../realtime/usePrivateChannel";
-import { useLobby } from "../realtime/useLobby";
+import { BUMP_DIST, CHAR_SIZE, CHAT_TAG, COMPACT_WIDTH, CONFESS_DIST, COUPLE, COUPLE_KEEP_OUT, HOTKEY_TARGETS, ROOM_KEEP_OUT, SPOTS, WORLD_H, WORLD_W, arriveMsg, arrivePos, charDistance, peopleText, type TSceneId, type TSpotId, type TZoneId } from "@/entities/scene";
+import { chatError, getChat, muteSid, mutedSids, postChat, replyConfess as replyConfessRpc, reportSid, sendConfess, unmuteAll } from "@/features/chat";
+import { CinemaModal, CinemaScreen, cinemaError, cinemaSec, getCinema, mmss, setCinema, type ICinemaState, type TCinemaAction, type TCinemaResponse } from "@/features/cinema";
+import { FeedbackModal } from "@/features/feedback";
+import { FestiveLayer, festiveMode } from "@/features/festive";
+import { FortuneModal, type TLuckyPlace } from "@/features/fortune";
+import { LevelUpModal, levelOf, nextOf } from "@/features/growth";
+import { JukeboxModal } from "@/features/jukebox";
+import { BoardModal, BottleModal, InboxModal, LetterModal } from "@/features/letters";
+import { ConfessModal, GOOD_REPLIES, OfferModal, ReplyModal, useMeetup } from "@/features/meetup";
+import { CafeMusicArt, EMPTY_MUSIC, MusicModal, getMusic, setMusic, type TMusicAction, type TMusicResponse, type TMusicState } from "@/features/music";
+import { NpcModal } from "@/features/npc";
+import { ProfileModal, type IMe } from "@/features/profile";
+import { QUESTS, type TQuestProgress } from "@/features/quests";
+import { TourModal, tourDone } from "@/features/tour";
+import { TravelModal } from "@/features/travel";
+import { SkyBody, WeatherLayer, isDaytime, timeOfDay, useWeather } from "@/features/weather";
+import { WishModal, WishTree, getWishes, type IWishBoard } from "@/features/wishes";
+import { CharacterSvg } from "@/shared/character";
 import { notifyIfHidden, notifyStore } from "@/shared/notify";
-import { TourModal, tourDone } from "@/features/tour/TourModal";
-import { FestiveLayer, festiveMode } from "@/features/festive/FestiveLayer";
-import { WishTree } from "@/features/wishes/WishTree";
-import { WishModal } from "@/features/wishes/WishModal";
-import { getWishes, type WishBoard } from "@/features/wishes/wishes";
-import { WeatherLayer } from "@/features/weather/WeatherLayer";
-import { isDaytime, SkyBody, timeOfDay } from "@/features/weather/SkyBody";
-import { callRpc, type LoveResult } from "@/shared/supabase/rpc";
-import { mutedStore, sound } from "@/shared/sound/sound";
-import { heartHtml } from "@/shared/ui/icons";
-import { toast } from "@/shared/ui/toast";
+import { usePrivateChannel } from "@/shared/realtime";
+import { mutedStore, sound } from "@/shared/sound";
+import { callRpc, type ILoveResult } from "@/shared/supabase";
 import { nowMs, perfMs, random } from "@/shared/time";
-import {
-  arriveMsg,
-  arrivePos,
-  BUMP_DIST,
-  CHAR_SIZE,
-  CHAT_TAG,
-  COMPACT_WIDTH,
-  CONFESS_DIST,
-  COUPLE,
-  COUPLE_KEEP_OUT,
-  HOTKEY_TARGETS,
-  peopleText,
-  ROOM_KEEP_OUT,
-  SPOTS,
-  WORLD_H,
-  WORLD_W,
-  type SceneId,
-  type SpotId,
-  type ZoneId,
-} from "./constants";
-import { charDistance } from "./collision";
-import { VillageArt, NpcBubble } from "./VillageArt";
-import { CafeArt, CinemaArt, StreetArt, SubwayArt } from "./SceneArt";
+import { heartHtml, toast } from "@/shared/ui";
+import { ChatBox, Hotbar, HudDock, LevelChip, Minimap, MobileChat, MobileMenu, TopBar, type IChatLine, type TDockPanel, type THotbarKey } from "../hud";
+import { useLobby, useVillageChannel, type IPeerMeta } from "../realtime";
+import { CafeArt } from "./CafeArt";
 import { Character } from "./Character";
+import { CinemaArt } from "./CinemaArt";
 import { bigHeart, burstHearts, floaty, say } from "./effects";
-import { useGameLoop, type Dir, type PromptOverride } from "./useGameLoop";
-import { useVillageChannel, type PeerMeta } from "../realtime/useVillageChannel";
-import { TopBar } from "../hud/TopBar";
-import { LevelChip } from "../hud/LevelCard";
-import { Minimap } from "../hud/Minimap";
-import { HudDock, type DockPanel } from "../hud/HudDock";
-import { MobileChat, MobileMenu } from "../hud/MobileSheets";
-import { CharacterSvg } from "@/shared/character/CharacterSvg";
-import { ChatBox, type ChatLine } from "../hud/Chat";
-import { Hotbar, type HotbarKey } from "../hud/Hotbar";
+import { StreetArt } from "./StreetArt";
+import { SubwayArt } from "./SubwayArt";
+import { useGameLoop, type IPromptOverride, type TDir } from "./useGameLoop";
+import { NpcBubble, VillageArt } from "./VillageArt";
 
-type ModalKind =
+type TModalKind =
   | { kind: "npc" }
   | { kind: "profile" }
   | { kind: "letter" }
@@ -104,7 +61,7 @@ type ModalKind =
   | { kind: "musicOffer"; sid: string; name: string; until: number }
   | null;
 
-const KEYMAP: Record<string, Dir> = {
+const KEYMAP: Record<string, TDir> = {
   ArrowLeft: "left",
   ArrowRight: "right",
   ArrowUp: "up",
@@ -120,8 +77,8 @@ const KEYMAP: Record<string, Dir> = {
 };
 
 /** 단축키로 바로 여는 창 (마을이 아닌 장면에서는 걸어가지 않고 바로 열어요) */
-const HOTKEY_ZONE: Record<string, ZoneId> = { "1": "mail", "2": "beach", "3": "board", "5": "song", "6": "fortune" };
-const LUCKY_KEY: Record<LuckyPlace, HotbarKey> = { mail: "1", beach: "2", board: "3", song: "5" };
+const HOTKEY_ZONE: Record<string, TZoneId> = { "1": "mail", "2": "beach", "3": "board", "5": "song", "6": "fortune" };
+const LUCKY_KEY: Record<TLuckyPlace, THotbarKey> = { mail: "1", beach: "2", board: "3", song: "5" };
 
 /** 같은 사람에게 다시 신청할 수 있는 간격 (D-17) */
 const CONFESS_GAP_MS = 30_000;
@@ -163,15 +120,15 @@ const npcMetStore = {
 let chatSeq = 0;
 /** 화면에 들고 있는 채팅 줄 수 (서버는 장면별 최근 50줄을 24시간 보관해요) */
 const CHAT_KEEP = 60;
-const EMPTY_CINEMA: CinemaState = { video_id: null, started_at: null, paused_at: null };
+const EMPTY_CINEMA: ICinemaState = { video_id: null, started_at: null, paused_at: null };
 
-type Props = {
-  me: Me;
+interface IWorldProps {
+  me: IMe;
   /** 개발 미리보기(/dev)에서는 실시간 채널에 들어가지 않아요 */
   realtime?: boolean;
-};
+}
 
-export function World({ me, realtime = true }: Props) {
+export function World({ me, realtime = true }: IWorldProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
   const meRef = useRef<HTMLDivElement>(null);
@@ -183,39 +140,39 @@ export function World({ me, realtime = true }: Props) {
   const chatInputRef = useRef<HTMLInputElement>(null);
   const mChatInputRef = useRef<HTMLInputElement>(null);
 
-  const [modal, setModal] = useState<ModalKind>(null);
-  const modalRef = useRef<ModalKind>(null);
+  const [modal, setModal] = useState<TModalKind>(null);
+  const modalRef = useRef<TModalKind>(null);
   useEffect(() => {
     modalRef.current = modal;
   }, [modal]);
 
-  const [scene, setScene] = useState<SceneId>("village");
-  const sceneRef = useRef<SceneId>("village");
+  const [scene, setScene] = useState<TSceneId>("village");
+  const sceneRef = useRef<TSceneId>("village");
   const transitRef = useRef(false);
   const [lonely, setLonely] = useState(false);
 
   const [compact, setCompact] = useState(false);
   /** 오른쪽 메뉴에서 펼친 칸 */
-  const [dock, setDock] = useState<DockPanel | null>(null);
+  const [dock, setDock] = useState<TDockPanel | null>(null);
   /** 휴대폰 카메라: 좁은 화면이면 게임 루프가 내 캐릭터를 따라 마을을 옮겨 그려요 */
   const cam = useRef({ compact: false, w: 0, h: 0 });
   const weather = useWeather();
-  const [chat, setChat] = useState<ChatLine[]>(() => [{ id: chatSeq++, kind: "알림", text: `${me.nickname}님이 사랑방에 들어왔어요` }]);
+  const [chat, setChat] = useState<IChatLine[]>(() => [{ id: chatSeq++, kind: "알림", text: `${me.nickname}님이 사랑방에 들어왔어요` }]);
   const muted = useSyncExternalStore(mutedStore.subscribe, mutedStore.get, () => false);
   const [love, setLove] = useState(me.love);
-  const [quests, setQuests] = useState<QuestProgress>(me.quests ?? {});
+  const [quests, setQuests] = useState<TQuestProgress>(me.quests ?? {});
   const [unread, setUnread] = useState(me.unread_count ?? 0);
-  const [cine, setCine] = useState<CinemaState>(EMPTY_CINEMA);
+  const [cine, setCine] = useState<ICinemaState>(EMPTY_CINEMA);
   const [cineOffset, setCineOffset] = useState(0);
   const [cineDuration, setCineDuration] = useState(0);
-  const [music, setMusicState] = useState<MusicState>(EMPTY_MUSIC);
+  const [music, setMusicState] = useState<TMusicState>(EMPTY_MUSIC);
   const [musicOffset, setMusicOffset] = useState(0);
   const [musicDuration, setMusicDuration] = useState(0);
   const musicRef = useRef(music);
   useEffect(() => {
     musicRef.current = music;
   }, [music]);
-  const [wishBoard, setWishBoard] = useState<WishBoard>({ wishes: [], total: 0, today_mine: 0 });
+  const [wishBoard, setWishBoard] = useState<IWishBoard>({ wishes: [], total: 0, today_mine: 0 });
   /** 음악 같이 듣기 신청을 보낸 상대 · 시각 (30초에 한 번) */
   const lastMusicInvite = useRef(new Map<string, number>());
   const level = levelOf(love).lv;
@@ -234,7 +191,7 @@ export function World({ me, realtime = true }: Props) {
 
   // 채널 · 카페 약속은 서로를 불러요. 렌더 순서 때문에 채널은 ref로 꺼내 써요
   const channelRef = useRef<ReturnType<typeof useVillageChannel> | null>(null);
-  const peersRef = useRef<PeerMeta[]>([]);
+  const peersRef = useRef<IPeerMeta[]>([]);
 
   const addChat = useCallback((kind: string, text: string) => {
     setChat((lines) => [...lines, { id: chatSeq++, kind, text }].slice(-CHAT_KEEP));
@@ -431,7 +388,7 @@ export function World({ me, realtime = true }: Props) {
         const st = ch.states.current.get(p.sid);
         // 다른 사람의 둘만의 자리 · 커플석 근처에는 들어갈 수 없어요 (R-29, US-29)
         if (p.seat && p.with !== mySid) {
-          const c = p.seat === "couple" ? { x: COUPLE.x, y: COUPLE.y, r: COUPLE_KEEP_OUT } : p.seat in SPOTS ? { ...SPOTS[p.seat as SpotId], r: ROOM_KEEP_OUT } : null;
+          const c = p.seat === "couple" ? { x: COUPLE.x, y: COUPLE.y, r: COUPLE_KEEP_OUT } : p.seat in SPOTS ? { ...SPOTS[p.seat as TSpotId], r: ROOM_KEEP_OUT } : null;
           if (c && Math.hypot(nx - c.x, ny - c.y) < c.r && Math.hypot(nx - c.x, ny - c.y) < Math.hypot(x - c.x, y - c.y)) return true;
         }
         if (!st?.known || p.sid === partner || p.with === mySid) continue;
@@ -445,7 +402,7 @@ export function World({ me, realtime = true }: Props) {
     },
     follow: () => meetupRef.current.followTarget(),
     onFollowBreak: () => meetupRef.current.followBreak(),
-    promptOverride: (): PromptOverride | null => {
+    promptOverride: (): IPromptOverride | null => {
       const n = nearPeer.current;
       return n ? { text: `${n.name}에게 고백하기`, x: n.x, y: n.y - headOf(n.level) * 1.13 - 52 } : null;
     },
@@ -565,7 +522,7 @@ export function World({ me, realtime = true }: Props) {
   /** 사랑 · 퀘스트 · 새 답장 수를 서버 값으로 맞춰요 */
   const refreshMe = async () => {
     try {
-      const fresh = await callRpc<Me | null>("get_me");
+      const fresh = await callRpc<IMe | null>("get_me");
       if (!fresh) return;
       setLove(fresh.love);
       setQuests(fresh.quests ?? {});
@@ -585,7 +542,7 @@ export function World({ me, realtime = true }: Props) {
     if (!realtime) return;
     const id = window.setInterval(async () => {
       try {
-        const fresh = await callRpc<Me | null>("get_me");
+        const fresh = await callRpc<IMe | null>("get_me");
         const n = fresh?.unread_count ?? 0;
         if (n > unreadRef.current) {
           const msg = fresh?.latest_reply_from ? `${fresh.latest_reply_from}님이 내 편지에 답장했어요` : "내 편지에 새 답장이 왔어요";
@@ -606,7 +563,7 @@ export function World({ me, realtime = true }: Props) {
   }, [realtime]);
 
   /** 편지 · 답장 · 공감 · 약속으로 사랑을 먹었을 때 효과를 보여 줘요 */
-  function applyLove(r: LoveResult, why: string) {
+  function applyLove(r: ILoveResult, why: string) {
     const quest = r.quest_done ? QUESTS.find((q) => q.id === r.quest_done) : undefined;
     const base = r.love_gained - (quest?.bonus ?? 0);
     const p = engine.player.current;
@@ -640,13 +597,13 @@ export function World({ me, realtime = true }: Props) {
 
   const recordQuest = (id: "song" | "fortune") => {
     if ((quests[id] ?? 0) >= 1) return;
-    callRpc<LoveResult>("record_quest", { p_quest_id: id })
+    callRpc<ILoveResult>("record_quest", { p_quest_id: id })
       .then((r) => applyLove(r, ""))
       .catch(() => {});
   };
 
   // ── 장면 이동 (T16 · T22) ──
-  function goScene(next: SceneId) {
+  function goScene(next: TSceneId) {
     const prev = sceneRef.current;
     if (transitRef.current || prev === next) return;
     meetupRef.current.beforeScene(next, prev);
@@ -720,7 +677,7 @@ export function World({ me, realtime = true }: Props) {
   }
 
   // ── 영화관 (T23) ──
-  function onCinemaChanged(res: CinemaResponse, action: CinemaAction | "remote") {
+  function onCinemaChanged(res: TCinemaResponse, action: TCinemaAction | "remote") {
     setCineOffset(res.server_now - nowMs());
     const next = { video_id: res.video_id, started_at: res.started_at, paused_at: res.paused_at };
     setCine(next);
@@ -728,7 +685,7 @@ export function World({ me, realtime = true }: Props) {
     announceCinema(action === "remote" ? null : action, next);
   }
 
-  function announceCinema(action: CinemaAction | null, next: CinemaState, prev?: CinemaState) {
+  function announceCinema(action: TCinemaAction | null, next: ICinemaState, prev?: ICinemaState) {
     const a =
       action ??
       (next.video_id !== prev?.video_id
@@ -784,16 +741,16 @@ export function World({ me, realtime = true }: Props) {
   });
 
   /** action이 null이면 바뀐 내용을 보고 알림을 정해요. quiet면 알리지 않아요 */
-  function applyMusic(r: MusicResponse, action: MusicAction | null | "quiet") {
+  function applyMusic(r: TMusicResponse, action: TMusicAction | null | "quiet") {
     const prev = musicRef.current;
-    const next: MusicState = { video_id: r.video_id, title: r.title, started_at: r.started_at, paused_at: r.paused_at };
+    const next: TMusicState = { video_id: r.video_id, title: r.title, started_at: r.started_at, paused_at: r.paused_at };
     setMusicOffset(r.server_now - nowMs());
     setMusicState(next);
     if (next.video_id !== prev.video_id) setMusicDuration(0);
     if (action === "quiet") return;
     const changed = prev.video_id !== next.video_id || prev.started_at !== next.started_at || prev.paused_at !== next.paused_at;
     if (!changed) return;
-    const a: MusicAction =
+    const a: TMusicAction =
       action ??
       (next.video_id !== prev.video_id ? "play_new" : next.paused_at !== null && prev.paused_at === null ? "pause" : next.paused_at === null && prev.paused_at !== null ? "resume" : "seek");
     if (!next.video_id) return;
@@ -806,7 +763,7 @@ export function World({ me, realtime = true }: Props) {
     else toast("음악 위치를 옮겼어요. 모두 같이 들어요");
   }
 
-  function onMusicChanged(res: MusicResponse, action: MusicAction) {
+  function onMusicChanged(res: TMusicResponse, action: TMusicAction) {
     applyMusic(res, action);
     channelRef.current?.send("music_sync", {});
   }
@@ -948,7 +905,7 @@ export function World({ me, realtime = true }: Props) {
   }
 
   // ── 장소 열기 ──
-  function goLucky(place: LuckyPlace) {
+  function goLucky(place: TLuckyPlace) {
     closeModal();
     const key = LUCKY_KEY[place];
     if (sceneRef.current !== "village") {
@@ -957,7 +914,7 @@ export function World({ me, realtime = true }: Props) {
     } else hotbar(key);
   }
 
-  function openZone(id: ZoneId) {
+  function openZone(id: TZoneId) {
     engine.clearKeys();
     const sayMe = (t: string, ms = 1500) => say(meRef.current, t, ms);
     switch (id) {
@@ -997,7 +954,7 @@ export function World({ me, realtime = true }: Props) {
       case "spot_window":
       case "spot_sofa":
       case "spot_corner": {
-        const k = id.slice(5) as SpotId;
+        const k = id.slice(5) as TSpotId;
         const m = meetupRef.current;
         if (m.promiseSpot === k) return toast(`여기서 ${m.promiseWith}님을 기다려요`);
         return toast("약속한 사람과 둘이 앉는 자리예요. 사람 옆에서 Space를 눌러 약속을 잡아 보세요");
@@ -1042,7 +999,7 @@ export function World({ me, realtime = true }: Props) {
     if (worldRef.current) burstHearts(worldRef.current, p.x, p.y - headOf(level));
   };
 
-  function hotbar(key: HotbarKey) {
+  function hotbar(key: THotbarKey) {
     if (key === "4") return emote();
     if (key === "7") return setModal({ kind: "travel" });
     // 마을이 아닌 장면에서는 걸어가지 않고 바로 열어요 (US-18)
@@ -1097,7 +1054,7 @@ export function World({ me, realtime = true }: Props) {
       }
       if (["1", "2", "3", "4", "5", "6", "7"].includes(e.key) && !transitRef.current) {
         e.preventDefault();
-        handlers.current.hotbar(e.key as HotbarKey);
+        handlers.current.hotbar(e.key as THotbarKey);
       }
     };
     const onUp = (e: KeyboardEvent) => {
@@ -1187,7 +1144,7 @@ export function World({ me, realtime = true }: Props) {
       else peerDots.current.delete(sid);
     };
 
-  const roomSpot = meetup.seat && meetup.seat in SPOTS ? SPOTS[meetup.seat as SpotId] : null;
+  const roomSpot = meetup.seat && meetup.seat in SPOTS ? SPOTS[meetup.seat as TSpotId] : null;
   const people = channel.peers.length + 1;
 
   return (

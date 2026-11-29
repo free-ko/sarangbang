@@ -2,19 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
-import { createClient } from "@/shared/supabase/client";
+import { createClient } from "@/shared/supabase";
 
-type Handlers = {
+interface IPrivateChannelHandlers {
   onMessage: (event: string, payload: Record<string, unknown>) => void;
   /** presence가 바뀔 때. 나를 뺀 상대의 상태 목록 */
   onPresence?: (others: Record<string, unknown>[]) => void;
-};
+}
 
 /**
  * 두 사람만 들어올 수 있는 비공개 채널 (room:<약속 id> · pair:<나가기 id>).
  * DB 정책(can_join_private)이 약속 · 나가기의 두 사람만 듣고 보낼 수 있게 막아요 (R-30).
  */
-export function usePrivateChannel(topic: string | null, sid: string, events: readonly string[], handlers: Handlers) {
+export function usePrivateChannel(topic: string | null, sid: string, events: readonly string[], handlers: IPrivateChannelHandlers) {
   const ref = useRef<RealtimeChannel | null>(null);
   const handlersRef = useRef(handlers);
   const [ready, setReady] = useState(false);

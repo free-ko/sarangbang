@@ -3,9 +3,9 @@
 // 영상이 내려가거나 퍼가기가 막히면 창에 "유튜브에서 듣기" 링크가 대신 보여요. 비워 두면 처음부터 유튜브 검색으로 열어요.
 
 export const MOODS = ["짝사랑", "썸", "연애 중", "이별", "위로"] as const;
-export type Mood = (typeof MOODS)[number];
+export type TMood = (typeof MOODS)[number];
 
-export const MOOD_LINE: Record<Mood, string> = {
+export const MOOD_LINE: Record<TMood, string> = {
   짝사랑: "혼자 마음을 키우는 날에",
   썸: "설레는 마음이 커지는 날에",
   "연애 중": "옆 사람에게 고마운 날에",
@@ -13,9 +13,9 @@ export const MOOD_LINE: Record<Mood, string> = {
   위로: "조금 지친 마음을 달래고 싶은 날에",
 };
 
-export type Song = { mood: Mood; title: string; artist: string; videoId: string };
+export interface ISong { mood: TMood; title: string; artist: string; videoId: string }
 
-export const SONGS: Song[] = [
+export const SONGS: ISong[] = [
   { mood: "짝사랑", title: "기다리다", artist: "윤하", videoId: "qDMa-jSouLU" },
   { mood: "짝사랑", title: "좋은 날", artist: "아이유", videoId: "jeqdYqsrsA0" },
   { mood: "짝사랑", title: "주저하는 연인들을 위해", artist: "잔나비", videoId: "GpQ222I1ULc" },
@@ -36,9 +36,9 @@ export const SONGS: Song[] = [
 ];
 
 /** key = 연 × 10000 + 월 × 100 + 일, SONGS[(key × 7) % SONGS.length] */
-export function todaySong(d = new Date()): Song {
+export function todaySong(d = new Date()): ISong {
   const key = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
   return SONGS[(key * 7) % SONGS.length];
 }
 
-export const searchUrl = (s: Song) => `https://www.youtube.com/results?search_query=${encodeURIComponent(`${s.artist} ${s.title}`)}`;
+export const searchUrl = (s: ISong) => `https://www.youtube.com/results?search_query=${encodeURIComponent(`${s.artist} ${s.title}`)}`;

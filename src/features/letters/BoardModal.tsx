@@ -1,33 +1,31 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Modal } from "@/shared/ui/Modal";
-import { HeartIcon } from "@/shared/ui/icons";
-import { toast } from "@/shared/ui/toast";
+import { HeartIcon, Modal, toast } from "@/shared/ui";
 import { errorText, getFeed, unhideAll } from "./api";
-import { CARD_BG, CATEGORIES, type Category, type FeedSort, type LetterView } from "./types";
+import { CARD_BG, CATEGORIES, type TCategory, type TFeedSort, type ILetterView } from "./types";
 
 const PAGE = 30;
 const ROT = [-1.5, 1, -0.5, 1.5, -1, 0.5];
 
-type Props = {
+interface IBoardModalProps {
   onClose: () => void;
   onOpen: (letterId: string) => void;
-};
+}
 
 // 창을 다시 열어도 마지막에 고른 필터 · 정렬을 기억해요
-let lastFilter: Category | null = null;
-let lastSort: FeedSort = "hearts";
+let lastFilter: TCategory | null = null;
+let lastSort: TFeedSort = "hearts";
 
 /** 사랑방 게시판 (US-10): 분류 필터, 정렬, 더 불러오기, 숨긴 글 다시 보기 */
-export function BoardModal({ onClose, onOpen }: Props) {
-  const [filter, setFilter] = useState<Category | null>(lastFilter);
-  const [sort, setSort] = useState<FeedSort>(lastSort);
-  const [list, setList] = useState<LetterView[] | null>(null);
+export function BoardModal({ onClose, onOpen }: IBoardModalProps) {
+  const [filter, setFilter] = useState<TCategory | null>(lastFilter);
+  const [sort, setSort] = useState<TFeedSort>(lastSort);
+  const [list, setList] = useState<ILetterView[] | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async (f: Category | null, s: FeedSort, offset: number) => {
+  const load = useCallback(async (f: TCategory | null, s: TFeedSort, offset: number) => {
     try {
       const page = await getFeed(f, s, PAGE, offset);
       setList((prev) => (offset === 0 ? page : [...(prev ?? []), ...page]));
@@ -60,7 +58,7 @@ export function BoardModal({ onClose, onOpen }: Props) {
           정렬
           <select
             value={sort}
-            onChange={(e) => setSort(e.target.value as FeedSort)}
+            onChange={(e) => setSort(e.target.value as TFeedSort)}
             style={{ height: 44, padding: "0 10px", background: "var(--white)", border: "2.5px solid var(--ink)", borderRadius: 12, fontFamily: "inherit", fontSize: 14, color: "var(--ink)" }}
           >
             <option value="hearts">공감 많은 순</option>

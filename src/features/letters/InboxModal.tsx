@@ -1,21 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Modal } from "@/shared/ui/Modal";
-import { HeartIcon } from "@/shared/ui/icons";
+import { HeartIcon, Modal } from "@/shared/ui";
 import { errorText, getMyLetters } from "./api";
-import type { LetterView } from "./types";
+import type { ILetterView } from "./types";
 
-type Props = {
+interface IInboxModalProps {
   onClose: () => void;
   onWrite: () => void;
   /** 편지함을 열면 새 답장 수가 0이 돼요 */
   onRead: () => void;
-};
+}
 
 /** 내 편지함 (US-05): 내가 보낸 고민과 받은 답장, 최신순 */
-export function InboxModal({ onClose, onWrite, onRead }: Props) {
-  const [letters, setLetters] = useState<LetterView[] | null>(null);
+export function InboxModal({ onClose, onWrite, onRead }: IInboxModalProps) {
+  const [letters, setLetters] = useState<ILetterView[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {

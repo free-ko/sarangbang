@@ -1,9 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Modal } from "@/shared/ui/Modal";
-import { HeartIcon } from "@/shared/ui/icons";
-import { toast } from "@/shared/ui/toast";
+import { HeartIcon, Modal, toast } from "@/shared/ui";
 import {
   FB_CATS,
   FB_STATUS,
@@ -19,14 +17,14 @@ import {
   reportFeedback,
   setFeedbackStatus,
   unhideFeedbackAll,
-  type FbCategory,
-  type FbStatus,
-  type FbTab,
-  type FeedbackView,
+  type TFeedbackCategory,
+  type TFeedbackStatus,
+  type TFeedbackTab,
+  type IFeedbackView,
 } from "./api";
 
 const PAGE = 20;
-const TABS: { tab: FbTab; label: string }[] = [
+const TABS: { tab: TFeedbackTab; label: string }[] = [
   { tab: "all", label: "전체" },
   { tab: "hot", label: "HOT" },
   ...FB_CATS.map((c) => ({ tab: c, label: c })),
@@ -41,7 +39,7 @@ function FeedbackIcon() {
   );
 }
 
-const StatusPill = ({ status }: { status: FbStatus }) => (
+const StatusPill = ({ status }: { status: TFeedbackStatus }) => (
   <span className="status" style={{ background: FB_STATUS[status] }}>
     {status}
   </span>
@@ -49,13 +47,13 @@ const StatusPill = ({ status }: { status: FbStatus }) => (
 
 const selectStyle = { height: 44, padding: "0 10px", background: "var(--white)", border: "2.5px solid var(--ink)", borderRadius: 12, fontFamily: "inherit", fontSize: 14, color: "var(--ink)" };
 
-type View = { kind: "list" } | { kind: "write" } | { kind: "post"; id: string };
+type TFeedbackView = { kind: "list" } | { kind: "write" } | { kind: "post"; id: string };
 
-let lastTab: FbTab = "all";
+let lastTab: TFeedbackTab = "all";
 
 /** 의견 게시판 (US-20 · US-21). 목록 · 글쓰기 · 글 보기를 한 창에서 오가요 */
 export function FeedbackModal({ isAdmin, onClose }: { isAdmin: boolean; onClose: () => void }) {
-  const [view, setView] = useState<View>({ kind: "list" });
+  const [view, setView] = useState<TFeedbackView>({ kind: "list" });
   const dirty = useRef(false);
 
   return (
@@ -84,12 +82,12 @@ export function FeedbackModal({ isAdmin, onClose }: { isAdmin: boolean; onClose:
 }
 
 function FeedbackList({ onWrite, onOpen }: { onWrite: () => void; onOpen: (id: string) => void }) {
-  const [tab, setTab] = useState<FbTab>(lastTab);
-  const [list, setList] = useState<FeedbackView[] | null>(null);
+  const [tab, setTab] = useState<TFeedbackTab>(lastTab);
+  const [list, setList] = useState<IFeedbackView[] | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async (t: FbTab, offset: number) => {
+  const load = useCallback(async (t: TFeedbackTab, offset: number) => {
     try {
       const page = await getFeedback(t, PAGE, offset);
       setList((prev) => (offset === 0 ? page : [...(prev ?? []), ...page]));
@@ -179,7 +177,7 @@ function FeedbackList({ onWrite, onOpen }: { onWrite: () => void; onOpen: (id: s
 }
 
 function FeedbackWrite({ dirtyRef, onBack, onDone }: { dirtyRef: React.RefObject<boolean>; onBack: () => void; onDone: (id: string) => void }) {
-  const [category, setCategory] = useState<FbCategory>(FB_CATS[0]);
+  const [category, setCategory] = useState<TFeedbackCategory>(FB_CATS[0]);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -284,7 +282,7 @@ function FeedbackWrite({ dirtyRef, onBack, onDone }: { dirtyRef: React.RefObject
 }
 
 function FeedbackPost({ id, isAdmin, dirtyRef, onBack }: { id: string; isAdmin: boolean; dirtyRef: React.RefObject<boolean>; onBack: () => void }) {
-  const [post, setPost] = useState<FeedbackView | null>(null);
+  const [post, setPost] = useState<IFeedbackView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [comment, setComment] = useState("");
   const [commentError, setCommentError] = useState<string | null>(null);
@@ -389,11 +387,11 @@ function FeedbackPost({ id, isAdmin, dirtyRef, onBack }: { id: string; isAdmin: 
                 value={post.status}
                 style={selectStyle}
                 onChange={(e) => {
-                  const status = e.target.value as FbStatus;
+                  const status = e.target.value as TFeedbackStatus;
                   admin(() => setFeedbackStatus(post.id, status), `상태를 “${status}”(으)로 바꿨어요`, () => setPost({ ...post, status }));
                 }}
               >
-                {(Object.keys(FB_STATUS) as FbStatus[]).map((st) => (
+                {(Object.keys(FB_STATUS) as TFeedbackStatus[]).map((st) => (
                   <option key={st}>{st}</option>
                 ))}
               </select>

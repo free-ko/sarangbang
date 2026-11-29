@@ -1,0 +1,1 @@
+export { usePrivateChannel } from "./usePrivateChannel";

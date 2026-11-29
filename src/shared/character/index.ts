@@ -1,0 +1,1 @@
+export { CharacterSvg } from "./CharacterSvg";

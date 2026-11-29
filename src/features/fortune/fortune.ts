@@ -7,7 +7,7 @@ export const WEATHERS = [
   { id: "눈", bonus: 5, line: "오래 마음에 둔 말을 꺼내 보기 좋은 날이에요." },
   { id: "바람", bonus: 3, line: "새로운 사람과 이야기가 술술 풀리는 날이에요." },
 ] as const;
-export type WeatherId = (typeof WEATHERS)[number]["id"];
+export type TWeatherId = (typeof WEATHERS)[number]["id"];
 
 const MESSAGES = [
   "먼저 건넨 짧은 인사가 오늘의 분위기를 바꿔요.",
@@ -32,8 +32,8 @@ const COLORS: [string, string][] = [
   ["#A77BD9", "라벤더 보라"],
   ["#FFFFFF", "눈송이 하양"],
 ];
-export type LuckyPlace = "mail" | "board" | "beach" | "song";
-const PLACES: [LuckyPlace, string][] = [
+export type TLuckyPlace = "mail" | "board" | "beach" | "song";
+const PLACES: [TLuckyPlace, string][] = [
   ["mail", "우체통"],
   ["board", "게시판"],
   ["beach", "유리병 바닷가"],
@@ -74,7 +74,7 @@ export function zodiac(m: number, d: number) {
 export const todayStr = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-export type Fortune = {
+export interface IFortune {
   star: string;
   tti: string;
   score: number;
@@ -82,11 +82,11 @@ export type Fortune = {
   msg: string;
   item: string;
   color: [string, string];
-  place: [LuckyPlace, string];
-};
+  place: [TLuckyPlace, string];
+}
 
 /** 같은 날 같은 생년월일 · 날씨면 결과가 같아요 */
-export function readFortune(birth: string, weatherId: WeatherId, day: string): Fortune {
+export function readFortune(birth: string, weatherId: TWeatherId, day: string): IFortune {
   const [y, m, d] = birth.split("-").map(Number);
   const weather = WEATHERS.find((w) => w.id === weatherId) ?? WEATHERS[1];
   const seed = hashStr(`${birth}|${day}|${weatherId}`);
@@ -103,10 +103,10 @@ export function readFortune(birth: string, weatherId: WeatherId, day: string): F
 }
 
 const KEY = "sarangbang:fortune";
-export type SavedFortune = { birth: string; weather: WeatherId; date: string };
+export interface ISavedFortune { birth: string; weather: TWeatherId; date: string }
 
 /** 생년월일은 이 브라우저(localStorage)에만 저장해요 (D-03) */
-export function loadFortune(): SavedFortune | null {
+export function loadFortune(): ISavedFortune | null {
   try {
     const v = JSON.parse(window.localStorage.getItem(KEY) ?? "null");
     return v && typeof v.birth === "string" ? v : null;
@@ -114,7 +114,7 @@ export function loadFortune(): SavedFortune | null {
     return null;
   }
 }
-export function saveFortune(f: SavedFortune) {
+export function saveFortune(f: ISavedFortune) {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(f));
   } catch {

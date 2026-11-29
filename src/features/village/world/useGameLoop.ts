@@ -1,21 +1,20 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
-import { CHAR_SIZE, SPEED, START_POS, WORLD_H, WORLD_W, ZONES, type SceneId, type Zone, type ZoneId } from "./constants";
-import { findZone, moveWithin } from "./collision";
+import { CHAR_SIZE, SPEED, START_POS, WORLD_H, WORLD_W, ZONES, findZone, moveWithin, type IZone, type TSceneId, type TZoneId } from "@/entities/scene";
 
-export type Dir = "left" | "right" | "up" | "down";
+export type TDir = "left" | "right" | "up" | "down";
 
-export type Player = { x: number; y: number; face: "left" | "right"; moving: boolean };
+export interface IPlayer { x: number; y: number; face: "left" | "right"; moving: boolean }
 
-type AutoWalk = { zone: ZoneId; tx: number; ty: number; still: number };
+interface IAutoWalk { zone: TZoneId; tx: number; ty: number; still: number }
 
 /** 장소 안내 말풍선 대신 보여 줄 안내 (예: 옆 사람에게 고백하기) */
-export type PromptOverride = { text: string; x: number; y: number };
+export interface IPromptOverride { text: string; x: number; y: number }
 
-type Options = {
+interface IGameLoopOptions {
   /** 지금 장면. 장면을 옮길 때 렌더를 기다리지 않게 ref로 받아요 */
-  sceneRef: RefObject<SceneId>;
+  sceneRef: RefObject<TSceneId>;
   level: number;
   meRef: RefObject<HTMLDivElement | null>;
   promptRef: RefObject<HTMLDivElement | null>;
@@ -24,35 +23,35 @@ type Options = {
   /** 창이 열려 있거나 장면을 옮기는 중이면 false. 매 프레임 읽어요 */
   isFree: () => boolean;
   /** 서 있는 장소가 바뀔 때만 불려요 (React 상태는 이때만 바꿔요) */
-  onZoneChange: (zone: Zone | null) => void;
+  onZoneChange: (zone: IZone | null) => void;
   /** 단축키로 걸어간 장소에 도착했을 때 */
-  onArrive: (zone: Zone) => void;
+  onArrive: (zone: IZone) => void;
   /** 매 프레임 내 위치를 계산한 뒤 불려요 (다른 참여자 그리기 · 이동 신호 보내기) */
-  onTick?: (dt: number, player: Player, dir: { dx: number; dy: number }) => void;
+  onTick?: (dt: number, player: IPlayer, dir: { dx: number; dy: number }) => void;
   /** 다른 참여자 · 들어갈 수 없는 자리 때문에 (nx, ny)로 못 가면 true */
   blockAt?: (nx: number, ny: number, x: number, y: number) => boolean;
   /** 같이 산책할 때 따라갈 위치. 방향키를 누르면 onFollowBreak가 불려요 */
   follow?: () => { x: number; y: number; face: "left" | "right" } | null;
   onFollowBreak?: () => void;
-  promptOverride?: () => PromptOverride | null;
-};
+  promptOverride?: () => IPromptOverride | null;
+}
 
 /**
  * 마을 게임 루프. 위치는 ref에 두고 requestAnimationFrame마다 DOM transform을 직접 바꿔요.
  * 프레임마다 React 상태를 바꾸지 않아요 (PRD 9. 기술 구조).
  */
-export function useGameLoop(opts: Options) {
+export function useGameLoop(opts: IGameLoopOptions) {
   const optsRef = useRef(opts);
   useEffect(() => {
     optsRef.current = opts;
   });
 
-  const player = useRef<Player>({ x: START_POS[0], y: START_POS[1], face: "right", moving: false });
-  const keys = useRef<Record<Dir, boolean>>({ left: false, right: false, up: false, down: false });
+  const player = useRef<IPlayer>({ x: START_POS[0], y: START_POS[1], face: "right", moving: false });
+  const keys = useRef<Record<TDir, boolean>>({ left: false, right: false, up: false, down: false });
   /** 휴대폰 조이스틱(화면을 누른 채 끌기) 방향. 키보드를 누르고 있지 않을 때 써요 */
   const axis = useRef({ x: 0, y: 0 });
-  const auto = useRef<AutoWalk | null>(null);
-  const zoneRef = useRef<Zone | null>(null);
+  const auto = useRef<IAutoWalk | null>(null);
+  const zoneRef = useRef<IZone | null>(null);
 
   useEffect(() => {
     let raf = 0;
@@ -189,7 +188,7 @@ export function useGameLoop(opts: Options) {
     axis,
     /** 지금 서 있는 장소 */
     currentZone: () => zoneRef.current,
-    walkTo(zone: ZoneId, tx: number, ty: number) {
+    walkTo(zone: TZoneId, tx: number, ty: number) {
       auto.current = { zone, tx, ty, still: 0 };
     },
     isAutoWalking: () => auto.current !== null,

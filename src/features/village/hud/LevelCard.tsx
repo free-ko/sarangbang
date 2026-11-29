@@ -1,5 +1,5 @@
-import { CharacterSvg } from "@/shared/character/CharacterSvg";
-import { levelOf, nextOf } from "@/features/growth/levels";
+import { CharacterSvg } from "@/shared/character";
+import { levelOf, nextOf } from "@/features/growth";
 
 /** 레벨 · 사랑 진행 막대. 넓은 화면 HUD와 좁은 화면 카드가 같이 써요 */
 export function LevelSummary({ love, color }: { love: number; color: string }) {

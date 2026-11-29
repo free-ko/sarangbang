@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/shared/supabase/server";
-import { getMe } from "@/features/profile/api";
-import { AdminBoard } from "@/features/admin/AdminBoard";
+import { getMe } from "@/features/profile";
+import { AdminBoard } from "@/features/admin";
 
 async function AdminGate() {
   const me = await getMe(await createClient());

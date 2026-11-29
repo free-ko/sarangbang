@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { treeStage, type Wish } from "./wishes";
+import { treeStage, type IWish } from "./wishes";
 
 /**
  * 번화가 한가운데(옛 분수 자리)에 서는 소원 트리. 소원이 쌓일수록 높아져요.
@@ -58,7 +58,7 @@ function garland(h: number, at: number) {
  * 소원 트리 (번화가 가운데). 소원마다 색 장식이 달리고, 마우스를 올리면 소원이 보여요.
  * 몇 초마다 소원 하나가 말풍선으로 떠올라요. 성탄절에는 장식이 반짝여요.
  */
-export function WishTree({ wishes: all, total, festive = false }: { wishes: Wish[]; total: number; festive?: boolean }) {
+export function WishTree({ wishes: all, total, festive = false }: { wishes: IWish[]; total: number; festive?: boolean }) {
   const wishes = all.slice(-MAX_ORNAMENTS);
   const st = treeStage(total);
   const h = HEIGHTS[st.index];

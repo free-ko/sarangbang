@@ -1,13 +1,13 @@
-import { callRpc, RpcError, type LoveResult } from "@/shared/supabase/rpc";
+import { callRpc, RpcError, type ILoveResult } from "@/shared/supabase";
 
-export type Wish = { id: string; body: string; author_nickname: string; color: string; is_mine: boolean; reported: boolean };
-export type WishBoard = { wishes: Wish[]; total: number; today_mine: number };
+export interface IWish { id: string; body: string; author_nickname: string; color: string; is_mine: boolean; reported: boolean }
+export interface IWishBoard { wishes: IWish[]; total: number; today_mine: number }
 
 export const WISH_COLORS = ["#E8607A", "#6C8FD9", "#7DBB6A", "#F2B640", "#A77BD9"] as const;
 export const DAILY_WISHES = 3;
 
-export const getWishes = () => callRpc<WishBoard>("get_wishes");
-export const hangWish = (body: string, color: string) => callRpc<LoveResult & { wish_id: string }>("hang_wish", { p_body: body, p_color: color });
+export const getWishes = () => callRpc<IWishBoard>("get_wishes");
+export const hangWish = (body: string, color: string) => callRpc<ILoveResult & { wish_id: string }>("hang_wish", { p_body: body, p_color: color });
 export const reportWish = (id: string) => callRpc<{ ok: true }>("report_wish", { p_wish_id: id });
 export const adminDeleteWish = (id: string) => callRpc<{ ok: true }>("admin_delete_wish", { p_wish_id: id });
 

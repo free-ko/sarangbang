@@ -1,17 +1,17 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { QUESTS, type QuestProgress } from "@/features/quests/quests";
+import { QUESTS, type TQuestProgress } from "@/features/quests";
 import { QuestList } from "./Quests";
 import { KeyGuideBody } from "./KeyGuide";
 import { SoundOff, SoundOn, useClock } from "./TopBar";
 
-export type DockPanel = "quests" | "map" | "info" | "keys";
+export type TDockPanel = "quests" | "map" | "info" | "keys";
 
-type Props = {
-  open: DockPanel | null;
-  onToggle: (p: DockPanel) => void;
-  quests: QuestProgress;
+interface IHudDockProps {
+  open: TDockPanel | null;
+  onToggle: (p: TDockPanel) => void;
+  quests: TQuestProgress;
   /** 마을에서만 미니맵을 보여 줘요 */
   map: ReactNode | null;
   weatherText: string | null;
@@ -24,9 +24,9 @@ type Props = {
   onToggleNotify: () => void;
   mutedCount: number;
   onUnmuteAll: () => void;
-};
+}
 
-const ICONS: Record<DockPanel | "feedback", ReactNode> = {
+const ICONS: Record<TDockPanel | "feedback", ReactNode> = {
   quests: (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M8 3h11v15a3 3 0 0 1-3 3H6" fill="#FFF1DC" />
@@ -83,7 +83,7 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
  * 오른쪽 메뉴. 퀘스트 · 지도 · 날씨와 시각 · 조작법은 눌러야 펼쳐지고,
  * 의견 남기기 · 소리는 바로 동작해요. 마을 화면을 가리지 않게 기본은 모두 접혀 있어요.
  */
-export function HudDock({ open, onToggle, quests, map, weatherText, muted, onToggleSound, onFeedback, onTour, notifyOn, onToggleNotify, mutedCount, onUnmuteAll }: Props) {
+export function HudDock({ open, onToggle, quests, map, weatherText, muted, onToggleSound, onFeedback, onTour, notifyOn, onToggleNotify, mutedCount, onUnmuteAll }: IHudDockProps) {
   const clock = useClock();
   const left = QUESTS.filter((q) => (quests[q.id] ?? 0) < q.goal).length;
 

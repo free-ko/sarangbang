@@ -2,11 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/shared/supabase/client";
-import { CharacterSvg } from "@/shared/character/CharacterSvg";
-import { COLORS, randomNickname, type ClothColor } from "./names";
+import { createClient } from "@/shared/supabase";
+import { CharacterSvg } from "@/shared/character";
+import { COLORS, randomNickname, type TClothColor } from "./names";
 import { ensureProfile } from "./api";
-import type { Me } from "./types";
+import type { IMe } from "./types";
 
 const ERROR_TEXT: Record<string, string> = {
   invalid_nickname: "닉네임은 무작위 이름만 쓸 수 있어요. 다른 이름을 눌러 주세요.",
@@ -14,25 +14,25 @@ const ERROR_TEXT: Record<string, string> = {
   not_signed_in: "로그인이 풀렸어요. 다시 로그인해 주세요.",
 };
 
-type Props =
+type IProfileModalProps =
   | {
       /** 처음 들어올 때. 무작위 값은 서버에서 한 번 정해 내려줘야 hydration 값이 어긋나지 않아요. */
       me: null;
-      initial: { nickname: string; color: ClothColor };
+      initial: { nickname: string; color: TClothColor };
       onClose?: never;
     }
   | {
       /** 닉네임·옷 색을 바꿀 때 */
-      me: Me;
+      me: IMe;
       initial?: never;
       onClose: () => void;
     };
 
-export function ProfileModal({ me, initial, onClose }: Props) {
+export function ProfileModal({ me, initial, onClose }: IProfileModalProps) {
   const router = useRouter();
   const editing = me !== null;
   const [nickname, setNickname] = useState(me?.nickname ?? initial!.nickname);
-  const [color, setColor] = useState<ClothColor>(me?.color ?? initial!.color);
+  const [color, setColor] = useState<TClothColor>(me?.color ?? initial!.color);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 

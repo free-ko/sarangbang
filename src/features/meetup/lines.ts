@@ -10,8 +10,8 @@ export const GOOD_REPLIES = new Set<string>(["좋아요 ♥", "두근두근"]);
 export const ROOM_QUICK = ["오늘 하루 어땠어요?", "와 줘서 고마워요", "여기 자주 와요?", "사실 조금 떨려요"];
 export const WAITING_LINES = ["언제 오지…", "두근두근", "조금 일찍 왔나?"];
 
-export type OutingKind = "walk" | "movie";
-export const OUTINGS: Record<OutingKind, { ask: string; yes: string; no: string; asked: string }> = {
+export type TOutingKind = "walk" | "movie";
+export const OUTINGS: Record<TOutingKind, { ask: string; yes: string; no: string; asked: string }> = {
   walk: { ask: "번화가 같이 걸을래요?", yes: "좋아요! 같이 걸어요", no: "다음에 같이 걸어요!", asked: "번화가를 같이 걷자고 해요" },
   movie: { ask: "영화 보러 갈래요?", yes: "좋아요! 같이 가요 ♥", no: "다음에 꼭 같이 가요!", asked: "영화 보러 가자고 해요" },
 };

@@ -1,4 +1,4 @@
-import { CharacterSvg } from "@/shared/character/CharacterSvg";
+import { CharacterSvg } from "@/shared/character";
 import { LEVELS } from "./levels";
 
 /** 자라는 단계 5칸 */

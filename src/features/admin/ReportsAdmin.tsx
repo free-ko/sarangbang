@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { adminUserReports } from "@/features/chat/chat";
+import { adminUserReports } from "@/features/chat";
 
-type Row = Awaited<ReturnType<typeof adminUserReports>>[number];
+type TUserReportRow = Awaited<ReturnType<typeof adminUserReports>>[number];
 
 /** 사람 신고 목록. 신고 당시 닉네임 · 사유 · 그 사람이 받은 신고 수만 보여요 (사용자 id 없음) */
 export function ReportsAdmin() {
-  const [rows, setRows] = useState<Row[] | null>(null);
+  const [rows, setRows] = useState<TUserReportRow[] | null>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open || rows) return;

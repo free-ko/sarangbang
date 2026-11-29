@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Modal } from "@/shared/ui/Modal";
-import { CharacterSvg } from "@/shared/character/CharacterSvg";
+import { Modal } from "@/shared/ui";
+import { CharacterSvg } from "@/shared/character";
 
 const KEY = "sarangbang:tour";
 
@@ -21,12 +21,12 @@ function markDone() {
   }
 }
 
-type Step = { title: string; body: ReactNode; art: ReactNode };
+interface ITourStep { title: string; body: ReactNode; art: ReactNode }
 
 /** 처음 온 사람에게 사랑방 주인이 마을을 한 바퀴 안내해요 */
 export function TourModal({ color, onClose }: { color: string; onClose: () => void }) {
   const [i, setI] = useState(0);
-  const steps: Step[] = [
+  const steps: ITourStep[] = [
     {
       title: "사랑방에 온 걸 환영해요!",
       art: <CharacterSvg level={1} color={color} width={70} />,

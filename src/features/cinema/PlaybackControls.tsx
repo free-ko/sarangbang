@@ -1,21 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { cinemaSec, mmss, type CinemaState } from "./cinema";
+import { cinemaSec, mmss, type ICinemaState } from "./cinema";
 
-export type PlaybackAction = "pause" | "resume" | "restart" | "seek";
+export type TPlaybackAction = "pause" | "resume" | "restart" | "seek";
 
-type Props = {
-  state: CinemaState;
+interface IPlaybackControlsProps {
+  state: ICinemaState;
   offset: number;
   /** 영상 길이(초). 모르면 0 */
   duration: number;
   busy: boolean;
-  onAction: (action: PlaybackAction, sec?: number) => void;
-};
+  onAction: (action: TPlaybackAction, sec?: number) => void;
+}
 
 /** 진행 막대 · 10초 뒤로 · 일시정지/재생 · 10초 앞으로 · 처음부터 (영화관 · 카페 음악) */
-export function PlaybackControls({ state, offset, duration, busy, onAction }: Props) {
+export function PlaybackControls({ state, offset, duration, busy, onAction }: IPlaybackControlsProps) {
   const pos = cinemaSec(state, offset);
   const paused = state.paused_at !== null;
   /** 진행 막대를 끄는 동안 보여 줄 위치 (손을 떼면 그 위치로 옮겨요) */

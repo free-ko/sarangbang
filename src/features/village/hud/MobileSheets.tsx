@@ -1,16 +1,15 @@
 "use client";
 
 import type { ReactNode, Ref } from "react";
-import { Modal } from "@/shared/ui/Modal";
-import type { QuestProgress } from "@/features/quests/quests";
-import { QUESTS } from "@/features/quests/quests";
+import { Modal } from "@/shared/ui";
+import { QUESTS, type TQuestProgress } from "@/features/quests";
 import { QuestList } from "./Quests";
-import { ChatInput, ChatLines, type ChatLine } from "./Chat";
-import type { HotbarKey } from "./Hotbar";
+import { ChatInput, ChatLines, type IChatLine } from "./Chat";
+import type { THotbarKey } from "./Hotbar";
 
-type Item = { label: string; icon: string; onClick: () => void; badge?: number };
+interface IMobileMenuItem { label: string; icon: string; onClick: () => void; badge?: number }
 
-function Grid({ items }: { items: Item[] }) {
+function Grid({ items }: { items: IMobileMenuItem[] }) {
   return (
     <div className="m-grid">
       {items.map((it) => (
@@ -26,12 +25,12 @@ function Grid({ items }: { items: Item[] }) {
   );
 }
 
-type MenuProps = {
-  quests: QuestProgress;
+interface IMobileMenuProps {
+  quests: TQuestProgress;
   unread: number;
   muted: boolean;
   notifyOn: boolean;
-  onHotbar: (k: HotbarKey) => void;
+  onHotbar: (k: THotbarKey) => void;
   onInbox: () => void;
   onFeedback: () => void;
   onTour: () => void;
@@ -39,10 +38,10 @@ type MenuProps = {
   onToggleNotify: () => void;
   onClose: () => void;
   extra?: ReactNode;
-};
+}
 
 /** 휴대폰 메뉴: 키보드 단축키(1~7)와 오른쪽 메뉴를 한곳에 모았어요 */
-export function MobileMenu({ quests, unread, muted, notifyOn, onHotbar, onInbox, onFeedback, onTour, onToggleSound, onToggleNotify, onClose, extra }: MenuProps) {
+export function MobileMenu({ quests, unread, muted, notifyOn, onHotbar, onInbox, onFeedback, onTour, onToggleSound, onToggleNotify, onClose, extra }: IMobileMenuProps) {
   const done = QUESTS.filter((q) => (quests[q.id] ?? 0) >= q.goal).length;
   const go = (fn: () => void) => () => {
     onClose();
@@ -98,15 +97,15 @@ export function MobileMenu({ quests, unread, muted, notifyOn, onHotbar, onInbox,
   );
 }
 
-type ChatProps = {
-  lines: ChatLine[];
+interface IMobileChatProps {
+  lines: IChatLine[];
   inputRef: Ref<HTMLInputElement>;
   onSend: (text: string) => void;
   onClose: () => void;
-};
+}
 
 /** 휴대폰 채팅: 지난 대화와 입력칸. 보내도 창이 닫히지 않아요 */
-export function MobileChat({ lines, inputRef, onSend, onClose }: ChatProps) {
+export function MobileChat({ lines, inputRef, onSend, onClose }: IMobileChatProps) {
   return (
     <Modal title="채팅" sub="지금 같은 장소에 있는 사람들과 이야기해요 (24시간 보관)" soft onClose={onClose}>
       <div className="chat m-chat">

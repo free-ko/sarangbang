@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Sky } from "./weather";
+import type { TSky } from "./weather";
 
 /** 한국 시간(시 단위, 소수 포함). 개발 미리보기에서는 ?hour=10.5 처럼 시각을 바꿔 볼 수 있어요 */
 function kstHours(d: Date) {
@@ -41,7 +41,7 @@ function moonPhase(d: Date) {
  * 하늘의 해 · 달. 실제 한국 시각을 1분마다 확인해서, 낮에는 해가 왼쪽에서 오른쪽으로 하늘을 가로지르고
  * 밤에는 오늘 위상의 달이 떠요. 비 · 눈 · 안개면 구름 뒤라 흐리게 보여요.
  */
-export function SkyBody({ sky }: { sky: Sky | null }) {
+export function SkyBody({ sky }: { sky: TSky | null }) {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     const tick = () => setNow(new Date());

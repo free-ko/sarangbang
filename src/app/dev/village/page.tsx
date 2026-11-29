@@ -1,16 +1,16 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { World } from "@/features/village/world/World";
-import { Toaster } from "@/shared/ui/toast";
-import type { Me } from "@/features/profile/types";
+import { World } from "@/features/village";
+import { Toaster } from "@/shared/ui";
+import type { IMe } from "@/features/profile";
 
 async function DevWorld({ searchParams }: { searchParams: PageProps<"/dev/village">["searchParams"] }) {
   const { love, rt, name, color } = await searchParams;
   const n = Number(love ?? 6);
-  const me: Me = {
+  const me: IMe = {
     nickname: typeof name === "string" ? name : "다정한 수달",
-    color: (typeof color === "string" ? `#${color}` : "#E8607A") as Me["color"],
+    color: (typeof color === "string" ? `#${color}` : "#E8607A") as IMe["color"],
     love: n,
     level: [0, 10, 30, 60, 100].filter((x) => n >= x).length,
     is_admin: false,

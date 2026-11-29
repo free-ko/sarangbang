@@ -9,11 +9,11 @@ export const COMPACT_WIDTH = 760;
 /** 레벨별 캐릭터 가로 크기. 세로 = 가로 × 72 / 64 */
 export const CHAR_SIZE: Record<number, number> = { 1: 46, 2: 52, 3: 60, 4: 68, 5: 78 };
 
-export type SceneId = "village" | "subway" | "street" | "cafe" | "cinema";
+export type TSceneId = "village" | "subway" | "street" | "cafe" | "cinema";
 
-export type Rect = { x1: number; x2: number; y1: number; y2: number };
+export interface IRect { x1: number; x2: number; y1: number; y2: number }
 
-export const SCENES: Record<SceneId, { bounds: Rect; obstacles: Rect[] }> = {
+export const SCENES: Record<TSceneId, { bounds: IRect; obstacles: IRect[] }> = {
   village: {
     bounds: { x1: 30, x2: 1250, y1: 140, y2: 612 },
     obstacles: [
@@ -59,7 +59,7 @@ export const SCENES: Record<SceneId, { bounds: Rect; obstacles: Rect[] }> = {
 };
 
 /** 장면에 들어올 때 서는 기본 위치 */
-export const SPAWN: Record<SceneId, [number, number]> = {
+export const SPAWN: Record<TSceneId, [number, number]> = {
   village: [393, 594],
   subway: [340, 440],
   street: [395, 400],
@@ -67,7 +67,7 @@ export const SPAWN: Record<SceneId, [number, number]> = {
   cinema: [560, 590],
 };
 
-export type ZoneId =
+export type TZoneId =
   | "mail"
   | "board"
   | "npc"
@@ -91,9 +91,9 @@ export type ZoneId =
   | "popcorn"
   | "cinemaExit";
 
-export type Zone = {
-  id: ZoneId;
-  scene: SceneId;
+export interface IZone {
+  id: TZoneId;
+  scene: TSceneId;
   label: string;
   /** 원형 범위. test가 있으면 test를 써요 */
   x?: number;
@@ -103,10 +103,10 @@ export type Zone = {
   /** 안내 말풍선 위치. 없으면 캐릭터 머리 위 */
   px?: number;
   py?: number;
-};
+}
 
 /** 장소 범위. 위에서부터 먼저 맞는 것을 써요 */
-export const ZONES: Zone[] = [
+export const ZONES: IZone[] = [
   { id: "mail", scene: "village", x: 236, y: 420, r: 95, label: "편지 쓰기", px: 236, py: 214 },
   { id: "board", scene: "village", x: 900, y: 420, r: 105, label: "게시판 보기", px: 900, py: 180 },
   { id: "npc", scene: "village", x: 494, y: 318, r: 80, label: "사랑방 주인과 이야기하기", px: 590, py: 300 },
@@ -132,7 +132,7 @@ export const ZONES: Zone[] = [
   { id: "cinemaExit", scene: "cinema", x: 560, y: 600, r: 50, label: "영화관 나가기" },
 ];
 
-export const SCENE_NAME: Record<SceneId, string> = {
+export const SCENE_NAME: Record<TSceneId, string> = {
   village: "사랑방 마을",
   subway: "지하철",
   street: "번화가",
@@ -141,9 +141,9 @@ export const SCENE_NAME: Record<SceneId, string> = {
 };
 
 /** 채팅 줄 앞에 붙는 장면 이름 */
-export const CHAT_TAG: Record<SceneId, string> = { village: "마을", subway: "지하철", street: "번화가", cafe: "카페", cinema: "영화관" };
+export const CHAT_TAG: Record<TSceneId, string> = { village: "마을", subway: "지하철", street: "번화가", cafe: "카페", cinema: "영화관" };
 
-export const peopleText = (scene: SceneId, n: number) =>
+export const peopleText = (scene: TSceneId, n: number) =>
   ({
     village: `마을 주민 ${n}명이 있어요`,
     subway: `승객 ${n}명이 타고 있어요`,
@@ -152,15 +152,15 @@ export const peopleText = (scene: SceneId, n: number) =>
     cinema: `관객 ${n}명이 있어요`,
   })[scene];
 
-const STREET_SIDE: SceneId[] = ["street", "cafe", "cinema"];
+const STREET_SIDE: TSceneId[] = ["street", "cafe", "cinema"];
 
 /** 장면에 들어올 때 서는 위치. 카페 · 영화관에서 나오면 그 가게 문 앞이에요 */
-export function arrivePos(next: SceneId, prev: SceneId): [number, number] {
+export function arrivePos(next: TSceneId, prev: TSceneId): [number, number] {
   if (next === "street") return prev === "cafe" ? [585, 400] : prev === "cinema" ? [790, 400] : [395, 400];
   return SPAWN[next];
 }
 
-export function arriveMsg(next: SceneId, prev: SceneId): string {
+export function arriveMsg(next: TSceneId, prev: TSceneId): string {
   const hop = prev !== "subway" && next !== "subway" && STREET_SIDE.includes(prev) !== STREET_SIDE.includes(next);
   if (hop) return `지하철을 타고 ${SCENE_NAME[next]}에 왔어요`;
   if (next === "subway") return "지하철을 탔어요. 내릴 역의 문 앞에서 Space를 눌러요";
@@ -171,7 +171,7 @@ export function arriveMsg(next: SceneId, prev: SceneId): string {
 }
 
 /** 이동 메뉴 카드 (PRD 7. 이동 메뉴) */
-export const TRAVEL: { id: SceneId; desc: string; bg: string }[] = [
+export const TRAVEL: { id: TSceneId; desc: string; bg: string }[] = [
   { id: "village", desc: "편지, 유리병, 게시판, 노래, 운세가 있어요", bg: "#D6F0E4" },
   { id: "street", desc: "카페 · 영화관, 가운데에 모두의 소원 트리가 있어요", bg: "#E4DCF0" },
   { id: "subway", desc: "사람과 부딪히면 고백할 수 있어요", bg: "#E9EEF3" },
@@ -179,10 +179,10 @@ export const TRAVEL: { id: SceneId; desc: string; bg: string }[] = [
   { id: "cinema", desc: "유튜브 영상을 같이 봐요", bg: "#F7CDD7" },
 ];
 
-export type SpotId = "window" | "sofa" | "corner";
+export type TSpotId = "window" | "sofa" | "corner";
 
 /** 카페 약속 자리. a는 신청한 사람, b는 신청받은 사람 의자예요 */
-export const SPOTS: Record<SpotId, { name: string; x: number; y: number; a: [number, number]; b: [number, number] }> = {
+export const SPOTS: Record<TSpotId, { name: string; x: number; y: number; a: [number, number]; b: [number, number] }> = {
   window: { name: "1층 창가 자리", x: 510, y: 430, a: [450, 444], b: [570, 444] },
   sofa: { name: "푹신한 소파 자리", x: 250, y: 520, a: [190, 534], b: [310, 534] },
   corner: { name: "구석 2인석", x: 820, y: 520, a: [760, 534], b: [880, 534] },
@@ -199,7 +199,7 @@ export const ROOM_KEEP_OUT = 120;
 export const COUPLE_KEEP_OUT = 110;
 
 /** 단축키로 걸어갈 장소와 도착 지점 */
-export const HOTKEY_TARGETS: Record<string, { zone: ZoneId; place: string; target: (x: number) => [number, number] }> = {
+export const HOTKEY_TARGETS: Record<string, { zone: TZoneId; place: string; target: (x: number) => [number, number] }> = {
   "1": { zone: "mail", place: "우체통", target: () => [236, 445] },
   "2": { zone: "beach", place: "유리병 바닷가", target: (x) => [Math.max(200, Math.min(1100, x)), 600] },
   "3": { zone: "board", place: "게시판", target: () => [900, 445] },

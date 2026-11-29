@@ -7,5 +7,5 @@ export const QUESTS = [
   { id: "fortune", label: "사랑 운세 보기", goal: 1, bonus: 1 },
 ] as const;
 
-export type QuestId = (typeof QUESTS)[number]["id"];
-export type QuestProgress = Partial<Record<QuestId, number>>;
+export type TQuestId = (typeof QUESTS)[number]["id"];
+export type TQuestProgress = Partial<Record<TQuestId, number>>;

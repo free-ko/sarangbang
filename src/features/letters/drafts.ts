@@ -1,17 +1,17 @@
 // 쓰던 편지 · 답장은 이 브라우저에만 임시로 저장해요 (US-11). 저장소를 못 쓰면 조용히 넘어가요.
 const KEY = "sarangbang:drafts";
 
-type Drafts = { letter?: string; category?: string; replies?: Record<string, string> };
+interface IDrafts { letter?: string; category?: string; replies?: Record<string, string> }
 
-function read(): Drafts {
+function read(): IDrafts {
   try {
-    return JSON.parse(window.localStorage.getItem(KEY) ?? "{}") as Drafts;
+    return JSON.parse(window.localStorage.getItem(KEY) ?? "{}") as IDrafts;
   } catch {
     return {};
   }
 }
 
-function write(d: Drafts) {
+function write(d: IDrafts) {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(d));
   } catch {

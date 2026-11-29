@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Modal } from "@/shared/ui/Modal";
-import { MOOD_LINE, MOODS, SONGS, searchUrl, todaySong, type Mood, type Song } from "./songs";
+import { Modal } from "@/shared/ui";
+import { MOOD_LINE, MOODS, SONGS, searchUrl, todaySong, type TMood, type ISong } from "./songs";
 import { SongPlayer } from "./SongPlayer";
 
 const Record = ({ size, spin = true }: { size: number; spin?: boolean }) => (
@@ -15,22 +15,22 @@ const Record = ({ size, spin = true }: { size: number; spin?: boolean }) => (
   </svg>
 );
 
-type Props = {
+interface IJukeboxModalProps {
   questDone: boolean;
   /** 재생 버튼을 누르면 불려요. 퀘스트 · 말풍선 · 채팅 알림을 처리해요 */
-  onListen: (song: Song) => void;
+  onListen: (song: ISong) => void;
   onClose: () => void;
-};
+}
 
 /** 사랑 노래 주크박스 (US-14). 영상 ID가 있으면 창 안에서, 없으면 유튜브 검색 결과를 새 창으로 열어요 */
-export function JukeboxModal({ questDone, onListen, onClose }: Props) {
-  const [mood, setMood] = useState<Mood | null>(null);
+export function JukeboxModal({ questDone, onListen, onClose }: IJukeboxModalProps) {
+  const [mood, setMood] = useState<TMood | null>(null);
   const [idx, setIdx] = useState(0);
   const [playing, setPlaying] = useState<string | null>(null);
   const list = mood ? SONGS.filter((s) => s.mood === mood) : null;
   const song = list ? list[idx % list.length] : todaySong();
 
-  const pickMood = (m: Mood | null) => {
+  const pickMood = (m: TMood | null) => {
     setMood(m);
     setIdx(0);
     setPlaying(null);
@@ -90,7 +90,7 @@ export function JukeboxModal({ questDone, onListen, onClose }: Props) {
       <div className="field">
         <div className="flabel">지금 마음은 어떤가요?</div>
         <div className="chips">
-          {([null, ...MOODS] as (Mood | null)[]).map((m) => (
+          {([null, ...MOODS] as (TMood | null)[]).map((m) => (
             <button key={m ?? "today"} type="button" className={`chip${m === mood ? " on" : ""}`} aria-pressed={m === mood} onClick={() => pickMood(m)}>
               {m ?? "오늘의 노래"}
             </button>

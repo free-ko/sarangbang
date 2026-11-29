@@ -1,4 +1,4 @@
-import type { SceneId } from "@/features/village/world/constants";
+import type { TSceneId } from "@/entities/scene";
 
 /** 12월이면 크리스마스 분위기예요. 개발 미리보기는 ?xmas=1(12월) · ?xmas=25(성탄절)로 볼 수 있어요 */
 export function festiveMode(now = new Date()): "none" | "december" | "christmas" {
@@ -37,7 +37,7 @@ function Lights({ y }: { y: number }) {
  * 크리스마스 연출 (12월 한 달): 바깥 장면에 꼬마전구 줄과 가벼운 눈.
  * 성탄절(24 · 25일) 번화가(소원 트리)에는 "메리 크리스마스" 현수막이 걸려요.
  */
-export function FestiveLayer({ scene, mode, snowing }: { scene: SceneId; mode: "december" | "christmas"; snowing: boolean }) {
+export function FestiveLayer({ scene, mode, snowing }: { scene: TSceneId; mode: "december" | "christmas"; snowing: boolean }) {
   const outdoor = scene === "village" || scene === "street";
   if (!outdoor) return null;
   return (

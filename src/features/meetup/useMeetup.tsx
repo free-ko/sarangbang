@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import type { LoveResult } from "@/shared/supabase/rpc";
-import { sound } from "@/shared/sound/sound";
-import { toast } from "@/shared/ui/toast";
+import type { ILoveResult } from "@/shared/supabase";
+import { sound } from "@/shared/sound";
+import { toast } from "@/shared/ui";
 import { nowMs, toLocalMs } from "@/shared/time";
-import { COUPLE, MEET_DIST, SPOTS, type SceneId, type SpotId } from "@/features/village/world/constants";
-import { usePrivateChannel } from "@/features/village/realtime/usePrivateChannel";
+import { COUPLE, MEET_DIST, SPOTS, type TSceneId, type TSpotId } from "@/entities/scene";
+import { usePrivateChannel } from "@/shared/realtime";
 import { brokenHeartHtml } from "./icons";
-import { bumpStood, OUTINGS, pick, WAITING_LINES, type OutingKind } from "./lines";
+import { bumpStood, OUTINGS, pick, WAITING_LINES, type TOutingKind } from "./lines";
 import {
   answerOuting,
   answerPromise,
@@ -26,18 +26,18 @@ import {
   requestPromise,
 } from "./api";
 import { OfferModal } from "./OfferModal";
-import { RoomChatModal, type RoomMsg } from "./RoomChatModal";
+import { RoomChatModal, type IRoomMsg } from "./RoomChatModal";
 import { LonelyModal } from "./LonelyModal";
 
 /** World가 넘겨주는 마을 조작. 매 렌더 새로 받아서 ref에 둬요 */
-export type MeetupCtx = {
+export interface IMeetupContext {
   mySid: () => string;
-  scene: () => SceneId;
+  scene: () => TSceneId;
   me: () => { x: number; y: number };
   peerName: (sid: string) => string | null;
   peerPos: (sid: string) => { x: number; y: number; face: "left" | "right" } | null;
   sendScene: (event: string, payload: Record<string, unknown>) => void;
-  goScene: (scene: SceneId) => void;
+  goScene: (scene: TSceneId) => void;
   teleport: (x: number, y: number, face: "left" | "right") => void;
   sayMe: (text: string, ms?: number) => void;
   sayPeer: (sid: string, text: string, ms?: number) => void;
@@ -45,46 +45,46 @@ export type MeetupCtx = {
   burst: (x: number, y: number) => void;
   floatyMe: (html: string, cls?: string) => void;
   addChat: (kind: string, text: string) => void;
-  applyLove: (r: LoveResult, why: string) => void;
+  applyLove: (r: ILoveResult, why: string) => void;
   openCinema: () => void;
   setLonely: (on: boolean) => void;
-};
+}
 
-type Promise_ = {
+interface IMeetupPromise {
   id: string;
   partnerSid: string;
   partner: string;
-  spot: SpotId;
+  spot: TSpotId;
   /** 신청한 사람이면 from: 나의 의자(a), 받은 사람이면 to: 상대 의자(b) */
   role: "from" | "to";
   /** 마감 시각 (내 시계 기준 ms) */
   deadline: number;
-};
+}
 
-type Outing = {
+interface IMeetupOuting {
   id: string;
   partnerSid: string;
   partner: string;
-  kind: OutingKind;
+  kind: TOutingKind;
   role: "leader" | "follower";
   /** 산책 끝나는 시각 (내 시계 기준 ms). 영화면 null */
   endsAt: number | null;
-};
+}
 
-type Offer = {
+interface IMeetupOffer {
   type: "promise" | "outing";
   id: string;
   fromSid: string;
   from: string;
-  spot?: SpotId;
-  kind?: OutingKind;
+  spot?: TSpotId;
+  kind?: TOutingKind;
   via: "scene" | "room";
   until: number;
-};
+}
 
-type Pending = { type: "promise" | "outing"; id: string; partnerSid: string; partner: string; spot?: SpotId; kind?: OutingKind; via: "scene" | "room" };
+interface IPendingRequest { type: "promise" | "outing"; id: string; partnerSid: string; partner: string; spot?: TSpotId; kind?: TOutingKind; via: "scene" | "room" }
 
-type Room = { log: RoomMsg[]; asked: OutingKind | null; askedId: string | null; outingLocked: boolean };
+interface IMeetupRoom { log: IRoomMsg[]; asked: TOutingKind | null; askedId: string | null; outingLocked: boolean }
 
 let msgSeq = 0;
 /** 서버(meet_promise · expire_promise)가 마감 뒤에 봐주는 5초보다 조금 더 기다려요 */
@@ -113,19 +113,19 @@ const mmss = (ms: number) => {
  * 약속을 수락하면 두 사람은 장면이 달라도 비공개 채널 room:<id>로 도착 여부를 주고받고,
  * 같이 나가면 pair:<id>로 앞장선 사람의 장면 이동을 따라가요.
  */
-export function useMeetup(ctxIn: MeetupCtx) {
+export function useMeetup(ctxIn: IMeetupContext) {
   const ctx = useRef(ctxIn);
   useEffect(() => {
     ctx.current = ctxIn;
   });
 
-  const [promise, promiseRef, setPromise] = useStateRef<Promise_ | null>(null);
-  const [room, roomRef, setRoom] = useStateRef<Room | null>(null);
+  const [promise, promiseRef, setPromise] = useStateRef<IMeetupPromise | null>(null);
+  const [room, roomRef, setRoom] = useStateRef<IMeetupRoom | null>(null);
   const [roomOpen, setRoomOpen] = useState(false);
-  const [outing, outingRef, setOuting] = useStateRef<Outing | null>(null);
-  const [offer, offerRef, setOffer] = useStateRef<Offer | null>(null);
+  const [outing, outingRef, setOuting] = useStateRef<IMeetupOuting | null>(null);
+  const [offer, offerRef, setOffer] = useStateRef<IMeetupOffer | null>(null);
   // 대답을 기다리는 신청. 약속과 같이 나가기는 따로 둬서 서로 덮어쓰지 않아요
-  const pendings = useRef<{ promise: Pending | null; outing: Pending | null }>({ promise: null, outing: null });
+  const pendings = useRef<{ promise: IPendingRequest | null; outing: IPendingRequest | null }>({ promise: null, outing: null });
   const [lonely, setLonelyModal] = useState<{ partner: string; count: number; id: string } | null>(null);
   const [seat, setSeat] = useState<string | null>(null);
   const [now, setNow] = useState(0);
@@ -183,7 +183,7 @@ export function useMeetup(ctxIn: MeetupCtx) {
     ctx.current.setLonely(false);
   };
 
-  const love = (p: Promise<LoveResult>, why: string) =>
+  const love = (p: Promise<ILoveResult>, why: string) =>
     p.then((r) => ctx.current.applyLove(r, why)).catch(() => {
       // 사랑을 못 받아도 흐름은 이어가요
     });
@@ -196,7 +196,7 @@ export function useMeetup(ctxIn: MeetupCtx) {
   };
 
   // ── 카페 약속: 신청 ──
-  async function askPromise(toSid: string, partner: string, spot: SpotId) {
+  async function askPromise(toSid: string, partner: string, spot: TSpotId) {
     if (promiseRef.current) return toast(`이미 ${promiseRef.current.partner}님과 약속이 있어요`);
     try {
       const { promise_id } = await requestPromise(toSid, spot);
@@ -232,7 +232,7 @@ export function useMeetup(ctxIn: MeetupCtx) {
     if (room) setRoom({ ...room, outingLocked: false });
   }
 
-  function onPromiseAccepted(p: Pending, deadline: number) {
+  function onPromiseAccepted(p: IPendingRequest, deadline: number) {
     pendings.current.promise = null;
     setPromise({ id: p.id, partnerSid: p.partnerSid, partner: p.partner, spot: p.spot!, role: "from", deadline });
     ctx.current.sayPeer(p.partnerSid, "좋아요! 거기서 봐요", 3000);
@@ -245,7 +245,7 @@ export function useMeetup(ctxIn: MeetupCtx) {
   }
 
   // ── 같이 나가기: 신청 ──
-  async function askOuting(toSid: string, partner: string, kind: OutingKind, via: "scene" | "room" = "scene") {
+  async function askOuting(toSid: string, partner: string, kind: TOutingKind, via: "scene" | "room" = "scene") {
     if (outingRef.current) return toast(`지금은 ${outingRef.current.partner}님과 함께 있어요`);
     try {
       const { outing_id } = await requestOuting(toSid, kind);
@@ -272,9 +272,9 @@ export function useMeetup(ctxIn: MeetupCtx) {
     if (p.to !== me || typeof p.from !== "string") return;
     const id = String(type === "promise" ? p.promise_id : p.outing_id);
     const from = ctx.current.peerName(p.from) ?? promiseRef.current?.partner ?? "누군가";
-    const o: Offer = { type, id, fromSid: p.from, from, via, until: nowMs() + 30_000 };
-    if (type === "promise") o.spot = p.spot as SpotId;
-    else o.kind = p.kind as OutingKind;
+    const o: IMeetupOffer = { type, id, fromSid: p.from, from, via, until: nowMs() + 30_000 };
+    if (type === "promise") o.spot = p.spot as TSpotId;
+    else o.kind = p.kind as TOutingKind;
     sound("chime");
     if (via === "room" && roomRef.current && o.kind) {
       setOffer(o);
@@ -474,7 +474,7 @@ export function useMeetup(ctxIn: MeetupCtx) {
   }
 
   // ── 같이 나가기 ──
-  function startOuting(o: Outing) {
+  function startOuting(o: IMeetupOuting) {
     if (outingRef.current) return;
     pendings.current.outing = null;
     // 같은 사람과 잡아 둔 카페 약속 · 둘만의 자리는 여기서 정리해요 (같이 나가기 흐름 3, 7)
@@ -486,7 +486,7 @@ export function useMeetup(ctxIn: MeetupCtx) {
     walkWarned.current = false;
     ending.current = false;
     setOuting(o);
-    const dest: SceneId = o.kind === "movie" ? "cinema" : "street";
+    const dest: TSceneId = o.kind === "movie" ? "cinema" : "street";
     ctx.current.sayMe(o.kind === "movie" ? "영화 보러 가요!" : "번화가로 가요!", 1500);
     const begin = () => {
       const cur = outingRef.current;
@@ -543,14 +543,14 @@ export function useMeetup(ctxIn: MeetupCtx) {
     const o = outingRef.current;
     if (!o) return;
     if (ev === "lead_scene" && o.role === "follower" && typeof p.scene === "string") {
-      if (p.scene !== ctx.current.scene()) ctx.current.goScene(p.scene as SceneId);
+      if (p.scene !== ctx.current.scene()) ctx.current.goScene(p.scene as TSceneId);
     } else if (ev === "end") void endOuting("remote");
   }
 
   // ── World가 부르는 것 ──
 
   /** 장면을 옮기기 직전 */
-  function beforeScene(next: SceneId, prev: SceneId) {
+  function beforeScene(next: TSceneId, prev: TSceneId) {
     const o = outingRef.current;
     if (!o) return;
     if (prev === "cinema" && o.kind === "movie" && next !== "cinema") void endOuting("movie");
@@ -558,7 +558,7 @@ export function useMeetup(ctxIn: MeetupCtx) {
   }
 
   /** 장면에 도착한 뒤 */
-  function afterScene(next: SceneId) {
+  function afterScene(next: TSceneId) {
     const o = outingRef.current;
     if (!o || next !== "cinema") return;
     if (o.kind === "walk") {

@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Modal } from "@/shared/ui/Modal";
+import { Modal } from "@/shared/ui";
 import { CupIcon } from "./icons";
 
-type Props = {
+interface IOfferModalProps {
   title: string;
   sub: string;
   quote: string;
@@ -12,10 +12,10 @@ type Props = {
   /** 이 시각(Date.now 기준)이 지나면 거절로 보고 닫아요 */
   until: number;
   onAnswer: (accept: boolean) => void;
-};
+}
 
 /** 카페 약속 · 같이 나가기 신청을 받았을 때 (US-23, US-28). 30초 안에 답하지 않으면 거절로 봐요 */
-export function OfferModal({ title, sub, quote, note, until, onAnswer }: Props) {
+export function OfferModal({ title, sub, quote, note, until, onAnswer }: IOfferModalProps) {
   const [left, setLeft] = useState(() => Math.max(0, Math.ceil((until - Date.now()) / 1000)));
   const answerRef = useRef(onAnswer);
   const done = useRef(false);

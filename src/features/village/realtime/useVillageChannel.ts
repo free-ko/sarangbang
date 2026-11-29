@@ -2,24 +2,22 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
-import { createClient } from "@/shared/supabase/client";
-import { callRpc } from "@/shared/supabase/rpc";
-import { SPEED, type SceneId } from "../world/constants";
-import { moveWithin } from "../world/collision";
-import type { Player } from "../world/useGameLoop";
+import { callRpc, createClient } from "@/shared/supabase";
+import { SPEED, moveWithin, type TSceneId } from "@/entities/scene";
+import type { IPlayer } from "../world/useGameLoop";
 
 /**
  * presence에 싣는 내용. 사용자 id는 넣지 않아요 (R-02).
  * seat: 둘만의 자리(window · sofa · corner)나 커플석(couple)에 앉아 있으면 그 자리, with: 같이 있는 사람 sid
  */
-export type PeerMeta = {
+export interface IPeerMeta {
   sid: string;
   nickname: string;
   color: string;
   level: number;
   seat?: string | null;
   with?: string | null;
-};
+}
 
 /** 장면 채널로 주고받는 그 밖의 방송 (PRD 10. 실시간) */
 export const SCENE_EVENTS = [
@@ -34,10 +32,10 @@ export const SCENE_EVENTS = [
   "music_answer",
   "wish_hung",
 ] as const;
-export type SceneEvent = (typeof SCENE_EVENTS)[number];
+export type TSceneEvent = (typeof SCENE_EVENTS)[number];
 
 /** 다른 참여자의 그리기 상태. 게임 루프가 매 프레임 바꿔요 */
-export type PeerState = {
+export interface IPeerState {
   x: number;
   y: number;
   dx: number;
@@ -46,9 +44,9 @@ export type PeerState = {
   /** 새 move를 받으면 0.2초 동안 받은 위치로 부드럽게 맞춰요 */
   fix: { x: number; y: number; left: number } | null;
   known: boolean;
-};
+}
 
-export type ChannelStatus = "connecting" | "online" | "offline" | "full";
+export type TChannelStatus = "connecting" | "online" | "offline" | "full";
 
 /** 한 마을 최대 인원 (D-11) */
 const MAX_PEOPLE = 30;
@@ -58,32 +56,32 @@ const RESYNC_MS = 2000;
 const MIN_GAP_MS = 500;
 const FIX_SEC = 0.2;
 
-type Handlers = {
+interface IVillageChannelHandlers {
   onEmote: (sid: string) => void;
   onLevel: (sid: string, level: number) => void;
   /** SCENE_EVENTS 방송을 받았을 때 */
-  onEvent?: (event: SceneEvent, payload: Record<string, unknown>) => void;
+  onEvent?: (event: TSceneEvent, payload: Record<string, unknown>) => void;
   /** 채널에 들어가서 sid를 서버에 등록한 뒤 */
   onJoined?: () => void;
-};
+}
 
-type Options = {
-  scene: SceneId;
-  me: Omit<PeerMeta, "sid">;
+type TVillageChannelOptions = {
+  scene: TSceneId;
+  me: Omit<IPeerMeta, "sid">;
   /** 실시간을 쓰지 않는 미리보기(/dev)에서는 false */
   enabled: boolean;
-} & Handlers;
+} & IVillageChannelHandlers;
 
 /**
  * 장면 실시간 채널 (PRD 10. 실시간, D-13 · D-14).
  * 접속 목록(presence)만 React 상태로 두고, 위치는 ref에 둬서 게임 루프가 직접 그려요.
  */
-export function useVillageChannel({ scene, me, enabled, ...handlers }: Options) {
-  const [peers, setPeers] = useState<PeerMeta[]>([]);
-  const [status, setStatus] = useState<ChannelStatus>(enabled ? "connecting" : "online");
+export function useVillageChannel({ scene, me, enabled, ...handlers }: TVillageChannelOptions) {
+  const [peers, setPeers] = useState<IPeerMeta[]>([]);
+  const [status, setStatus] = useState<TChannelStatus>(enabled ? "connecting" : "online");
   const sid = useRef<string>("");
   const channelRef = useRef<RealtimeChannel | null>(null);
-  const states = useRef(new Map<string, PeerState>());
+  const states = useRef(new Map<string, IPeerState>());
   const handlersRef = useRef(handlers);
   const meRef = useRef(me);
   useEffect(() => {
@@ -125,9 +123,9 @@ export function useVillageChannel({ scene, me, enabled, ...handlers }: Options) 
     const connect = (channel: RealtimeChannel) => {
 
     const syncPeers = () => {
-      const list = Object.values(channel.presenceState<PeerMeta>())
+      const list = Object.values(channel.presenceState<IPeerMeta>())
         .map((metas) => metas[0])
-        .filter((m): m is PeerMeta & { presence_ref: string } => !!m && m.sid !== sid.current);
+        .filter((m): m is IPeerMeta & { presence_ref: string } => !!m && m.sid !== sid.current);
       for (const key of peerStates.keys()) if (!list.some((m) => m.sid === key)) peerStates.delete(key);
       setPeers(list.map(({ sid, nickname, color, level, seat, with: w }) => ({ sid, nickname, color, level, seat: seat ?? null, with: w ?? null })));
       return list.length + 1;
@@ -209,7 +207,7 @@ export function useVillageChannel({ scene, me, enabled, ...handlers }: Options) 
 
   /** 매 프레임: 내 이동 신호를 보내고 다른 참여자 위치를 계산해요 */
   const tick = useCallback(
-    (dt: number, player: Player, dir: { dx: number; dy: number }) => {
+    (dt: number, player: IPlayer, dir: { dx: number; dy: number }) => {
       const ch = channelRef.current;
       const s = sent.current;
       const now = performance.now();

@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Modal } from "@/shared/ui/Modal";
-import type { LoveResult } from "@/shared/supabase/rpc";
-import { toast } from "@/shared/ui/toast";
-import { adminDeleteWish, DAILY_WISHES, hangWish, reportWish, treeStage, WISH_COLORS, wishError, type WishBoard } from "./wishes";
+import { Modal, toast } from "@/shared/ui";
+import type { ILoveResult } from "@/shared/supabase";
+import { adminDeleteWish, DAILY_WISHES, hangWish, reportWish, treeStage, WISH_COLORS, wishError, type IWishBoard } from "./wishes";
 
 const TreeIcon = () => (
   <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -16,17 +15,17 @@ const TreeIcon = () => (
   </svg>
 );
 
-type Props = {
-  board: WishBoard;
+interface IWishModalProps {
+  board: IWishBoard;
   isAdmin: boolean;
   /** 소원을 건 뒤 (사랑 효과 · 다른 사람에게 알리기 · 다시 불러오기) */
-  onHung: (r: LoveResult) => void;
+  onHung: (r: ILoveResult) => void;
   onChanged: () => void;
   onClose: () => void;
-};
+}
 
 /** 소원 트리 창: 소원을 적어 장식으로 걸고, 모두의 소원을 읽어요 */
-export function WishModal({ board, isAdmin, onHung, onChanged, onClose }: Props) {
+export function WishModal({ board, isAdmin, onHung, onChanged, onClose }: IWishModalProps) {
   const [body, setBody] = useState("");
   const [color, setColor] = useState<string>(WISH_COLORS[0]);
   const [err, setErr] = useState("");

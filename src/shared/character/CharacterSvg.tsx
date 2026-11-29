@@ -9,12 +9,12 @@ const HEART = "#E8607A";
 const GOLD = "#FFD27A";
 const SHELL = "#FFF8EE";
 
-type Props = {
+interface ICharacterSvgProps {
   level: number;
   color: string;
   width: number;
   ears?: boolean;
-};
+}
 
 const heartPath = (cx: number, cy: number, s: number) =>
   `M${cx} ${cy + 4 * s} s${-4 * s} ${-2.5 * s} ${-5.2 * s} ${-5 * s} a${2.9 * s} ${2.9 * s} 0 0 1 ${5.2 * s} ${-2.4 * s} a${2.9 * s} ${2.9 * s} 0 0 1 ${5.2 * s} ${2.4 * s} c${-1.2 * s} ${2.5 * s} ${-5.2 * s} ${5 * s} ${-5.2 * s} ${5 * s}z`;
@@ -52,7 +52,7 @@ function Feet({ color, y = 51, gap = 7 }: { color: string; y?: number; gap?: num
   );
 }
 
-export function CharacterSvg({ level, color, width, ears = true }: Props) {
+export function CharacterSvg({ level, color, width, ears = true }: ICharacterSvgProps) {
   const height = Math.round((width * 72) / 64);
   const stroke = { stroke: INK, strokeWidth: 2.5 };
   const shadow = <ellipse cx="22" cy="54" rx={10 + Math.min(level, 5) * 1.6} ry="3" fill={INK} opacity={0.15} />;

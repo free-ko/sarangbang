@@ -7,7 +7,7 @@ export const LEVELS = [
   { lv: 5, name: "사랑방 지킴이", need: 100, item: "왕관 · 날개 · 망토" },
 ] as const;
 
-export type Level = (typeof LEVELS)[number];
+export type TLevel = (typeof LEVELS)[number];
 
-export const levelOf = (love: number): Level => LEVELS.reduce<Level>((a, l) => (love >= l.need ? l : a), LEVELS[0]);
-export const nextOf = (l: Level): Level | null => (LEVELS as readonly Level[])[l.lv] ?? null;
+export const levelOf = (love: number): TLevel => LEVELS.reduce<TLevel>((a, l) => (love >= l.need ? l : a), LEVELS[0]);
+export const nextOf = (l: TLevel): TLevel | null => (LEVELS as readonly TLevel[])[l.lv] ?? null;

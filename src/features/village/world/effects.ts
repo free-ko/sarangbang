@@ -1,4 +1,4 @@
-import { heartHtml } from "@/shared/ui/icons";
+import { heartHtml } from "@/shared/ui";
 
 // 연습 버전 floaty · burstHearts · say. 짧게 떴다 사라지는 효과라 DOM을 직접 만들어요.
 

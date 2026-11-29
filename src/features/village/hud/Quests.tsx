@@ -1,6 +1,6 @@
-import { QUESTS, type QuestProgress } from "@/features/quests/quests";
+import { QUESTS, type TQuestProgress } from "@/features/quests";
 
-export function QuestList({ progress }: { progress: QuestProgress }) {
+export function QuestList({ progress }: { progress: TQuestProgress }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
       {QUESTS.map((q) => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { Modal } from "@/shared/ui/Modal";
+import { Modal } from "@/shared/ui";
 import { BrokenHeart } from "./icons";
 
 const LINES = ["괜찮아요. 오늘은 혼자 커피를 마셔요.", "오늘 벌써 두 번째예요… 커피가 식어 가요.", "또 차였어요… 그래도 사랑방은 당신 편이에요."];

@@ -1,31 +1,29 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Modal } from "@/shared/ui/Modal";
-import { HeartIcon } from "@/shared/ui/icons";
-import { toast } from "@/shared/ui/toast";
-import type { LoveResult } from "@/shared/supabase/rpc";
+import { HeartIcon, Modal, toast } from "@/shared/ui";
+import type { ILoveResult } from "@/shared/supabase";
 import { errorText, getLetter, getRandomLetter, hideLetter, likeLetter, reportLetter, sendReply } from "./api";
 import { drafts } from "./drafts";
 import { BottleIcon } from "./icons";
-import type { LetterView } from "./types";
+import type { ILetterView } from "./types";
 
 const REPLY_BG = ["#FFF1B8", "#CFE3FA", "#D6F0E4", "#F7CDD7"];
 
-type Props =
+type IBottleModalProps =
   | { from: "beach"; letterId?: undefined; onBack?: undefined }
   | { from: "board"; letterId: string; onBack: () => void };
 
-type Callbacks = {
+interface IBottleModalCallbacks {
   onClose: () => void;
   /** 공감 · 답장으로 사랑이나 퀘스트가 바뀌었을 때 */
-  onLove: (result: LoveResult, why: string) => void;
-};
+  onLove: (result: ILoveResult, why: string) => void;
+}
 
 /** 유리병 줍기 (US-04) · 게시판에서 고민 읽기. 공감 · 답장 · 숨기기 · 신고 (US-08) */
-export function BottleModal(props: Props & Callbacks) {
+export function BottleModal(props: IBottleModalProps & IBottleModalCallbacks) {
   const { from, onClose, onLove } = props;
-  const [letter, setLetter] = useState<LetterView | null | undefined>(undefined);
+  const [letter, setLetter] = useState<ILetterView | null | undefined>(undefined);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reply, setReply] = useState("");
   const [replyError, setReplyError] = useState<string | null>(null);

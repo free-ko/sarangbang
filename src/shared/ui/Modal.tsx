@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { XIcon } from "./icons";
 
-type Props = {
+interface IModalProps {
   title: ReactNode;
   sub?: ReactNode;
   icon?: ReactNode;
@@ -18,10 +18,10 @@ type Props = {
   /** false면 머리글을 그리지 않아요 (레벨업 창처럼 직접 그릴 때) */
   header?: boolean;
   children: ReactNode;
-};
+}
 
 /** 연습 버전 openModal()과 같은 모양의 창이에요. 열릴 때 첫 입력칸이나 버튼으로 포커스를 옮겨요. */
-export function Modal({ title, sub, icon, wide, dark, soft, onClose, isDirty, header = true, children }: Props) {
+export function Modal({ title, sub, icon, wide, dark, soft, onClose, isDirty, header = true, children }: IModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [confirming, setConfirming] = useState(false);
 

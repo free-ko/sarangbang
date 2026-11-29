@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { HeartIcon } from "./icons";
 
 // 어디서든 toast("…")로 부를 수 있게 작은 구독 목록을 둬요.
-type Listener = (message: string) => void;
-const listeners = new Set<Listener>();
+type TListener = (message: string) => void;
+const listeners = new Set<TListener>();
 
 export function toast(message: string) {
   listeners.forEach((l) => l(message));
@@ -17,7 +17,7 @@ export function Toaster() {
   const timer = useRef<number>(0);
 
   useEffect(() => {
-    const listener: Listener = (m) => {
+    const listener: TListener = (m) => {
       setMessage(m);
       setShow(true);
       window.clearTimeout(timer.current);

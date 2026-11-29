@@ -1,7 +1,7 @@
 "use client";
 
-import { Modal } from "@/shared/ui/Modal";
-import { SCENE_NAME, TRAVEL, type SceneId } from "@/features/village/world/constants";
+import { Modal } from "@/shared/ui";
+import { SCENE_NAME, TRAVEL, type TSceneId } from "@/entities/scene";
 
 const MapIcon = () => (
   <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -10,18 +10,18 @@ const MapIcon = () => (
   </svg>
 );
 
-type Props = {
-  scene: SceneId;
+interface ITravelModalProps {
+  scene: TSceneId;
   /** 카페 약속이 있으면 카페 카드에 "약속 장소"를 붙여요 */
   hasPromise: boolean;
   /** 장면별 접속 인원 */
-  counts?: Partial<Record<SceneId, number>>;
-  onGo: (scene: SceneId) => void;
+  counts?: Partial<Record<TSceneId, number>>;
+  onGo: (scene: TSceneId) => void;
   onClose: () => void;
-};
+}
 
 /** 이동 메뉴 (US-26, 단축키 7) */
-export function TravelModal({ scene, hasPromise, counts = {}, onGo, onClose }: Props) {
+export function TravelModal({ scene, hasPromise, counts = {}, onGo, onClose }: ITravelModalProps) {
   return (
     <Modal title="어디로 갈까요?" sub={`지금은 ${SCENE_NAME[scene]}에 있어요`} icon={<MapIcon />} onClose={onClose}>
       <div className="travel">

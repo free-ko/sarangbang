@@ -1,7 +1,7 @@
-import { callRpc, RpcError } from "@/shared/supabase/rpc";
+import { callRpc, RpcError } from "@/shared/supabase";
 
 export const FB_CATS = ["건의", "불편", "칭찬", "아이디어"] as const;
-export type FbCategory = (typeof FB_CATS)[number];
+export type TFeedbackCategory = (typeof FB_CATS)[number];
 
 export const FB_STATUS = {
   접수: "#CFE3FA",
@@ -10,36 +10,36 @@ export const FB_STATUS = {
   "반영 완료": "#D6F0E4",
   "반영 안 함": "#E4E2EA",
 } as const;
-export type FbStatus = keyof typeof FB_STATUS;
+export type TFeedbackStatus = keyof typeof FB_STATUS;
 
-export type FbTab = "all" | "hot" | FbCategory;
+export type TFeedbackTab = "all" | "hot" | TFeedbackCategory;
 
 /** 의견 반환 모양. 글쓴이 · 댓글 작성자 id는 들어 있지 않아요 */
-export type FeedbackView = {
+export interface IFeedbackView {
   id: string;
-  category: FbCategory;
+  category: TFeedbackCategory;
   title: string;
   body: string;
-  status: FbStatus;
+  status: TFeedbackStatus;
   likes: number;
   comment_count: number;
   hot: boolean;
   is_mine: boolean;
   liked: boolean;
   comments?: { id: string; body: string; author_label: string; is_mine: boolean; is_admin: boolean }[] | null;
-};
+}
 
-export const getFeedback = (tab: FbTab, limit = 20, offset = 0) =>
-  callRpc<FeedbackView[]>("get_feedback", { p_tab: tab, p_limit: limit, p_offset: offset });
-export const getFeedbackPost = (id: string) => callRpc<FeedbackView>("get_feedback_post", { p_post_id: id });
-export const createFeedback = (category: FbCategory, title: string, body: string) =>
+export const getFeedback = (tab: TFeedbackTab, limit = 20, offset = 0) =>
+  callRpc<IFeedbackView[]>("get_feedback", { p_tab: tab, p_limit: limit, p_offset: offset });
+export const getFeedbackPost = (id: string) => callRpc<IFeedbackView>("get_feedback_post", { p_post_id: id });
+export const createFeedback = (category: TFeedbackCategory, title: string, body: string) =>
   callRpc<{ post_id: string }>("create_feedback", { p_category: category, p_title: title, p_body: body });
-export const commentFeedback = (id: string, body: string) => callRpc<FeedbackView>("comment_feedback", { p_post_id: id, p_body: body });
+export const commentFeedback = (id: string, body: string) => callRpc<IFeedbackView>("comment_feedback", { p_post_id: id, p_body: body });
 export const likeFeedback = (id: string) => callRpc<{ likes: number; hot: boolean }>("like_feedback", { p_post_id: id });
 export const hideFeedback = (id: string) => callRpc("hide_feedback", { p_post_id: id });
 export const unhideFeedbackAll = () => callRpc("unhide_feedback_all");
 export const reportFeedback = (id: string) => callRpc("report_feedback", { p_post_id: id });
-export const setFeedbackStatus = (id: string, status: FbStatus) =>
+export const setFeedbackStatus = (id: string, status: TFeedbackStatus) =>
   callRpc("admin_set_feedback_status", { p_post_id: id, p_status: status });
 export const deleteFeedback = (id: string) => callRpc("admin_delete_feedback", { p_id: id });
 export const deleteFeedbackComment = (id: string) => callRpc("admin_delete_feedback_comment", { p_id: id });

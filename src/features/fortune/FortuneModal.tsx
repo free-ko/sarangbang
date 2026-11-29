@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Modal } from "@/shared/ui/Modal";
-import { loadFortune, readFortune, saveFortune, todayStr, WEATHERS, type LuckyPlace, type SavedFortune, type WeatherId } from "./fortune";
+import { Modal } from "@/shared/ui";
+import { loadFortune, readFortune, saveFortune, todayStr, WEATHERS, type TLuckyPlace, type ISavedFortune, type TWeatherId } from "./fortune";
 
 const Ball = () => (
   <svg className="a-grow" width="46" height="46" viewBox="0 0 24 24" aria-hidden="true">
@@ -12,24 +12,24 @@ const Ball = () => (
   </svg>
 );
 
-type Props = {
+interface IFortuneModalProps {
   /** 날씨 API로 받은 오늘 날씨. 고르기 전에 미리 골라 두고, 바꿀 수 있어요 (D-08) */
-  suggested?: WeatherId | null;
+  suggested?: TWeatherId | null;
   /** 오늘 처음 결과를 봤을 때 (퀘스트 · 채팅 알림) */
   onSeen: (summary: string) => void;
-  onGoLucky: (place: LuckyPlace) => void;
+  onGoLucky: (place: TLuckyPlace) => void;
   onClose: () => void;
-};
+}
 
 /** 사랑 점집 (US-15). 생년월일은 서버로 보내지 않아요 (R-06) */
-export function FortuneModal({ suggested = null, onSeen, onGoLucky, onClose }: Props) {
-  const [saved, setSaved] = useState<SavedFortune | null>(() => loadFortune());
+export function FortuneModal({ suggested = null, onSeen, onGoLucky, onClose }: IFortuneModalProps) {
+  const [saved, setSaved] = useState<ISavedFortune | null>(() => loadFortune());
   const today = todayStr();
   const [edit, setEdit] = useState(false);
   const ready = !edit && saved && saved.date === today;
 
   const [birth, setBirth] = useState(saved?.birth ?? "");
-  const [weather, setWeather] = useState<WeatherId | null>(saved?.date === today ? saved.weather : suggested);
+  const [weather, setWeather] = useState<TWeatherId | null>(saved?.date === today ? saved.weather : suggested);
   const [err, setErr] = useState("");
   const birthRef = useRef<HTMLInputElement>(null);
 

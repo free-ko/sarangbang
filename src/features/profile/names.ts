@@ -10,7 +10,7 @@ export const COLORS = [
   { value: "#A77BD9", name: "보라" },
 ] as const;
 
-export type ClothColor = (typeof COLORS)[number]["value"];
+export type TClothColor = (typeof COLORS)[number]["value"];
 
 const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
 
@@ -22,4 +22,4 @@ export function randomNickname(current?: string): string {
   return next;
 }
 
-export const randomColor = (): ClothColor => pick(COLORS).value;
+export const randomColor = (): TClothColor => pick(COLORS).value;

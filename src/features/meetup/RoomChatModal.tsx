@@ -1,29 +1,29 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Modal } from "@/shared/ui/Modal";
+import { Modal } from "@/shared/ui";
 import { LockIcon } from "./icons";
-import { OUTINGS, ROOM_QUICK, type OutingKind } from "./lines";
+import { OUTINGS, ROOM_QUICK, type TOutingKind } from "./lines";
 
-export type RoomMsg = { id: number; me: boolean; text: string };
+export interface IRoomMsg { id: number; me: boolean; text: string }
 
-type Props = {
+interface IRoomChatModalProps {
   partner: string;
   spotName: string;
-  log: RoomMsg[];
+  log: IRoomMsg[];
   /** 상대가 같이 나가자고 신청했으면 그 종류 */
-  asked: OutingKind | null;
+  asked: TOutingKind | null;
   /** 내가 이미 신청했거나 대답을 기다리는 중이면 true */
   outingLocked: boolean;
   onSend: (text: string) => void;
-  onAskOuting: (kind: OutingKind) => void;
+  onAskOuting: (kind: TOutingKind) => void;
   onAnswerOuting: (accept: boolean) => void;
   /** 자리에서 일어나기 · ESC. block이면 오늘 이 사람의 약속 신청을 받지 않아요 */
   onLeave: (block: boolean) => void;
-};
+}
 
 /** 둘만의 자리 대화창 (US-24). 대화는 비공개 채널로만 주고받고 저장하지 않아요 (R-30) */
-export function RoomChatModal({ partner, spotName, log, asked, outingLocked, onSend, onAskOuting, onAnswerOuting, onLeave }: Props) {
+export function RoomChatModal({ partner, spotName, log, asked, outingLocked, onSend, onAskOuting, onAnswerOuting, onLeave }: IRoomChatModalProps) {
   const [text, setText] = useState("");
   const [block, setBlock] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
@@ -101,7 +101,7 @@ export function RoomChatModal({ partner, spotName, log, asked, outingLocked, onS
       <div className="field">
         <div className="flabel">같이 나가자고 하기</div>
         <div className="chips">
-          {(Object.keys(OUTINGS) as OutingKind[]).map((k) => (
+          {(Object.keys(OUTINGS) as TOutingKind[]).map((k) => (
             <button key={k} type="button" className="chip line" disabled={outingLocked || !!asked} onClick={() => onAskOuting(k)}>
               {OUTINGS[k].ask}
             </button>

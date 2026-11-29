@@ -1,18 +1,17 @@
 "use client";
 
-import { Modal } from "@/shared/ui/Modal";
-import { Ladder } from "@/features/growth/Ladder";
-import { levelOf } from "@/features/growth/levels";
+import { Modal } from "@/shared/ui";
+import { Ladder, levelOf } from "@/features/growth";
 
-type Props = {
+interface INpcModalProps {
   love: number;
   color: string;
   onEditProfile: () => void;
   onClose: () => void;
-};
+}
 
 /** 사랑방 주인 창. 사랑을 얻는 방법과 자라는 단계를 알려 주고, 닉네임 · 옷 색을 바꿀 수 있어요 (US-01) */
-export function NpcModal({ love, color, onEditProfile, onClose }: Props) {
+export function NpcModal({ love, color, onEditProfile, onClose }: INpcModalProps) {
   const l = levelOf(love);
   return (
     <Modal title="사랑방 주인" sub="사랑방에 온 걸 환영해요" onClose={onClose}>

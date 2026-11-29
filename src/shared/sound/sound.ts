@@ -3,7 +3,7 @@
 // 소리는 Web Audio로 직접 만들어요. 파일이 필요 없어요 (PRD 8. 고백 문구와 소리).
 // 소리 켜기 · 끄기는 이 브라우저에 저장해서, 다시 접속해도 그대로예요 (US-19).
 
-export type SoundKind = "chime" | "bump" | "door" | "pop" | "sad";
+export type TSoundKind = "chime" | "bump" | "door" | "pop" | "sad";
 
 const KEY = "sarangbang:muted";
 const listeners = new Set<() => void>();
@@ -48,7 +48,7 @@ function tone(ac: AudioContext, freq: number, start: number, dur: number, vol: n
 }
 
 /** 브라우저는 사용자가 한 번 누른 뒤에만 소리를 내요. 그 전에는 조용히 넘어가요 */
-export function sound(kind: SoundKind) {
+export function sound(kind: TSoundKind) {
   if (mutedStore.get()) return;
   try {
     ctx ??= new AudioContext();

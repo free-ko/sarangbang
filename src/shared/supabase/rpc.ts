@@ -16,10 +16,10 @@ export async function callRpc<T>(fn: string, args?: Record<string, unknown>): Pr
 }
 
 /** 공통 반환값 LoveResult (PRD 10. RPC) */
-export type LoveResult = {
+export interface ILoveResult {
   love_gained: number;
   love_total: number;
   level: number;
   leveled_up: boolean;
   quest_done: string | null;
-};
+}

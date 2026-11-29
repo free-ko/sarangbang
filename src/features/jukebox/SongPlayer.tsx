@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { loadYouTube, type YTPlayer } from "@/features/cinema/youtube";
+import { loadYouTube, type IYouTubePlayer } from "@/features/cinema";
 
 /** 주크박스 창 안에서 바로 재생해요. 퍼가기가 막혔거나 영상이 없으면 유튜브 링크를 대신 보여 줘요 */
 export function SongPlayer({ videoId, fallbackUrl }: { videoId: string; fallbackUrl: string }) {
@@ -12,7 +12,7 @@ export function SongPlayer({ videoId, fallbackUrl }: { videoId: string; fallback
     const host = hostRef.current;
     if (!host) return;
     let cancelled = false;
-    let player: YTPlayer | null = null;
+    let player: IYouTubePlayer | null = null;
     const mount = document.createElement("div");
     host.appendChild(mount);
     loadYouTube()

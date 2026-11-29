@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { callRpc } from "@/shared/supabase/rpc";
+import { callRpc } from "@/shared/supabase";
 
-type Stats = {
+interface IAdminStats {
   dau: number;
   wau: number;
   mau: number;
@@ -13,17 +13,17 @@ type Stats = {
   replies_today: number;
   wishes_total: number;
   daily: { day: string; users: number }[];
-};
+}
 
 /**
  * 방문 통계 (운영자만). 접속 기록(visits)은 사람마다 하루 한 줄이라 DAU · WAU · MAU를 셀 수 있어요.
  * 누가 들어왔는지는 보여 주지 않고 숫자만 보여요.
  */
 export function StatsPanel() {
-  const [s, setS] = useState<Stats | null>(null);
+  const [s, setS] = useState<IAdminStats | null>(null);
   const [err, setErr] = useState(false);
   useEffect(() => {
-    callRpc<Stats>("admin_stats")
+    callRpc<IAdminStats>("admin_stats")
       .then(setS)
       .catch(() => setErr(true));
   }, []);

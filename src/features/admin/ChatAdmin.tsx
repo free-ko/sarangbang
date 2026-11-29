@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { adminDeleteChat, adminListChat } from "@/features/chat/chat";
-import { CHAT_TAG } from "@/features/village/world/constants";
+import { adminDeleteChat, adminListChat } from "@/features/chat";
+import { CHAT_TAG } from "@/entities/scene";
 
-type Row = Awaited<ReturnType<typeof adminListChat>>[number];
+type TChatAdminRow = Awaited<ReturnType<typeof adminListChat>>[number];
 
 /** 최근 채팅 (24시간 보관). 운영자가 문제 되는 줄을 지울 수 있어요. 글쓴이는 보이지 않아요 */
 export function ChatAdmin() {
-  const [rows, setRows] = useState<Row[] | null>(null);
+  const [rows, setRows] = useState<TChatAdminRow[] | null>(null);
   const [open, setOpen] = useState(false);
   const load = () =>
     adminListChat(100)

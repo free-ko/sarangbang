@@ -1,12 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Modal } from "@/shared/ui/Modal";
-import { HeartIcon } from "@/shared/ui/icons";
-import { SPOTS, type SpotId } from "@/features/village/world/constants";
-import { CONFESS_COMMON, CONFESS_SUBWAY, OUTINGS, type OutingKind } from "./lines";
+import { HeartIcon, Modal } from "@/shared/ui";
+import { SPOTS, type TSpotId } from "@/entities/scene";
+import { CONFESS_COMMON, CONFESS_SUBWAY, OUTINGS, type TOutingKind } from "./lines";
 
-type Props = {
+interface IConfessModalProps {
   name: string;
   inSubway: boolean;
   /** 이미 약속이 있으면 그 상대 이름 */
@@ -14,18 +13,18 @@ type Props = {
   /** 이미 같이 나가는 중이면 그 상대 이름 */
   outingWith: string | null;
   onConfess: (line: string) => void;
-  onPromise: (spot: SpotId) => void;
-  onOuting: (kind: OutingKind) => void;
+  onPromise: (spot: TSpotId) => void;
+  onOuting: (kind: TOutingKind) => void;
   /** 카페에서 음악 같이 듣자고 하기 */
   onMusic: () => void;
   /** 이 사람 안 보기 · 신고 */
   onMute: () => void;
   onReport: (reason: string) => void;
   onClose: () => void;
-};
+}
 
 /** 고백 창 (US-19). 맨 위에 카페 약속 잡기(US-23), 그 아래 같이 가자고 하기(US-28 · 29) */
-export function ConfessModal({ name, inSubway, promiseWith, outingWith, onConfess, onPromise, onOuting, onMusic, onMute, onReport, onClose }: Props) {
+export function ConfessModal({ name, inSubway, promiseWith, outingWith, onConfess, onPromise, onOuting, onMusic, onMute, onReport, onClose }: IConfessModalProps) {
   const [own, setOwn] = useState("");
   const [reporting, setReporting] = useState(false);
   const [reason, setReason] = useState("");
@@ -52,7 +51,7 @@ export function ConfessModal({ name, inSubway, promiseWith, outingWith, onConfes
           <b>카페 약속 잡기</b> · 둘만 이야기할 수 있는 조용한 자리로 불러요. 상대가 수락하면 2분 안에 만나야 해요.
         </span>
         <div className="chips">
-          {(Object.keys(SPOTS) as SpotId[]).map((k) => (
+          {(Object.keys(SPOTS) as TSpotId[]).map((k) => (
             <button key={k} type="button" className="chip line" disabled={!!promiseWith} onClick={() => onPromise(k)}>
               {SPOTS[k].name}로 와 주세요
             </button>
@@ -63,7 +62,7 @@ export function ConfessModal({ name, inSubway, promiseWith, outingWith, onConfes
       <div className="field">
         <div className="flabel">같이 가자고 하기</div>
         <div className="chips">
-          {(Object.keys(OUTINGS) as OutingKind[]).map((k) => (
+          {(Object.keys(OUTINGS) as TOutingKind[]).map((k) => (
             <button key={k} type="button" className="chip line" disabled={!!outingWith} onClick={() => onOuting(k)}>
               {OUTINGS[k].ask}
             </button>

@@ -1,15 +1,15 @@
-import { callRpc, RpcError } from "@/shared/supabase/rpc";
-import type { SceneId } from "@/features/village/world/constants";
+import { callRpc, RpcError } from "@/shared/supabase";
+import type { TSceneId } from "@/entities/scene";
 
-export type ChatRecord = { id: number; nickname: string; body: string; is_mine: boolean };
+export interface IChatRecord { id: number; nickname: string; body: string; is_mine: boolean }
 
 /** 채팅 기록 남기기. 실시간 전달은 장면 채널이 하고, 여기서는 새로고침 · 늦게 온 사람을 위해 24시간만 보관해요 (0008) */
-export const postChat = (scene: SceneId, body: string, sid: string) => callRpc<{ id: number }>("post_chat", { p_scene: scene, p_body: body, p_sid: sid });
+export const postChat = (scene: TSceneId, body: string, sid: string) => callRpc<{ id: number }>("post_chat", { p_scene: scene, p_body: body, p_sid: sid });
 
 // 고백 · 대답도 서버가 이름을 붙여 srv:<장면> 채널로 보내요 (다른 사람인 척 보낼 수 없어요, 0009)
-export const sendConfess = (scene: SceneId, fromSid: string, toSid: string, line: string) =>
+export const sendConfess = (scene: TSceneId, fromSid: string, toSid: string, line: string) =>
   callRpc<{ ok: true }>("send_confess", { p_scene: scene, p_from_sid: fromSid, p_to_sid: toSid, p_line: line });
-export const replyConfess = (scene: SceneId, fromSid: string, toSid: string, reply: string) =>
+export const replyConfess = (scene: TSceneId, fromSid: string, toSid: string, reply: string) =>
   callRpc<{ ok: true }>("reply_confess", { p_scene: scene, p_from_sid: fromSid, p_to_sid: toSid, p_reply: reply });
 
 // 안 보기 · 신고
@@ -20,10 +20,10 @@ export const reportSid = (sid: string, reason: string) => callRpc<{ ok: true }>(
 export const adminUserReports = (limit = 50) =>
   callRpc<{ id: number; nickname: string; reason: string | null; total: number }[]>("admin_user_reports", { p_limit: limit });
 /** 장면의 최근 채팅 50줄 (오래된 것부터) */
-export const getChat = (scene: SceneId) => callRpc<ChatRecord[]>("get_chat", { p_scene: scene });
+export const getChat = (scene: TSceneId) => callRpc<IChatRecord[]>("get_chat", { p_scene: scene });
 
 export const adminListChat = (limit = 100) =>
-  callRpc<{ id: number; scene: SceneId; nickname: string; body: string; deleted: boolean }[]>("admin_list_chat", { p_limit: limit });
+  callRpc<{ id: number; scene: TSceneId; nickname: string; body: string; deleted: boolean }[]>("admin_list_chat", { p_limit: limit });
 export const adminDeleteChat = (id: number) => callRpc<{ ok: true }>("admin_delete_chat", { p_id: id });
 
 export function chatError(e: unknown) {

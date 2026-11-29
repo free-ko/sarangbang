@@ -1,19 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Modal } from "@/shared/ui/Modal";
-import { HeartIcon } from "@/shared/ui/icons";
+import { HeartIcon, Modal } from "@/shared/ui";
 import { CONFESS_REPLIES } from "./lines";
 
-type Props = {
+interface IReplyModalProps {
   name: string;
   line: string;
   onReply: (reply: string) => void;
   onClose: () => void;
-};
+}
 
 /** 고백받은 사람 화면의 대답 창. 10초 안에 고르지 않으면 닫혀요 (R-22) */
-export function ReplyModal({ name, line, onReply, onClose }: Props) {
+export function ReplyModal({ name, line, onReply, onClose }: IReplyModalProps) {
   const [left, setLeft] = useState(10);
   const closeRef = useRef(onClose);
   useEffect(() => {

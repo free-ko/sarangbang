@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { createClient } from "@/shared/supabase/client";
+import { createClient } from "@/shared/supabase";
 
 export function LoginButton() {
   const [pending, setPending] = useState(false);

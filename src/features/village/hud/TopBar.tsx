@@ -33,15 +33,15 @@ export const SoundOff = () => (
   </svg>
 );
 
-type Props = {
+interface ITopBarProps {
   /** 예: 마을 주민 3명이 있어요 */
   peopleText: string;
   unread: number;
   onInbox: () => void;
-};
+}
 
 /** 오른쪽 위: 지금 장면의 접속 인원과 내 편지함만 늘 보여 줘요. 나머지는 오른쪽 메뉴(HudDock)에 있어요 */
-export function TopBar({ peopleText, unread, onInbox }: Props) {
+export function TopBar({ peopleText, unread, onInbox }: ITopBarProps) {
   return (
     <div className="hud" style={{ right: 24, top: 20, display: "flex", alignItems: "center", gap: 10 }}>
       <div className="pill" style={{ background: "var(--paper)" }}>

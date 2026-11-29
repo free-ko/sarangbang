@@ -1,16 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { callRpc } from "@/shared/supabase/rpc";
-import { errorText } from "@/features/letters/api";
+import { callRpc } from "@/shared/supabase";
+import { errorText } from "@/features/letters";
 import Link from "next/link";
-import { adminStopCinema } from "@/features/cinema/cinema";
+import { adminStopCinema } from "@/features/cinema";
 import { StatsPanel } from "./StatsPanel";
 import { ChatAdmin } from "./ChatAdmin";
 import { ReportsAdmin } from "./ReportsAdmin";
 
-type AdminReply = { id: string; body: string; author_nickname: string; deleted: boolean };
-type AdminLetter = {
+interface IAdminReply { id: string; body: string; author_nickname: string; deleted: boolean }
+interface IAdminLetter {
   id: string;
   category: string;
   body: string;
@@ -19,20 +19,20 @@ type AdminLetter = {
   report_count: number;
   hidden_by_reports: boolean;
   deleted: boolean;
-  replies: AdminReply[];
-};
+  replies: IAdminReply[];
+}
 
 const PAGE = 50;
 
 /** 운영자 화면 (US-09). 신고 많은 순으로 보여 주고, 글쓴이 정보는 없어요 (R-05) */
 export function AdminBoard() {
-  const [list, setList] = useState<AdminLetter[] | null>(null);
+  const [list, setList] = useState<IAdminLetter[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
 
   const load = useCallback(async (offset: number) => {
     try {
-      const page = await callRpc<AdminLetter[]>("admin_list", { p_limit: PAGE, p_offset: offset });
+      const page = await callRpc<IAdminLetter[]>("admin_list", { p_limit: PAGE, p_offset: offset });
       setList((prev) => (offset === 0 ? page : [...(prev ?? []), ...page]));
       setHasMore(page.length === PAGE);
       setError(null);

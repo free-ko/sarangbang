@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { cinemaSec, type CinemaState } from "./cinema";
-import { loadYouTube, type YTPlayer } from "./youtube";
+import { cinemaSec, type ICinemaState } from "./cinema";
+import { loadYouTube, type IYouTubePlayer } from "./youtube";
 
 const PLAYING = 1;
 const BUFFERING = 3;
@@ -13,8 +13,8 @@ const DRIFT_SEC = 2;
  * 모두가 같은 시간으로 보는 유튜브 플레이어 (영화관 · 카페 음악).
  * hostRef 안에 플레이어를 만들고, 서버 시각 기준 위치로 맞춰 재생하거나 멈춰요.
  */
-export function useSyncedYouTube(hostRef: RefObject<HTMLDivElement | null>, state: CinemaState, offset: number, onDuration?: (sec: number) => void) {
-  const player = useRef<YTPlayer | null>(null);
+export function useSyncedYouTube(hostRef: RefObject<HTMLDivElement | null>, state: ICinemaState, offset: number, onDuration?: (sec: number) => void) {
+  const player = useRef<IYouTubePlayer | null>(null);
   const readyRef = useRef(false);
   const stateRef = useRef(state);
   const offsetRef = useRef(offset);

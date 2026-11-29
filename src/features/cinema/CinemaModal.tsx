@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Modal } from "@/shared/ui/Modal";
+import { Modal } from "@/shared/ui";
 import { PlaybackControls } from "./PlaybackControls";
-import { cinemaError, cinemaSec, mmss, REACTIONS, seekCinema, setCinema, youtubeId, type CinemaAction, type CinemaResponse, type CinemaState } from "./cinema";
+import { cinemaError, cinemaSec, mmss, REACTIONS, seekCinema, setCinema, youtubeId, type TCinemaAction, type TCinemaResponse, type ICinemaState } from "./cinema";
 
 const FilmIcon = () => (
   <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -13,8 +13,8 @@ const FilmIcon = () => (
   </svg>
 );
 
-type Props = {
-  state: CinemaState;
+interface ICinemaModalProps {
+  state: ICinemaState;
   offset: number;
   /** 영상 길이(초). 플레이어가 알려 주기 전에는 0이에요 */
   duration: number;
@@ -22,14 +22,14 @@ type Props = {
   /** 같이 영화를 보는 중이면 상대 이름 */
   dateWith: string | null;
   /** set_cinema가 성공하면 불려요. 채널로 cinema_sync를 보내요 */
-  onChanged: (res: CinemaResponse, action: CinemaAction) => void;
+  onChanged: (res: TCinemaResponse, action: TCinemaAction) => void;
   onReact: (text: string) => void;
   onEndDate: () => void;
   onClose: () => void;
-};
+}
 
 /** 영화관 창 (US-27 · 29). 화면 아래쪽에 붙어서 뒤의 스크린이 보여요 */
-export function CinemaModal({ state, offset, duration, people, dateWith, onChanged, onReact, onEndDate, onClose }: Props) {
+export function CinemaModal({ state, offset, duration, people, dateWith, onChanged, onReact, onEndDate, onClose }: ICinemaModalProps) {
   const [url, setUrl] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -43,7 +43,7 @@ export function CinemaModal({ state, offset, duration, people, dateWith, onChang
   }, [has]);
   const paused = state.paused_at !== null;
 
-  const run = async (action: CinemaAction, arg?: string | number) => {
+  const run = async (action: TCinemaAction, arg?: string | number) => {
     setBusy(true);
     setErr("");
     try {

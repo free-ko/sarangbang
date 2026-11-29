@@ -1,6 +1,6 @@
 // YouTube IFrame Player API를 한 번만 불러와요. 필요한 만큼만 타입을 적었어요.
 
-export type YTPlayer = {
+export interface IYouTubePlayer {
   playVideo(): void;
   pauseVideo(): void;
   seekTo(sec: number, allowSeekAhead: boolean): void;
@@ -11,9 +11,9 @@ export type YTPlayer = {
   unMute(): void;
   isMuted(): boolean;
   destroy(): void;
-};
+}
 
-type YTNamespace = {
+interface IYouTubeNamespace {
   Player: new (
     el: HTMLElement,
     opts: {
@@ -27,20 +27,20 @@ type YTNamespace = {
         onStateChange?: (e: { data: number }) => void;
       };
     },
-  ) => YTPlayer;
+  ) => IYouTubePlayer;
   PlayerState: { PLAYING: number; PAUSED: number; BUFFERING: number; ENDED: number; CUED: number };
-};
+}
 
 declare global {
   interface Window {
-    YT?: YTNamespace;
+    YT?: IYouTubeNamespace;
     onYouTubeIframeAPIReady?: () => void;
   }
 }
 
-let loading: Promise<YTNamespace> | null = null;
+let loading: Promise<IYouTubeNamespace> | null = null;
 
-export function loadYouTube(): Promise<YTNamespace> {
+export function loadYouTube(): Promise<IYouTubeNamespace> {
   if (window.YT?.Player) return Promise.resolve(window.YT);
   loading ??= new Promise((resolve, reject) => {
     const prev = window.onYouTubeIframeAPIReady;

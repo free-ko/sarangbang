@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, type KeyboardEvent, type Ref } from "react";
 
-export type ChatLine = { id: number; kind: string; text: string };
+export interface IChatLine { id: number; kind: string; text: string }
 
 /** 채팅 줄. 4줄 높이로 보이고 위로 스크롤하면 지난 대화(최근 24시간, 50줄)를 볼 수 있어요. 새 줄이 오면 맨 아래로 내려가요 */
-export function ChatLines({ lines }: { lines: ChatLine[] }) {
+export function ChatLines({ lines }: { lines: IChatLine[] }) {
   const boxRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const box = boxRef.current;
@@ -22,15 +22,15 @@ export function ChatLines({ lines }: { lines: ChatLine[] }) {
   );
 }
 
-type InputProps = {
+interface IChatInputProps {
   inputRef?: Ref<HTMLInputElement>;
   onSend: (text: string) => void;
   /** 보내거나 ESC를 누른 뒤 마을로 포커스를 돌려요 */
   onDone: () => void;
-};
+}
 
 /** 채팅 입력. 한글 조합 중 Enter는 무시해서 두 번 보내지지 않게 해요 (PRD 12. 출시 전 확인 목록) */
-export function ChatInput({ inputRef, onSend, onDone, mobile = false }: InputProps & { mobile?: boolean }) {
+export function ChatInput({ inputRef, onSend, onDone, mobile = false }: IChatInputProps & { mobile?: boolean }) {
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Escape") {
       e.currentTarget.blur();
@@ -60,7 +60,7 @@ export function ChatInput({ inputRef, onSend, onDone, mobile = false }: InputPro
   );
 }
 
-export function ChatBox({ lines, ...input }: InputProps & { lines: ChatLine[] }) {
+export function ChatBox({ lines, ...input }: IChatInputProps & { lines: IChatLine[] }) {
   return (
     <div className="hud hud-opt chat" style={{ left: 24, bottom: 20, width: 300, boxSizing: "border-box", padding: "10px 12px" }}>
       <div aria-live="polite">

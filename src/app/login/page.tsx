@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { CharacterSvg } from "@/shared/character/CharacterSvg";
+import { CharacterSvg } from "@/shared/character";
 import { LoginButton } from "./LoginButton";
 
 async function CallbackError({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {

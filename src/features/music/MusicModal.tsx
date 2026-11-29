@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Modal } from "@/shared/ui/Modal";
-import { cinemaError, youtubeId } from "@/features/cinema/cinema";
-import { PlaybackControls } from "@/features/cinema/PlaybackControls";
-import { MOODS, SONGS } from "@/features/jukebox/songs";
-import { setMusic, type MusicAction, type MusicResponse, type MusicState } from "./music";
+import { Modal } from "@/shared/ui";
+import { PlaybackControls, cinemaError, youtubeId } from "@/features/cinema";
+import { MOODS, SONGS } from "@/features/jukebox";
+import { setMusic, type TMusicAction, type TMusicResponse, type TMusicState } from "./music";
 
 const NoteIcon = () => (
   <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -15,17 +14,17 @@ const NoteIcon = () => (
   </svg>
 );
 
-type Props = {
-  state: MusicState;
+interface IMusicModalProps {
+  state: TMusicState;
   offset: number;
   duration: number;
   people: number;
-  onChanged: (res: MusicResponse, action: MusicAction) => void;
+  onChanged: (res: TMusicResponse, action: TMusicAction) => void;
   onClose: () => void;
-};
+}
 
 /** 카페 음악 창: 카페에 있는 모두가 같은 곡을 같은 위치로 들어요 */
-export function MusicModal({ state, offset, duration, people, onChanged, onClose }: Props) {
+export function MusicModal({ state, offset, duration, people, onChanged, onClose }: IMusicModalProps) {
   const [url, setUrl] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -37,7 +36,7 @@ export function MusicModal({ state, offset, duration, people, onChanged, onClose
     return () => window.clearInterval(id);
   }, [has]);
 
-  const run = async (action: MusicAction, opts: { videoId?: string; title?: string; sec?: number } = {}) => {
+  const run = async (action: TMusicAction, opts: { videoId?: string; title?: string; sec?: number } = {}) => {
     setBusy(true);
     setErr("");
     try {

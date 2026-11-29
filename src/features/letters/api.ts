@@ -1,26 +1,26 @@
-import { callRpc, RpcError, type LoveResult } from "@/shared/supabase/rpc";
-import type { Category, FeedSort, LetterView } from "./types";
+import { callRpc, RpcError, type ILoveResult } from "@/shared/supabase";
+import type { TCategory, TFeedSort, ILetterView } from "./types";
 
-export const sendLetter = (category: Category, body: string) =>
-  callRpc<LoveResult & { letter_id: string }>("send_letter", { p_category: category, p_body: body });
+export const sendLetter = (category: TCategory, body: string) =>
+  callRpc<ILoveResult & { letter_id: string }>("send_letter", { p_category: category, p_body: body });
 
 export const getRandomLetter = (excludeId?: string) =>
-  callRpc<LetterView | null>("get_random_letter", { p_exclude_id: excludeId ?? null });
+  callRpc<ILetterView | null>("get_random_letter", { p_exclude_id: excludeId ?? null });
 
-export const getLetter = (letterId: string) => callRpc<LetterView>("get_letter", { p_letter_id: letterId });
+export const getLetter = (letterId: string) => callRpc<ILetterView>("get_letter", { p_letter_id: letterId });
 
-export const getFeed = (category: Category | null, sort: FeedSort, limit = 30, offset = 0) =>
-  callRpc<LetterView[]>("get_feed", { p_category: category, p_sort: sort, p_limit: limit, p_offset: offset });
+export const getFeed = (category: TCategory | null, sort: TFeedSort, limit = 30, offset = 0) =>
+  callRpc<ILetterView[]>("get_feed", { p_category: category, p_sort: sort, p_limit: limit, p_offset: offset });
 
 export const sendReply = (letterId: string, body: string) =>
-  callRpc<LoveResult & { reply_id: string }>("send_reply", { p_letter_id: letterId, p_body: body });
+  callRpc<ILoveResult & { reply_id: string }>("send_reply", { p_letter_id: letterId, p_body: body });
 
-export const likeLetter = (letterId: string) => callRpc<LoveResult & { hearts: number }>("like_letter", { p_letter_id: letterId });
+export const likeLetter = (letterId: string) => callRpc<ILoveResult & { hearts: number }>("like_letter", { p_letter_id: letterId });
 
 export const hideLetter = (letterId: string) => callRpc<{ ok: true }>("hide_letter", { p_letter_id: letterId });
 export const unhideAll = () => callRpc<{ ok: true }>("unhide_all");
 export const reportLetter = (letterId: string) => callRpc<{ ok: true }>("report_letter", { p_letter_id: letterId });
-export const getMyLetters = () => callRpc<LetterView[]>("get_my_letters");
+export const getMyLetters = () => callRpc<ILetterView[]>("get_my_letters");
 
 const MESSAGES: Record<string, string> = {
   empty_body: "한 글자 이상 적어 주세요.",

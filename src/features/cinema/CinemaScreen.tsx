@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, type CSSProperties, type ReactNode } from "react";
-import { mmss, type CinemaState } from "./cinema";
+import { mmss, type ICinemaState } from "./cinema";
 import { useSyncedYouTube } from "./useSyncedYouTube";
 
 const FilmIcon = () => (
@@ -12,8 +12,8 @@ const FilmIcon = () => (
   </svg>
 );
 
-type Props = {
-  state: CinemaState;
+interface ICinemaScreenProps {
+  state: ICinemaState;
   /** 서버 시각 - 내 시각 (ms) */
   offset: number;
   /** 영상 길이(초)를 알게 되면 알려 줘요. 진행 막대에 써요 */
@@ -27,13 +27,13 @@ type Props = {
   liveText?: string;
   /** 스크린 위 재생 · 일시정지 버튼을 누르면 불려요. 모두의 화면이 같이 바뀌어요 */
   onTogglePause?: () => void;
-};
+}
 
 /**
  * 영화관 스크린 (US-27). 모두가 같은 시간으로 보게 플레이어를 직접 조작해요.
  * 유튜브 컨트롤은 숨기고 클릭을 막아서, 재생 · 일시정지는 영화관 창 버튼으로만 바꿔요.
  */
-export function CinemaScreen({ state, offset, onDuration, className = "cine-screen", style, empty, liveText = "같이 보는 중", onTogglePause }: Props) {
+export function CinemaScreen({ state, offset, onDuration, className = "cine-screen", style, empty, liveText = "같이 보는 중", onTogglePause }: ICinemaScreenProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const { error, needUnmute, sec, unmute } = useSyncedYouTube(hostRef, state, offset, onDuration);
   const videoId = state.video_id;

@@ -1,10 +1,8 @@
 import { Suspense } from "react";
 import { createClient } from "@/shared/supabase/server";
-import { getMe } from "@/features/profile/api";
-import { ProfileModal } from "@/features/profile/ProfileModal";
-import { randomColor, randomNickname } from "@/features/profile/names";
-import { World } from "@/features/village/world/World";
-import { Toaster } from "@/shared/ui/toast";
+import { ProfileModal, getMe, randomColor, randomNickname } from "@/features/profile";
+import { World } from "@/features/village";
+import { Toaster } from "@/shared/ui";
 
 async function Village() {
   const supabase = await createClient();

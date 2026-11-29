@@ -1,4 +1,4 @@
-import type { Weather } from "./weather";
+import type { IWeather } from "./weather";
 
 const Cloud = ({ left, top, scale = 1, delay = 0, dark = false }: { left: number; top: number; scale?: number; delay?: number; dark?: boolean }) => (
   <svg className="abs a-cloud" style={{ left, top, width: 120 * scale, opacity: 0.9, animationDuration: "70s", animationDelay: `${delay}s` }} viewBox="0 0 120 50" aria-hidden="true">
@@ -11,7 +11,7 @@ const Cloud = ({ left, top, scale = 1, delay = 0, dark = false }: { left: number
  * 밤이면 어둡게, 비 · 눈 · 천둥번개는 움직이는 효과로 보여요. 움직임 줄이기 설정이면 효과가 멈춰요.
  * 해 · 달은 SkyBody가 실제 시각으로 그려요.
  */
-export function WeatherLayer({ weather }: { weather: Weather }) {
+export function WeatherLayer({ weather }: { weather: IWeather }) {
   const { sky, isDay } = weather;
   const grey = sky === "cloudy" || sky === "rain" || sky === "storm" || sky === "snow";
   return (

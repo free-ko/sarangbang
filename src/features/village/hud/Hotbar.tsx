@@ -1,9 +1,9 @@
-import { HeartIcon } from "@/shared/ui/icons";
+import { HeartIcon } from "@/shared/ui";
 
-export type HotbarKey = "1" | "2" | "3" | "4" | "5" | "6" | "7";
+export type THotbarKey = "1" | "2" | "3" | "4" | "5" | "6" | "7";
 
 /** 핫바 7칸 (PRD 7. 이동 메뉴): 1 편지 · 2 유리병 · 3 게시판 · 4 감정 · 5 노래 · 6 운세 · 7 이동 */
-export function Hotbar({ onAct }: { onAct: (key: HotbarKey) => void }) {
+export function Hotbar({ onAct }: { onAct: (key: THotbarKey) => void }) {
   return (
     <div className="hud hotbar" style={{ left: "50%", bottom: 20, marginLeft: -239 }}>
       <button type="button" className="slot" aria-label="편지 쓰기, 단축키 1" onClick={() => onAct("1")}>

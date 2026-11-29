@@ -1,25 +1,24 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Modal } from "@/shared/ui/Modal";
-import { HeartIcon } from "@/shared/ui/icons";
-import type { LoveResult } from "@/shared/supabase/rpc";
+import { HeartIcon, Modal } from "@/shared/ui";
+import type { ILoveResult } from "@/shared/supabase";
 import { sendLetter, errorText } from "./api";
 import { drafts } from "./drafts";
 import { MailboxIcon } from "./icons";
-import { CATEGORIES, type Category } from "./types";
+import { CATEGORIES, type TCategory } from "./types";
 
-type Props = {
+interface ILetterModalProps {
   nickname: string;
   onClose: () => void;
-  onSent: (result: LoveResult) => void;
-};
+  onSent: (result: ILoveResult) => void;
+}
 
 /** 우체통에 고민 넣기 (US-03) */
-export function LetterModal({ nickname, onClose, onSent }: Props) {
-  const [category, setCategory] = useState<Category>(() => {
+export function LetterModal({ nickname, onClose, onSent }: ILetterModalProps) {
+  const [category, setCategory] = useState<TCategory>(() => {
     const saved = drafts.category();
-    return (CATEGORIES as readonly string[]).includes(saved ?? "") ? (saved as Category) : CATEGORIES[0];
+    return (CATEGORIES as readonly string[]).includes(saved ?? "") ? (saved as TCategory) : CATEGORIES[0];
   });
   const [text, setText] = useState(() => drafts.letter());
   const [restored] = useState(() => drafts.letter() !== "");

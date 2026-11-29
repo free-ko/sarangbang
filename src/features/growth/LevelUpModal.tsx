@@ -1,7 +1,7 @@
 "use client";
 
-import { Modal } from "@/shared/ui/Modal";
-import { CharacterSvg } from "@/shared/character/CharacterSvg";
+import { Modal } from "@/shared/ui";
+import { CharacterSvg } from "@/shared/character";
 import { LEVELS } from "./levels";
 
 const BURSTS: [number, number][] = [
@@ -12,15 +12,15 @@ const BURSTS: [number, number][] = [
   [0, -84],
 ];
 
-type Props = {
+interface ILevelUpModalProps {
   level: number;
   color: string;
   onBrag: () => void;
   onClose: () => void;
-};
+}
 
 /** 레벨업 창 (US-07). 다른 창이 열려 있으면 그 창을 닫은 뒤에 떠요 */
-export function LevelUpModal({ level, color, onBrag, onClose }: Props) {
+export function LevelUpModal({ level, color, onBrag, onClose }: ILevelUpModalProps) {
   const now = LEVELS[level - 1];
   const prev = LEVELS[level - 2];
   if (!now || !prev) return null;
