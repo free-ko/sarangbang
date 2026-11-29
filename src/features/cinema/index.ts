@@ -5,3 +5,4 @@ export { CinemaScreen } from "./CinemaScreen";
 export { PlaybackControls } from "./PlaybackControls";
 export { loadYouTube } from "./youtube";
 export type { IYouTubePlayer } from "./youtube";
+export { useCinemaSync } from "./useCinemaSync";

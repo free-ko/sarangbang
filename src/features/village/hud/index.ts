@@ -1,5 +1,6 @@
 export { ChatBox, ChatInput, ChatLines } from "./Chat";
 export type { IChatLine } from "./Chat";
+export { ConnectionNotice } from "./ConnectionNotice";
 export { Hotbar } from "./Hotbar";
 export type { THotbarKey } from "./Hotbar";
 export { HudDock } from "./HudDock";
@@ -7,6 +8,9 @@ export type { TDockPanel } from "./HudDock";
 export { KeyGuideBody } from "./KeyGuide";
 export { LevelChip, LevelSummary } from "./LevelCard";
 export { Minimap } from "./Minimap";
+export { MobileQuickBar } from "./MobileQuickBar";
 export { MobileChat, MobileMenu } from "./MobileSheets";
+export { MobileStatusBar } from "./MobileStatusBar";
+export { PromiseBar } from "./PromiseBar";
 export { QuestList } from "./Quests";
 export { SoundOff, SoundOn, TopBar, useClock } from "./TopBar";

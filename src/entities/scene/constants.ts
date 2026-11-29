@@ -13,6 +13,14 @@ export type TSceneId = "village" | "subway" | "street" | "cafe" | "cinema";
 
 export interface IRect { x1: number; x2: number; y1: number; y2: number }
 
+export interface IPoint { x: number; y: number }
+
+export type TFace = "left" | "right";
+
+export interface IFacingPoint extends IPoint {
+  face: TFace;
+}
+
 export const SCENES: Record<TSceneId, { bounds: IRect; obstacles: IRect[] }> = {
   village: {
     bounds: { x1: 30, x2: 1250, y1: 140, y2: 612 },

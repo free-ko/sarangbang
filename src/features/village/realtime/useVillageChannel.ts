@@ -2,14 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
+import { SPEED, moveWithin, type IPoint, type TFace, type TSceneId } from "@/entities/scene";
+import { useLatestRef } from "@/shared/hooks";
 import { callRpc, createClient } from "@/shared/supabase";
-import { SPEED, moveWithin, type TSceneId } from "@/entities/scene";
-import type { IPlayer } from "../world/useGameLoop";
+import type { IFrame } from "../world/useGameLoop";
 
-/**
- * presence에 싣는 내용. 사용자 id는 넣지 않아요 (R-02).
- * seat: 둘만의 자리(window · sofa · corner)나 커플석(couple)에 앉아 있으면 그 자리, with: 같이 있는 사람 sid
- */
+// [정책]: presence에는 사용자 id를 넣지 않아요 (R-02).
 export interface IPeerMeta {
   sid: string;
   nickname: string;
@@ -19,7 +17,6 @@ export interface IPeerMeta {
   with?: string | null;
 }
 
-/** 장면 채널로 주고받는 그 밖의 방송 (PRD 10. 실시간) */
 export const SCENE_EVENTS = [
   "promise_request",
   "promise_answer",
@@ -34,252 +31,247 @@ export const SCENE_EVENTS = [
 ] as const;
 export type TSceneEvent = (typeof SCENE_EVENTS)[number];
 
-/** 다른 참여자의 그리기 상태. 게임 루프가 매 프레임 바꿔요 */
-export interface IPeerState {
-  x: number;
-  y: number;
+interface IPositionFix extends IPoint {
+  remainingSec: number;
+}
+
+export interface IPeerState extends IPoint {
   dx: number;
   dy: number;
-  face: "left" | "right";
-  /** 새 move를 받으면 0.2초 동안 받은 위치로 부드럽게 맞춰요 */
-  fix: { x: number; y: number; left: number } | null;
-  known: boolean;
+  face: TFace;
+  fix: IPositionFix | null;
+  isKnown: boolean;
 }
 
 export type TChannelStatus = "connecting" | "online" | "offline" | "full";
 
-/** 한 마을 최대 인원 (D-11) */
+interface ISendState {
+  dx: number;
+  dy: number;
+  sentAt: number;
+  isPending: boolean;
+  isHidden: boolean;
+}
+
+interface IMovePayload extends IPoint {
+  sid: string;
+  dx: number;
+  dy: number;
+}
+
+// [정책]: 한 마을 최대 인원은 30명이에요 (D-11).
 const MAX_PEOPLE = 30;
-/** 움직이는 동안 위치를 다시 맞추는 간격 (D-13) */
+// [정책]: 움직이는 동안 2초마다 위치를 다시 맞추고, move는 초당 2번을 넘지 않게 묶어요 (D-13).
 const RESYNC_MS = 2000;
-/** move는 초당 2번을 넘지 않게 묶어요 */
-const MIN_GAP_MS = 500;
-const FIX_SEC = 0.2;
+const MIN_SEND_GAP_MS = 500;
+const POSITION_FIX_SEC = 0.2;
+const FAILED_STATUSES: readonly string[] = ["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"];
+
+const faceOf = (dx: number): TFace => (dx < 0 ? "left" : "right");
+
+interface IStepPeerParams {
+  scene: TSceneId;
+  peer: IPeerState;
+  deltaSec: number;
+}
+
+function stepPeer({ scene, peer, deltaSec }: IStepPeerParams) {
+  if (peer.dx || peer.dy) {
+    const length = Math.hypot(peer.dx, peer.dy);
+    const stepX = (peer.dx / length) * SPEED * deltaSec;
+    const stepY = (peer.dy / length) * SPEED * deltaSec;
+    moveWithin({ scene, position: peer, target: { x: peer.x + stepX, y: peer.y + stepY } });
+    if (peer.fix) moveWithin({ scene, position: peer.fix, target: { x: peer.fix.x + stepX, y: peer.fix.y + stepY } });
+  }
+  const fix = peer.fix;
+  if (!fix) return;
+  const blend = Math.min(1, deltaSec / fix.remainingSec);
+  peer.x += (fix.x - peer.x) * blend;
+  peer.y += (fix.y - peer.y) * blend;
+  fix.remainingSec -= deltaSec;
+  if (fix.remainingSec > 0) return;
+  peer.x = fix.x;
+  peer.y = fix.y;
+  peer.fix = null;
+}
 
 interface IVillageChannelHandlers {
   onEmote: (sid: string) => void;
   onLevel: (sid: string, level: number) => void;
-  /** SCENE_EVENTS 방송을 받았을 때 */
   onEvent?: (event: TSceneEvent, payload: Record<string, unknown>) => void;
-  /** 채널에 들어가서 sid를 서버에 등록한 뒤 */
-  onJoined?: () => void;
 }
 
-type TVillageChannelOptions = {
+interface IUseVillageChannelParams {
   scene: TSceneId;
   me: Omit<IPeerMeta, "sid">;
-  /** 실시간을 쓰지 않는 미리보기(/dev)에서는 false */
-  enabled: boolean;
-} & IVillageChannelHandlers;
+  isEnabled: boolean;
+  handlers: IVillageChannelHandlers;
+}
 
-/**
- * 장면 실시간 채널 (PRD 10. 실시간, D-13 · D-14).
- * 접속 목록(presence)만 React 상태로 두고, 위치는 ref에 둬서 게임 루프가 직접 그려요.
- */
-export function useVillageChannel({ scene, me, enabled, ...handlers }: TVillageChannelOptions) {
+// [주의]: 접속 목록(presence)만 React 상태로 두고 위치는 ref에 둬요. 위치를 상태로 바꾸면 프레임마다 마을 전체가 다시 그려져요.
+export function useVillageChannel({ scene, me, isEnabled, handlers }: IUseVillageChannelParams) {
   const [peers, setPeers] = useState<IPeerMeta[]>([]);
-  const [status, setStatus] = useState<TChannelStatus>(enabled ? "connecting" : "online");
-  const sid = useRef<string>("");
+  const [status, setStatus] = useState<TChannelStatus>(isEnabled ? "connecting" : "online");
+  const sidRef = useRef<string>("");
   const channelRef = useRef<RealtimeChannel | null>(null);
-  const states = useRef(new Map<string, IPeerState>());
-  const handlersRef = useRef(handlers);
-  const meRef = useRef(me);
-  useEffect(() => {
-    handlersRef.current = handlers;
-    meRef.current = me;
-  });
+  const statesRef = useRef<Map<string, IPeerState>>(new Map());
+  const sendStateRef = useRef<ISendState>({ dx: 0, dy: 0, sentAt: 0, isPending: false, isHidden: false });
+  const handlersRef = useLatestRef(handlers);
+  const meRef = useLatestRef(me);
 
-  // 보내기 상태
-  const sent = useRef({ dx: 0, dy: 0, at: 0, pending: false, hidden: false });
-
-  useEffect(() => {
-    if (!enabled) return;
-    const supabase = createClient();
-    const peerStates = states.current;
-    let cancelled = false;
-    let channel: RealtimeChannel | null = null;
-
-    const onVisibility = () => {
-      sent.current.hidden = document.hidden;
-      if (document.hidden) sent.current.pending = true; // 숨기기 직전에 멈춤 신호를 보내요
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-
-    // 같은 장면 채널이 아직 정리 중이면(개발 모드 StrictMode 재실행, 장면 재입장) 끝날 때까지 기다려요.
-    // supabase-js는 같은 이름의 채널을 재사용해서, 정리 전에 새로 만들면 구독이 꼬여요.
-    const start = async () => {
-      const leftover = supabase.getChannels().find((c) => c.topic === `realtime:${scene}`);
-      if (leftover) await supabase.removeChannel(leftover);
-      if (cancelled) return;
-      // sid는 이번 접속(페이지를 연 동안) 하나만 써요. 장면을 옮겨도 같아서 약속 · 같이 나가기 상대를 계속 알아볼 수 있어요
-      if (!sid.current) sid.current = crypto.randomUUID();
-      channel = supabase.channel(scene, {
-        config: { presence: { key: sid.current }, broadcast: { self: false } },
-      });
-      channelRef.current = channel;
-      connect(channel);
-    };
-
-    const connect = (channel: RealtimeChannel) => {
-
-    const syncPeers = () => {
-      const list = Object.values(channel.presenceState<IPeerMeta>())
-        .map((metas) => metas[0])
-        .filter((m): m is IPeerMeta & { presence_ref: string } => !!m && m.sid !== sid.current);
-      for (const key of peerStates.keys()) if (!list.some((m) => m.sid === key)) peerStates.delete(key);
-      setPeers(list.map(({ sid, nickname, color, level, seat, with: w }) => ({ sid, nickname, color, level, seat: seat ?? null, with: w ?? null })));
-      return list.length + 1;
-    };
-
-    channel
-      .on("presence", { event: "sync" }, () => {
-        syncPeers();
-      })
-      .on("broadcast", { event: "move" }, ({ payload }) => {
-        const { sid: from, x, y, dx, dy } = payload as { sid: string; x: number; y: number; dx: number; dy: number };
-        const st = peerStates.get(from);
-        if (!st || !st.known) {
-          peerStates.set(from, { x, y, dx, dy, face: dx < 0 ? "left" : "right", fix: null, known: true });
-          return;
-        }
-        st.dx = dx;
-        st.dy = dy;
-        if (dx) st.face = dx < 0 ? "left" : "right";
-        st.fix = { x, y, left: FIX_SEC };
-      })
-      .on("broadcast", { event: "emote" }, ({ payload }) => handlersRef.current.onEmote((payload as { sid: string }).sid))
-      .on("presence", { event: "join" }, () => {
-        // 새로 들어온 사람이 내 위치를 알 수 있게 한 번 보내요
-        sent.current.pending = true;
-      })
-      .on("broadcast", { event: "level" }, ({ payload }) => {
-        const { sid: from, level } = payload as { sid: string; level: number };
-        handlersRef.current.onLevel(from, level);
-      });
-    for (const ev of SCENE_EVENTS) {
-      channel.on("broadcast", { event: ev }, ({ payload }) => handlersRef.current.onEvent?.(ev, payload as Record<string, unknown>));
-    }
-    channel
-      .subscribe(async (s) => {
-        if (s === "SUBSCRIBED") {
-          // 가득 찼으면 들어가지 않아요 (D-11)
-          if (Object.keys(channel.presenceState()).length >= MAX_PEOPLE) {
-            setStatus("full");
-            await channel.unsubscribe();
-            return;
-          }
-          // 다른 사람이 나에게 약속 · 같이 나가기를 신청할 수 있게 sid를 서버에만 등록해요
-          try {
-            await callRpc("register_session", { p_sid: sid.current });
-          } catch {
-            // 등록에 실패해도 돌아다니는 데는 문제가 없어요
-          }
-          if (cancelled) return;
-          await channel.track({ sid: sid.current, ...meRef.current });
-          setStatus("online");
-          handlersRef.current.onJoined?.();
-          sent.current.at = 0; // 들어오자마자 내 위치를 알려요
-          sent.current.pending = true;
-        } else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT" || s === "CLOSED") {
-          setStatus((prev) => (prev === "full" ? prev : "offline"));
-        }
-      });
-    };
-    start();
-
-    return () => {
-      cancelled = true;
-      document.removeEventListener("visibilitychange", onVisibility);
-      // 나가면 presence에서도 빠져요 (D-14)
-      if (channel) supabase.removeChannel(channel);
-      channelRef.current = null;
-      peerStates.clear();
-      setPeers([]);
-    };
-  }, [scene, enabled]);
-
-  // 레벨 · 닉네임 · 옷 색이 바뀌면 presence를 다시 알려요
-  useEffect(() => {
-    const ch = channelRef.current;
-    if (!ch || status !== "online") return;
-    ch.track({ sid: sid.current, ...meRef.current });
-  }, [me.level, me.nickname, me.color, me.seat, me.with, status]);
-
-  /** 매 프레임: 내 이동 신호를 보내고 다른 참여자 위치를 계산해요 */
   const tick = useCallback(
-    (dt: number, player: IPlayer, dir: { dx: number; dy: number }) => {
-      const ch = channelRef.current;
-      const s = sent.current;
+    ({ deltaSec, player, direction }: IFrame) => {
+      const channel = channelRef.current;
+      const sendState = sendStateRef.current;
       const now = performance.now();
-
-      if (ch && status === "online") {
-        const hiddenStop = s.hidden ? { dx: 0, dy: 0 } : dir;
-        const changed = hiddenStop.dx !== s.dx || hiddenStop.dy !== s.dy;
-        const resync = (hiddenStop.dx || hiddenStop.dy) && now - s.at >= RESYNC_MS;
-        if ((changed || resync || s.pending) && now - s.at >= MIN_GAP_MS && !(s.hidden && !changed && !s.pending)) {
-          ch.send({
-            type: "broadcast",
-            event: "move",
-            payload: { sid: sid.current, x: Math.round(player.x), y: Math.round(player.y), dx: hiddenStop.dx, dy: hiddenStop.dy },
-          });
-          s.dx = hiddenStop.dx;
-          s.dy = hiddenStop.dy;
-          s.at = now;
-          s.pending = false;
-        } else if (changed) {
-          s.pending = true; // 0.5초가 지나면 보내요
+      if (channel && status === "online") {
+        const signal = sendState.isHidden ? { dx: 0, dy: 0 } : direction;
+        const isChanged = signal.dx !== sendState.dx || signal.dy !== sendState.dy;
+        const isResyncDue = !!(signal.dx || signal.dy) && now - sendState.sentAt >= RESYNC_MS;
+        const isGapOver = now - sendState.sentAt >= MIN_SEND_GAP_MS;
+        const isHiddenIdle = sendState.isHidden && !isChanged && !sendState.isPending;
+        if ((isChanged || isResyncDue || sendState.isPending) && isGapOver && !isHiddenIdle) {
+          const payload: IMovePayload = { sid: sidRef.current, x: Math.round(player.x), y: Math.round(player.y), dx: signal.dx, dy: signal.dy };
+          void channel.send({ type: "broadcast", event: "move", payload });
+          sendStateRef.current = { ...sendState, dx: signal.dx, dy: signal.dy, sentAt: now, isPending: false };
+        } else if (isChanged) {
+          sendState.isPending = true;
         }
       }
-
-      // 다른 참여자: 받은 방향으로 같은 속도 · 같은 충돌 규칙으로 직접 움직여요
-      for (const st of states.current.values()) {
-        if (st.dx || st.dy) {
-          const len = Math.hypot(st.dx, st.dy);
-          const step = { x: st.x, y: st.y };
-          moveWithin(scene, step, st.x + (st.dx / len) * SPEED * dt, st.y + (st.dy / len) * SPEED * dt);
-          st.x = step.x;
-          st.y = step.y;
-          if (st.fix) {
-            const t2 = { x: st.fix.x, y: st.fix.y };
-            moveWithin(scene, t2, st.fix.x + (st.dx / len) * SPEED * dt, st.fix.y + (st.dy / len) * SPEED * dt);
-            st.fix.x = t2.x;
-            st.fix.y = t2.y;
-          }
-        }
-        if (st.fix) {
-          const k = Math.min(1, dt / st.fix.left);
-          st.x += (st.fix.x - st.x) * k;
-          st.y += (st.fix.y - st.y) * k;
-          st.fix.left -= dt;
-          if (st.fix.left <= 0) {
-            st.x = st.fix.x;
-            st.y = st.fix.y;
-            st.fix = null;
-          }
-        }
-      }
+      // [정책]: 다른 참여자는 받은 방향으로 같은 속도와 같은 충돌 규칙을 써서 이 화면에서 직접 움직여요.
+      for (const peer of statesRef.current.values()) stepPeer({ scene, peer, deltaSec });
     },
     [scene, status],
   );
 
   const send = useCallback((event: string, payload: Record<string, unknown>) => {
-    channelRef.current?.send({ type: "broadcast", event, payload: { sid: sid.current, ...payload } });
+    void channelRef.current?.send({ type: "broadcast", event, payload: { sid: sidRef.current, ...payload } });
   }, []);
 
-  return {
-    peers,
-    status,
-    states,
-    tick,
-    /** 지금 접속의 sid */
-    mySid: () => sid.current,
-    send,
-    /** 자리에 앉거나 순간 이동한 뒤 내 위치를 바로 알려요 */
-    resync: () => {
-      sent.current.pending = true;
-      sent.current.at = 0;
+  useEffect(
+    function joinSceneChannel() {
+      if (!isEnabled) return;
+      const supabase = createClient();
+      const peerStates = statesRef.current;
+      let isCancelled = false;
+      let joinedChannel: RealtimeChannel | null = null;
+
+      const handleVisibility = () => {
+        sendStateRef.current.isHidden = document.hidden;
+        // [정책]: 탭을 숨기기 직전에 멈춤 신호를 한 번 보내요.
+        if (document.hidden) sendStateRef.current.isPending = true;
+      };
+      document.addEventListener("visibilitychange", handleVisibility);
+
+      const syncPeers = (channel: RealtimeChannel) => {
+        const list = Object.values(channel.presenceState<IPeerMeta>())
+          .map((metas) => metas[0])
+          .filter((meta): meta is IPeerMeta & { presence_ref: string } => !!meta && meta.sid !== sidRef.current);
+        for (const key of peerStates.keys()) if (!list.some((meta) => meta.sid === key)) peerStates.delete(key);
+        setPeers(list.map(({ sid, nickname, color, level, seat, with: withSid }) => ({ sid, nickname, color, level, seat: seat ?? null, with: withSid ?? null })));
+      };
+
+      const receiveMove = (payload: IMovePayload) => {
+        const { sid, x, y, dx, dy } = payload;
+        const peer = peerStates.get(sid);
+        if (!peer || !peer.isKnown) {
+          peerStates.set(sid, { x, y, dx, dy, face: faceOf(dx), fix: null, isKnown: true });
+          return;
+        }
+        peer.dx = dx;
+        peer.dy = dy;
+        if (dx) peer.face = faceOf(dx);
+        peer.fix = { x, y, remainingSec: POSITION_FIX_SEC };
+      };
+
+      const enter = async (channel: RealtimeChannel) => {
+        // [정책]: 가득 찼으면 들어가지 않아요 (D-11).
+        if (Object.keys(channel.presenceState()).length >= MAX_PEOPLE) {
+          setStatus("full");
+          await channel.unsubscribe();
+          return;
+        }
+        try {
+          // [정책]: 다른 사람이 나에게 약속을 신청할 수 있게 sid를 서버에만 등록해요.
+          await callRpc("register_session", { p_sid: sidRef.current });
+        } catch {
+          // [정책]: 등록에 실패해도 돌아다니는 데는 문제가 없어서 그대로 들어가요.
+        }
+        if (isCancelled) return;
+        await channel.track({ sid: sidRef.current, ...meRef.current });
+        setStatus("online");
+        sendStateRef.current.sentAt = 0;
+        sendStateRef.current.isPending = true;
+      };
+
+      const listen = (channel: RealtimeChannel) => {
+        channel
+          .on("presence", { event: "sync" }, () => syncPeers(channel))
+          .on("presence", { event: "join" }, () => {
+            sendStateRef.current.isPending = true;
+          })
+          .on("broadcast", { event: "move" }, ({ payload }) => receiveMove(payload as IMovePayload))
+          .on("broadcast", { event: "emote" }, ({ payload }) => handlersRef.current.onEmote((payload as { sid: string }).sid))
+          .on("broadcast", { event: "level" }, ({ payload }) => {
+            const { sid, level } = payload as { sid: string; level: number };
+            handlersRef.current.onLevel(sid, level);
+          });
+        for (const eventName of SCENE_EVENTS) {
+          channel.on("broadcast", { event: eventName }, ({ payload }) => handlersRef.current.onEvent?.(eventName, payload as Record<string, unknown>));
+        }
+        channel.subscribe((subscribeStatus) => {
+          if (subscribeStatus === "SUBSCRIBED") return void enter(channel);
+          if (FAILED_STATUSES.includes(subscribeStatus)) setStatus((previousStatus) => (previousStatus === "full" ? previousStatus : "offline"));
+        });
+      };
+
+      const join = async () => {
+        // [라이브러리]: supabase-js는 같은 이름의 채널을 재사용해요. 정리가 끝나기 전에 새로 만들면 구독이 꼬여서 남은 채널을 먼저 지워요.
+        const leftover = supabase.getChannels().find((channel) => channel.topic === `realtime:${scene}`);
+        if (leftover) await supabase.removeChannel(leftover);
+        if (isCancelled) return;
+        // [정책]: sid는 페이지를 연 동안 하나만 써요. 장면을 옮겨도 약속 상대를 계속 알아볼 수 있어요.
+        if (!sidRef.current) sidRef.current = crypto.randomUUID();
+        const channel = supabase.channel(scene, { config: { presence: { key: sidRef.current }, broadcast: { self: false } } });
+        joinedChannel = channel;
+        channelRef.current = channel;
+        listen(channel);
+      };
+      void join();
+
+      return function leaveSceneChannel() {
+        isCancelled = true;
+        document.removeEventListener("visibilitychange", handleVisibility);
+        if (joinedChannel) void supabase.removeChannel(joinedChannel);
+        channelRef.current = null;
+        peerStates.clear();
+        setPeers([]);
+      };
     },
-    sendEmote: () => send("emote", {}),
-    sendLevel: (level: number) => send("level", { level }),
+    [scene, isEnabled, handlersRef, meRef],
+  );
+
+  useEffect(
+    function retrackMyPresence() {
+      const channel = channelRef.current;
+      if (!channel || status !== "online") return;
+      void channel.track({ sid: sidRef.current, ...meRef.current });
+    },
+    [me.level, me.nickname, me.color, me.seat, me.with, status, meRef],
+  );
+
+  return {
+    data: { peers, status, statesRef },
+    actions: {
+      tick,
+      mySid: () => sidRef.current,
+      send,
+      resync: () => {
+        sendStateRef.current.isPending = true;
+        sendStateRef.current.sentAt = 0;
+      },
+      sendEmote: () => send("emote", {}),
+      sendLevel: (level: number) => send("level", { level }),
+    },
   };
 }
