@@ -1,24 +1,28 @@
 import { QUESTS, type TQuestProgress } from "@/features/quests";
 
-export function QuestList({ progress }: { progress: TQuestProgress }) {
+interface IQuestListProps {
+  progress: TQuestProgress;
+}
+
+export function QuestList({ progress }: IQuestListProps) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
-      {QUESTS.map((q) => {
-        const p = Math.min(progress[q.id] ?? 0, q.goal);
-        const done = p >= q.goal;
+      {QUESTS.map((quest) => {
+        const questProgress = Math.min(progress[quest.id] ?? 0, quest.goal);
+        const isDone = questProgress >= quest.goal;
         return (
-          <div key={q.id} className={`quest${done ? " done" : ""}`}>
+          <div key={quest.id} className={`quest${isDone ? " done" : ""}`}>
             <span className="box">
-              {done && (
+              {isDone && (
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M4 12l5 5L20 6" />
                 </svg>
               )}
             </span>
             <span className="txt" style={{ flex: 1 }}>
-              {q.label} {p}/{q.goal}
+              {quest.label} {questProgress}/{quest.goal}
             </span>
-            <b style={{ color: done ? "inherit" : "var(--rose-dark)" }}>{done ? "완료" : `♥+${q.bonus}`}</b>
+            <b style={{ color: isDone ? "inherit" : "var(--rose-dark)" }}>{isDone ? "완료" : `♥+${quest.bonus}`}</b>
           </div>
         );
       })}

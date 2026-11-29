@@ -1,46 +1,54 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useLatestRef } from "@/shared/hooks";
 import { Modal } from "@/shared/ui";
 import { CupIcon } from "./icons";
+
+const MS_PER_SECOND = 1000;
+const COUNTDOWN_TICK_MS = 500;
+
+const getRemainingSeconds = (until: number) => Math.max(0, Math.ceil((until - Date.now()) / MS_PER_SECOND));
 
 interface IOfferModalProps {
   title: string;
   sub: string;
   quote: string;
   note: string;
-  /** 이 시각(Date.now 기준)이 지나면 거절로 보고 닫아요 */
   until: number;
-  onAnswer: (accept: boolean) => void;
+  onAnswer: (isAccepted: boolean) => void;
 }
 
-/** 카페 약속 · 같이 나가기 신청을 받았을 때 (US-23, US-28). 30초 안에 답하지 않으면 거절로 봐요 */
 export function OfferModal({ title, sub, quote, note, until, onAnswer }: IOfferModalProps) {
-  const [left, setLeft] = useState(() => Math.max(0, Math.ceil((until - Date.now()) / 1000)));
-  const answerRef = useRef(onAnswer);
-  const done = useRef(false);
-  useEffect(() => {
-    answerRef.current = onAnswer;
-  });
-  const answer = (v: boolean) => {
-    if (done.current) return;
-    done.current = true;
-    answerRef.current(v);
+  const [remainingSeconds, setRemainingSeconds] = useState<number>(() => getRemainingSeconds(until));
+  const onAnswerRef = useLatestRef(onAnswer);
+  const isAnsweredRef = useRef(false);
+
+  const handleAnswer = (isAccepted: boolean) => {
+    if (isAnsweredRef.current) return;
+    isAnsweredRef.current = true;
+    onAnswerRef.current(isAccepted);
   };
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      const n = Math.max(0, Math.ceil((until - Date.now()) / 1000));
-      setLeft(n);
-      if (n <= 0 && !done.current) {
-        done.current = true;
-        answerRef.current(false);
-      }
-    }, 500);
-    return () => window.clearInterval(id);
-  }, [until]);
+
+  // [정책]: 신청을 받고 until 시각까지 답하지 않으면 거절로 보고 닫아요. (US-23, US-28)
+  useEffect(
+    function startAnswerCountdown() {
+      const timerId = window.setInterval(function tickAnswerCountdown() {
+        const nextRemainingSeconds = getRemainingSeconds(until);
+        setRemainingSeconds(nextRemainingSeconds);
+        if (nextRemainingSeconds > 0 || isAnsweredRef.current) return;
+        isAnsweredRef.current = true;
+        onAnswerRef.current(false);
+      }, COUNTDOWN_TICK_MS);
+      return function stopAnswerCountdown() {
+        window.clearInterval(timerId);
+      };
+    },
+    [until, onAnswerRef],
+  );
 
   return (
-    <Modal title={title} sub={`${sub} · ${left}초`} icon={<CupIcon />} onClose={() => answer(false)}>
+    <Modal title={title} sub={`${sub} · ${remainingSeconds}초`} icon={<CupIcon />} onClose={() => handleAnswer(false)}>
       <div className="reply" style={{ background: "var(--rose-soft)", fontSize: 16 }}>
         &ldquo;{quote}&rdquo;
       </div>
@@ -48,10 +56,10 @@ export function OfferModal({ title, sub, quote, note, until, onAnswer }: IOfferM
         {note}
       </p>
       <div className="actions">
-        <button type="button" className="btn" onClick={() => answer(false)}>
+        <button type="button" className="btn" onClick={() => handleAnswer(false)}>
           다음에요
         </button>
-        <button type="button" className="btn primary" onClick={() => answer(true)}>
+        <button type="button" className="btn primary" onClick={() => handleAnswer(true)}>
           좋아요, 갈게요
         </button>
       </div>

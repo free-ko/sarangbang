@@ -1,16 +1,15 @@
-const keyStyle = { border: "2px solid var(--ink)", height: 26 };
+const KEY_STYLE = { border: "2px solid var(--ink)", height: 26 };
 
-/** 조작법 설명 (오른쪽 메뉴의 조작법 칸) */
 export function KeyGuideBody() {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 13 }}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3,26px)", gridTemplateRows: "repeat(2,26px)", gap: 3 }}>
         <span />
-        <span className="key" style={keyStyle}>↑</span>
+        <span className="key" style={KEY_STYLE}>↑</span>
         <span />
-        <span className="key" style={keyStyle}>←</span>
-        <span className="key" style={keyStyle}>↓</span>
-        <span className="key" style={keyStyle}>→</span>
+        <span className="key" style={KEY_STYLE}>←</span>
+        <span className="key" style={KEY_STYLE}>↓</span>
+        <span className="key" style={KEY_STYLE}>→</span>
       </div>
       <div style={{ lineHeight: 1.6 }}>
         <div>방향키로 걸어 다녀요</div>

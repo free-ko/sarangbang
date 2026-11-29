@@ -1,6 +1,5 @@
 import { ImageResponse } from "next/og";
 
-// 아이폰 홈 화면에 추가할 때 쓰는 아이콘 (180 × 180)
 export const size = { width: 180, height: 180 };
 export const contentType = "image/png";
 

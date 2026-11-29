@@ -1,7 +1,6 @@
 export const CATEGORIES = ["짝사랑", "썸", "연애 중", "이별", "가족 · 친구", "기타"] as const;
 export type TCategory = (typeof CATEGORIES)[number];
 
-/** 게시판 카드 배경색 */
 export const CARD_BG: Record<TCategory, string> = {
   짝사랑: "#FFF8EE",
   썸: "#F7CDD7",
@@ -11,9 +10,14 @@ export const CARD_BG: Record<TCategory, string> = {
   기타: "#FFFFFF",
 };
 
-export interface IReplyView { id: string; body: string; author_nickname: string; is_mine: boolean }
+export interface IReplyView {
+  id: string;
+  body: string;
+  author_nickname: string;
+  is_mine: boolean;
+}
 
-/** 편지 반환 모양. 글쓴이 id는 들어 있지 않아요 */
+// [정책]: 편지 응답에는 글쓴이 id를 넣지 않아요. (R-02)
 export interface ILetterView {
   id: string;
   category: TCategory;
@@ -24,7 +28,7 @@ export interface ILetterView {
   is_mine: boolean;
   liked: boolean;
   replies?: IReplyView[] | null;
-  /** 내 편지함에서만: 마지막으로 연 뒤 새로 달린 답장 수 */
+  // [백엔드]: new_replies는 get_my_letters 응답에만 있어요. 마지막으로 편지함을 연 뒤 새로 달린 답장 수예요.
   new_replies?: number;
 }
 

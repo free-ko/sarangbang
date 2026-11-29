@@ -2,11 +2,12 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv } from "./env";
 
-const PUBLIC_PATHS = ["/login", "/auth"];
-// 개발 서버에서만 로그인 없이 여는 미리보기 (/dev/*). 배포 빌드에서는 페이지가 404예요.
-if (process.env.NODE_ENV === "development") PUBLIC_PATHS.push("/dev");
+const LOGIN_PATH = "/login";
+const BASE_PUBLIC_PATHS = [LOGIN_PATH, "/auth"];
+const DEV_PREVIEW_PATH = "/dev";
+// [정책]: /dev 미리보기는 개발 서버에서만 로그인 없이 열어요.
+const PUBLIC_PATHS = process.env.NODE_ENV === "development" ? [...BASE_PUBLIC_PATHS, DEV_PREVIEW_PATH] : BASE_PUBLIC_PATHS;
 
-/** 세션 쿠키를 갱신하고, 로그인하지 않은 사람을 /login으로 보내요. */
 export async function updateSession(request: NextRequest) {
   const env = getSupabaseEnv();
   if (!env) return NextResponse.next({ request });
@@ -26,19 +27,17 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // getClaims()가 토큰을 검증하면서 필요하면 세션을 갱신해요. 이 호출과 createServerClient 사이에 다른 코드를 넣지 않아요.
+  // [라이브러리]: getClaims()가 토큰을 검증하면서 필요하면 세션을 갱신해요. createServerClient와 이 호출 사이에 다른 코드를 넣으면 세션이 갱신되지 않아 로그인이 풀릴 수 있어요.
   const { data } = await supabase.auth.getClaims();
-  const signedIn = Boolean(data?.claims);
+  const isSignedIn = Boolean(data?.claims);
 
   const { pathname } = request.nextUrl;
-  const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const isPublic = PUBLIC_PATHS.some((publicPath) => pathname === publicPath || pathname.startsWith(`${publicPath}/`));
 
-  if (!signedIn && !isPublic) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.search = "";
-    return NextResponse.redirect(url);
-  }
+  if (isSignedIn || isPublic) return response;
 
-  return response;
+  const loginUrl = request.nextUrl.clone();
+  loginUrl.pathname = LOGIN_PATH;
+  loginUrl.search = "";
+  return NextResponse.redirect(loginUrl);
 }

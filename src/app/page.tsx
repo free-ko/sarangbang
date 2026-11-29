@@ -8,7 +8,7 @@ async function Village() {
   const supabase = await createClient();
   const me = await getMe(supabase);
 
-  // 처음 로그인했으면 프로필 창부터 열어요 (US-01).
+  // [정책]: 처음 로그인했으면 프로필 창부터 열어요. (US-01)
   if (!me) return <ProfileModal me={null} initial={{ nickname: randomNickname(), color: randomColor() }} />;
 
   return (

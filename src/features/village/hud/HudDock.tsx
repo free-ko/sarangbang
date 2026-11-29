@@ -10,15 +10,13 @@ export type TDockPanel = "quests" | "map" | "info" | "keys";
 
 interface IHudDockProps {
   open: TDockPanel | null;
-  onToggle: (p: TDockPanel) => void;
+  onToggle: (panel: TDockPanel) => void;
   quests: TQuestProgress;
-  /** 마을에서만 미니맵을 보여 줘요 */
   map: ReactNode | null;
   weatherText: string | null;
   muted: boolean;
   onToggleSound: () => void;
   onFeedback: () => void;
-  /** 도움말 칸: 둘러보기 다시 보기 · 답장 알림 · 안 보기 해제 */
   onTour: () => void;
   notifyOn: boolean;
   onToggleNotify: () => void;
@@ -60,9 +58,17 @@ const ICONS: Record<TDockPanel | "feedback", ReactNode> = {
   ),
 };
 
-function DockButton({ label, active, badge, onClick, children }: { label: string; active?: boolean; badge?: number; onClick: () => void; children: ReactNode }) {
+interface IDockButtonProps {
+  label: string;
+  isActive?: boolean;
+  badge?: number;
+  onClick: () => void;
+  children: ReactNode;
+}
+
+function DockButton({ label, isActive, badge, onClick, children }: IDockButtonProps) {
   return (
-    <button type="button" className={`dock-btn${active ? " on" : ""}`} aria-pressed={active} aria-label={label} title={label} onClick={onClick}>
+    <button type="button" className={`dock-btn${isActive ? " on" : ""}`} aria-pressed={isActive} aria-label={label} title={label} onClick={onClick}>
       {children}
       <span className="dock-label">{label}</span>
       {!!badge && <span className="badge">{badge}</span>}
@@ -70,7 +76,12 @@ function DockButton({ label, active, badge, onClick, children }: { label: string
   );
 }
 
-function Panel({ title, children }: { title: string; children: ReactNode }) {
+interface IPanelProps {
+  title: string;
+  children: ReactNode;
+}
+
+function Panel({ title, children }: IPanelProps) {
   return (
     <div className="card dock-panel">
       <div style={{ fontFamily: "var(--display)", fontSize: 16 }}>{title}</div>
@@ -79,13 +90,9 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/**
- * 오른쪽 메뉴. 퀘스트 · 지도 · 날씨와 시각 · 조작법은 눌러야 펼쳐지고,
- * 의견 남기기 · 소리는 바로 동작해요. 마을 화면을 가리지 않게 기본은 모두 접혀 있어요.
- */
 export function HudDock({ open, onToggle, quests, map, weatherText, muted, onToggleSound, onFeedback, onTour, notifyOn, onToggleNotify, mutedCount, onUnmuteAll }: IHudDockProps) {
   const clock = useClock();
-  const left = QUESTS.filter((q) => (quests[q.id] ?? 0) < q.goal).length;
+  const remainingQuestCount = QUESTS.filter((quest) => (quests[quest.id] ?? 0) < quest.goal).length;
 
   return (
     <div className="hud dock-wrap" style={{ right: 24, top: 84 }}>
@@ -128,18 +135,18 @@ export function HudDock({ open, onToggle, quests, map, weatherText, muted, onTog
         </Panel>
       )}
       <div className="dock">
-        <DockButton label="퀘스트" active={open === "quests"} badge={left} onClick={() => onToggle("quests")}>
+        <DockButton label="퀘스트" isActive={open === "quests"} badge={remainingQuestCount} onClick={() => onToggle("quests")}>
           {ICONS.quests}
         </DockButton>
         {map && (
-          <DockButton label="지도" active={open === "map"} onClick={() => onToggle("map")}>
+          <DockButton label="지도" isActive={open === "map"} onClick={() => onToggle("map")}>
             {ICONS.map}
           </DockButton>
         )}
-        <DockButton label="날씨" active={open === "info"} onClick={() => onToggle("info")}>
+        <DockButton label="날씨" isActive={open === "info"} onClick={() => onToggle("info")}>
           {ICONS.info}
         </DockButton>
-        <DockButton label="도움말" active={open === "keys"} onClick={() => onToggle("keys")}>
+        <DockButton label="도움말" isActive={open === "keys"} onClick={() => onToggle("keys")}>
           {ICONS.keys}
         </DockButton>
         <DockButton label="의견" onClick={onFeedback}>

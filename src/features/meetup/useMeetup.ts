@@ -257,7 +257,7 @@ export function useMeetup(context: IMeetupContext) {
   async function answerPromiseOffer(currentOffer: IMeetupOffer, isAccepted: boolean) {
     const response = await answerPromise(currentOffer.id, isAccepted);
     if (response.status === "expired") return toast("시간이 지나서 대답할 수 없어요");
-    sendAnswer(currentOffer, "promise_answer", { promise_id: currentOffer.id, from: contextRef.current.mySid(), to: currentOffer.fromSid, accept: isAccepted });
+    sendAnswer(currentOffer, { event: "promise_answer", payload: { promise_id: currentOffer.id, from: contextRef.current.mySid(), to: currentOffer.fromSid, accept: isAccepted } });
     if (!isAccepted || !response.deadline) {
       contextRef.current.sayMe({ text: "미안해요, 오늘은 어려워요 ㅠ", durationMs: SPEECH_MS });
       return toast(`${currentOffer.from}님의 약속을 거절했어요`);
@@ -273,7 +273,7 @@ export function useMeetup(context: IMeetupContext) {
   async function answerOutingOffer(currentOffer: IMeetupOffer, isAccepted: boolean) {
     const response = await answerOuting(currentOffer.id, isAccepted);
     if (response.status === "expired") return toast("시간이 지나서 대답할 수 없어요");
-    sendAnswer(currentOffer, "outing_answer", { outing_id: currentOffer.id, from: contextRef.current.mySid(), to: currentOffer.fromSid, accept: isAccepted });
+    sendAnswer(currentOffer, { event: "outing_answer", payload: { outing_id: currentOffer.id, from: contextRef.current.mySid(), to: currentOffer.fromSid, accept: isAccepted } });
     const outingLines = OUTINGS[currentOffer.kind!];
     const isFromRoom = !!roomRef.current && currentOffer.via === "room";
     if (isAccepted) {
@@ -287,7 +287,7 @@ export function useMeetup(context: IMeetupContext) {
     toast(`${currentOffer.from}님에게 다음에 가자고 했어요`);
   }
 
-  function sendAnswer(currentOffer: IMeetupOffer, event: string, payload: Record<string, unknown>) {
+  function sendAnswer(currentOffer: IMeetupOffer, { event, payload }: { event: string; payload: Record<string, unknown> }) {
     if (currentOffer.via === "room") return void roomChannel.actions.send(event, payload);
     contextRef.current.sendScene(event, payload);
   }

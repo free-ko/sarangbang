@@ -4,28 +4,35 @@ import { useState, type ReactNode } from "react";
 import { Modal } from "@/shared/ui";
 import { CharacterSvg } from "@/shared/character";
 
-const KEY = "sarangbang:tour";
+const TOUR_STORAGE_KEY = "sarangbang:tour";
+const TOUR_DONE_VALUE = "1";
+const CHARACTER_LEVELS = [1, 2, 3, 4, 5];
 
 export function tourDone() {
   try {
-    return window.localStorage.getItem(KEY) === "1";
+    return window.localStorage.getItem(TOUR_STORAGE_KEY) === TOUR_DONE_VALUE;
   } catch {
     return true;
   }
 }
-function markDone() {
+
+function markTourDone() {
   try {
-    window.localStorage.setItem(KEY, "1");
+    window.localStorage.setItem(TOUR_STORAGE_KEY, TOUR_DONE_VALUE);
   } catch {
-    // 저장하지 못하면 다음 접속에 한 번 더 보여요
+    // [정책]: 저장하지 못하면 다음 접속에 안내를 한 번 더 보여 줘요.
   }
 }
 
 interface ITourStep { title: string; body: ReactNode; art: ReactNode }
 
-/** 처음 온 사람에게 사랑방 주인이 마을을 한 바퀴 안내해요 */
-export function TourModal({ color, onClose }: { color: string; onClose: () => void }) {
-  const [i, setI] = useState(0);
+interface ITourModalProps {
+  color: string;
+  onClose: () => void;
+}
+
+export function TourModal({ color, onClose }: ITourModalProps) {
+  const [stepIndex, setStepIndex] = useState<number>(0);
   const steps: ITourStep[] = [
     {
       title: "사랑방에 온 걸 환영해요!",
@@ -45,8 +52,8 @@ export function TourModal({ color, onClose }: { color: string; onClose: () => vo
       title: "사랑을 먹고 자라요",
       art: (
         <span style={{ display: "flex", gap: 4, alignItems: "flex-end" }}>
-          {[1, 2, 3, 4, 5].map((lv) => (
-            <CharacterSvg key={lv} level={lv} color={color} width={24 + lv * 6} />
+          {CHARACTER_LEVELS.map((level) => (
+            <CharacterSvg key={level} level={level} color={color} width={24 + level * 6} />
           ))}
         </span>
       ),
@@ -76,37 +83,46 @@ export function TourModal({ color, onClose }: { color: string; onClose: () => vo
       body: "방향키로 걷고, 장소 앞에서 Space, 채팅은 Enter예요. 휴대폰에서는 아래 버튼을 눌러요. 오른쪽 메뉴의 도움말에서 이 안내를 다시 볼 수 있어요.",
     },
   ];
-  const s = steps[i];
-  const last = i === steps.length - 1;
-  const close = () => {
-    markDone();
+  const currentStep = steps[stepIndex];
+  const isLastStep = stepIndex === steps.length - 1;
+
+  const handleClose = () => {
+    markTourDone();
     onClose();
   };
 
+  const handleNextClick = () => {
+    if (isLastStep) {
+      handleClose();
+      return;
+    }
+    setStepIndex(stepIndex + 1);
+  };
+
   return (
-    <Modal title="사랑방 둘러보기" sub={`사랑방 주인의 안내 ${i + 1} / ${steps.length}`} onClose={close}>
+    <Modal title="사랑방 둘러보기" sub={`사랑방 주인의 안내 ${stepIndex + 1} / ${steps.length}`} onClose={handleClose}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, textAlign: "center", padding: "8px 0" }}>
-        <div style={{ minHeight: 80, display: "flex", alignItems: "flex-end" }}>{s.art}</div>
-        <h3 style={{ margin: 0, fontFamily: "var(--display)", fontWeight: 400, fontSize: 22 }}>{s.title}</h3>
-        <p style={{ margin: 0, lineHeight: 1.7, maxWidth: 440 }}>{s.body}</p>
+        <div style={{ minHeight: 80, display: "flex", alignItems: "flex-end" }}>{currentStep.art}</div>
+        <h3 style={{ margin: 0, fontFamily: "var(--display)", fontWeight: 400, fontSize: 22 }}>{currentStep.title}</h3>
+        <p style={{ margin: 0, lineHeight: 1.7, maxWidth: 440 }}>{currentStep.body}</p>
         <div style={{ display: "flex", gap: 6 }} aria-hidden="true">
-          {steps.map((_, k) => (
-            <span key={k} style={{ width: 8, height: 8, borderRadius: "50%", background: k === i ? "var(--rose)" : "#D5D2DA" }} />
+          {steps.map((_, index) => (
+            <span key={index} style={{ width: 8, height: 8, borderRadius: "50%", background: index === stepIndex ? "var(--rose)" : "#D5D2DA" }} />
           ))}
         </div>
       </div>
       <div className="actions">
-        {i > 0 ? (
-          <button type="button" className="btn" onClick={() => setI(i - 1)}>
+        {stepIndex > 0 ? (
+          <button type="button" className="btn" onClick={() => setStepIndex(stepIndex - 1)}>
             이전
           </button>
         ) : (
-          <button type="button" className="btn" onClick={close}>
+          <button type="button" className="btn" onClick={handleClose}>
             건너뛰기
           </button>
         )}
-        <button type="button" className="btn primary" onClick={() => (last ? close() : setI(i + 1))}>
-          {last ? "시작하기" : "다음"}
+        <button type="button" className="btn primary" onClick={handleNextClick}>
+          {isLastStep ? "시작하기" : "다음"}
         </button>
       </div>
     </Modal>

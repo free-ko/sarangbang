@@ -8,7 +8,12 @@ export async function getMe(supabase: SupabaseClient): Promise<IMe | null> {
   return data as IMe | null;
 }
 
-export async function ensureProfile(supabase: SupabaseClient, nickname: string, color: TClothColor): Promise<IMe> {
+interface IEnsureProfileParams {
+  nickname: string;
+  color: TClothColor;
+}
+
+export async function ensureProfile(supabase: SupabaseClient, { nickname, color }: IEnsureProfileParams): Promise<IMe> {
   const { data, error } = await supabase.rpc("ensure_profile", { p_nickname: nickname, p_color: color });
   if (error) throw error;
   return data as IMe;

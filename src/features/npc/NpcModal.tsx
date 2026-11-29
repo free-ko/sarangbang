@@ -10,9 +10,8 @@ interface INpcModalProps {
   onClose: () => void;
 }
 
-/** 사랑방 주인 창. 사랑을 얻는 방법과 자라는 단계를 알려 주고, 닉네임 · 옷 색을 바꿀 수 있어요 (US-01) */
 export function NpcModal({ love, color, onEditProfile, onClose }: INpcModalProps) {
-  const l = levelOf(love);
+  const currentLevel = levelOf(love);
   return (
     <Modal title="사랑방 주인" sub="사랑방에 온 걸 환영해요" onClose={onClose}>
       <p style={{ margin: 0, lineHeight: 1.7 }}>
@@ -34,9 +33,9 @@ export function NpcModal({ love, color, onEditProfile, onClose }: INpcModalProps
       </div>
       <div className="field">
         <div className="flabel">
-          자라는 단계 · 지금 Lv.{l.lv} {l.name}
+          자라는 단계 · 지금 Lv.{currentLevel.lv} {currentLevel.name}
         </div>
-        <Ladder current={l.lv} color={color} />
+        <Ladder current={currentLevel.lv} color={color} />
       </div>
       <div className="actions">
         <button type="button" className="btn" onClick={onEditProfile}>

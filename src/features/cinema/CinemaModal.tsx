@@ -1,9 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { Modal } from "@/shared/ui";
-import { PlaybackControls } from "./PlaybackControls";
-import { cinemaError, cinemaSec, mmss, REACTIONS, seekCinema, setCinema, youtubeId, type TCinemaAction, type TCinemaResponse, type ICinemaState } from "./cinema";
+import { PlaybackControls, type TPlaybackAction } from "./PlaybackControls";
+import {
+  cinemaError,
+  cinemaSec,
+  INVALID_YOUTUBE_LINK_MESSAGE,
+  mmss,
+  REACTIONS,
+  seekCinema,
+  setCinema,
+  youtubeId,
+  type TCinemaAction,
+  type TCinemaResponse,
+  type ICinemaState,
+} from "./cinema";
+
+const ELAPSED_REFRESH_MS = 1000;
+const YOUTUBE_WATCH_URL = "https://www.youtube.com/watch?v=";
 
 const FilmIcon = () => (
   <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -16,51 +31,73 @@ const FilmIcon = () => (
 interface ICinemaModalProps {
   state: ICinemaState;
   offset: number;
-  /** 영상 길이(초). 플레이어가 알려 주기 전에는 0이에요 */
   duration: number;
   people: number;
-  /** 같이 영화를 보는 중이면 상대 이름 */
   dateWith: string | null;
-  /** set_cinema가 성공하면 불려요. 채널로 cinema_sync를 보내요 */
-  onChanged: (res: TCinemaResponse, action: TCinemaAction) => void;
+  onChanged: (response: TCinemaResponse, action: TCinemaAction) => void;
   onReact: (text: string) => void;
   onEndDate: () => void;
   onClose: () => void;
 }
 
-/** 영화관 창 (US-27 · 29). 화면 아래쪽에 붙어서 뒤의 스크린이 보여요 */
 export function CinemaModal({ state, offset, duration, people, dateWith, onChanged, onReact, onEndDate, onClose }: ICinemaModalProps) {
-  const [url, setUrl] = useState("");
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  const has = !!state.video_id;
-  // 경과 시간을 1초마다 다시 그려요
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    if (!has) return;
-    const id = window.setInterval(() => setTick((n) => n + 1), 1000);
-    return () => window.clearInterval(id);
-  }, [has]);
-  const paused = state.paused_at !== null;
+  const [url, setUrl] = useState<string>("");
+  const [errorMessage, setErrorMessage] = useState<string>("");
+  const [isBusy, setIsBusy] = useState<boolean>(false);
+  const [, setElapsedTick] = useState<number>(0);
+  const hasVideo = !!state.video_id;
+  const isPaused = state.paused_at !== null;
 
-  const run = async (action: TCinemaAction, arg?: string | number) => {
-    setBusy(true);
-    setErr("");
+  const requestCinemaAction = async (action: TCinemaAction, argument?: string | number) => {
+    setIsBusy(true);
+    setErrorMessage("");
     try {
-      const res = action === "seek" ? await seekCinema(Number(arg)) : await setCinema(action, arg as string | undefined);
-      onChanged(res, action);
+      const response = action === "seek" ? await seekCinema(Number(argument)) : await setCinema(action, argument as string | undefined);
+      onChanged(response, action);
       if (action === "play_new") setUrl("");
-    } catch (e) {
-      setErr(cinemaError(e));
+    } catch (error) {
+      setErrorMessage(cinemaError(error));
     } finally {
-      setBusy(false);
+      setIsBusy(false);
     }
   };
-  const play = () => {
-    const id = youtubeId(url);
-    if (!id) return setErr("유튜브 영상 링크가 아니에요. youtube.com/watch?v=… 이나 youtu.be/… 링크를 붙여 넣어 주세요.");
-    void run("play_new", id);
+
+  const handlePlayClick = () => {
+    const videoId = youtubeId(url);
+    if (!videoId) {
+      setErrorMessage(INVALID_YOUTUBE_LINK_MESSAGE);
+      return;
+    }
+    void requestCinemaAction("play_new", videoId);
   };
+
+  const handleUrlChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setUrl(event.target.value);
+    setErrorMessage("");
+  };
+
+  const handleUrlKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    handlePlayClick();
+  };
+
+  const handlePlaybackAction = (action: TPlaybackAction, seconds?: number) => {
+    void requestCinemaAction(action, seconds);
+  };
+
+  useEffect(
+    function refreshElapsedTimeEverySecond() {
+      if (!hasVideo) return;
+      const intervalId = window.setInterval(function tickElapsedTime() {
+        setElapsedTick((previousTick) => previousTick + 1);
+      }, ELAPSED_REFRESH_MS);
+      return function stopRefreshingElapsedTime() {
+        window.clearInterval(intervalId);
+      };
+    },
+    [hasVideo],
+  );
 
   return (
     <Modal
@@ -70,11 +107,11 @@ export function CinemaModal({ state, offset, duration, people, dateWith, onChang
       soft
       onClose={onClose}
     >
-      <div className="reward" style={{ background: has ? "var(--lemon)" : "var(--white)" }}>
-        {has ? (
+      <div className="reward" style={{ background: hasVideo ? "var(--lemon)" : "var(--white)" }}>
+        {hasVideo ? (
           <>
             <span style={{ flex: 1 }}>
-              <b>{paused ? "일시정지" : "상영 중"}</b> · 영상 {state.video_id}
+              <b>{isPaused ? "일시정지" : "상영 중"}</b> · 영상 {state.video_id}
             </span>
             <b>{mmss(cinemaSec(state, offset))}</b>
           </>
@@ -83,7 +120,7 @@ export function CinemaModal({ state, offset, duration, people, dateWith, onChang
         )}
       </div>
       <label htmlFor="cineUrl" style={{ fontWeight: 700, fontSize: 14 }}>
-        {has ? "다른 영상으로 바꾸기" : "유튜브 링크"}
+        {hasVideo ? "다른 영상으로 바꾸기" : "유튜브 링크"}
       </label>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <input
@@ -95,39 +132,31 @@ export function CinemaModal({ state, offset, duration, people, dateWith, onChang
           autoComplete="off"
           placeholder="https://youtu.be/..."
           value={url}
-          onChange={(e) => {
-            setUrl(e.target.value);
-            setErr("");
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              play();
-            }
-          }}
+          onChange={handleUrlChange}
+          onKeyDown={handleUrlKeyDown}
         />
-        <button type="button" className="btn primary" disabled={busy} onClick={play}>
+        <button type="button" className="btn primary" disabled={isBusy} onClick={handlePlayClick}>
           상영하기
         </button>
       </div>
-      {err && (
+      {errorMessage && (
         <p className="small" role="alert" style={{ margin: 0, color: "var(--rose-dark)" }}>
-          {err}
+          {errorMessage}
         </p>
       )}
-      {has && (
+      {hasVideo && (
         <>
-          <PlaybackControls state={state} offset={offset} duration={duration} busy={busy} onAction={(a, sec) => void run(a, sec)} />
-          <a className="btn small" style={{ alignSelf: "flex-start" }} href={`https://www.youtube.com/watch?v=${state.video_id}`} target="_blank" rel="noopener noreferrer">
+          <PlaybackControls state={state} offset={offset} duration={duration} busy={isBusy} onAction={handlePlaybackAction} />
+          <a className="btn small" style={{ alignSelf: "flex-start" }} href={`${YOUTUBE_WATCH_URL}${state.video_id}`} target="_blank" rel="noopener noreferrer">
             유튜브에서 열기
           </a>
           <p className="small" style={{ margin: 0 }}>
             누가 재생 · 일시정지 · 위치를 바꾸면 영화관에 있는 모두의 화면이 같이 움직여요.
           </p>
           <div className="chips">
-            {REACTIONS.map((r) => (
-              <button key={r} type="button" className="chip" onClick={() => onReact(r)}>
-                {r}
+            {REACTIONS.map((reaction) => (
+              <button key={reaction} type="button" className="chip" onClick={() => onReact(reaction)}>
+                {reaction}
               </button>
             ))}
           </div>

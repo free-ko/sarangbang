@@ -2,22 +2,44 @@
 
 import { useEffect, useState } from "react";
 
+const CLOCK_REFRESH_MS = 30_000;
+const HOURS_PER_HALF_DAY = 12;
+
+const DAY_PARTS = [
+  { untilHour: 6, label: "새벽" },
+  { untilHour: 11, label: "아침" },
+  { untilHour: 17, label: "낮" },
+  { untilHour: 21, label: "저녁" },
+];
+const NIGHT_LABEL = "밤";
+
+function getDayPartLabel(hour: number) {
+  const dayPart = DAY_PARTS.find(({ untilHour }) => hour < untilHour);
+  if (!dayPart) return NIGHT_LABEL;
+  return dayPart.label;
+}
+
+function formatClockText(now: Date) {
+  const hour = now.getHours();
+  const minuteText = String(now.getMinutes()).padStart(2, "0");
+  const twelveHour = hour % HOURS_PER_HALF_DAY || HOURS_PER_HALF_DAY;
+  return `${getDayPartLabel(hour)} ${twelveHour}:${minuteText}`;
+}
+
 export function useClock() {
-  // 서버와 시각이 달라 hydration이 어긋나지 않게, 시계는 브라우저에서만 그려요
-  const [text, setText] = useState("");
-  useEffect(() => {
-    const tick = () => {
-      const d = new Date();
-      const h = d.getHours();
-      const m = String(d.getMinutes()).padStart(2, "0");
-      const part = h < 6 ? "새벽" : h < 11 ? "아침" : h < 17 ? "낮" : h < 21 ? "저녁" : "밤";
-      setText(`${part} ${h % 12 || 12}:${m}`);
+  // [주의]: 시각을 서버에서 그리면 브라우저 시각과 달라 hydration 오류가 나요. 그래서 처음 값은 비워 두고 effect에서 채워요.
+  const [clockText, setClockText] = useState<string>("");
+
+  useEffect(function startClock() {
+    const updateClockText = () => setClockText(formatClockText(new Date()));
+    updateClockText();
+    const timerId = window.setInterval(updateClockText, CLOCK_REFRESH_MS);
+    return function stopClock() {
+      window.clearInterval(timerId);
     };
-    tick();
-    const id = window.setInterval(tick, 30000);
-    return () => window.clearInterval(id);
   }, []);
-  return text;
+
+  return clockText;
 }
 
 export const SoundOn = () => (
@@ -34,13 +56,11 @@ export const SoundOff = () => (
 );
 
 interface ITopBarProps {
-  /** 예: 마을 주민 3명이 있어요 */
   peopleText: string;
   unread: number;
   onInbox: () => void;
 }
 
-/** 오른쪽 위: 지금 장면의 접속 인원과 내 편지함만 늘 보여 줘요. 나머지는 오른쪽 메뉴(HudDock)에 있어요 */
 export function TopBar({ peopleText, unread, onInbox }: ITopBarProps) {
   return (
     <div className="hud" style={{ right: 24, top: 20, display: "flex", alignItems: "center", gap: 10 }}>

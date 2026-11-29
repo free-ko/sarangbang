@@ -1,8 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { useLatestRef } from "@/shared/hooks";
 import { HeartIcon, Modal } from "@/shared/ui";
 import { CONFESS_REPLIES } from "./lines";
+
+const REPLY_TIMEOUT_SECONDS = 10;
+const ONE_SECOND_MS = 1000;
 
 interface IReplyModalProps {
   name: string;
@@ -11,32 +15,32 @@ interface IReplyModalProps {
   onClose: () => void;
 }
 
-/** 고백받은 사람 화면의 대답 창. 10초 안에 고르지 않으면 닫혀요 (R-22) */
 export function ReplyModal({ name, line, onReply, onClose }: IReplyModalProps) {
-  const [left, setLeft] = useState(10);
-  const closeRef = useRef(onClose);
-  useEffect(() => {
-    closeRef.current = onClose;
-  });
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setLeft((n) => {
-        if (n <= 1) window.setTimeout(() => closeRef.current(), 0);
-        return n - 1;
+  const [remainingSeconds, setRemainingSeconds] = useState<number>(REPLY_TIMEOUT_SECONDS);
+  const onCloseRef = useLatestRef(onClose);
+
+  // [정책]: 고백받은 사람이 10초 안에 대답을 고르지 않으면 창이 닫혀요. (R-22)
+  useEffect(function startReplyCountdown() {
+    const timerId = window.setInterval(function tickReplyCountdown() {
+      setRemainingSeconds((previousSeconds) => {
+        if (previousSeconds <= 1) window.setTimeout(() => onCloseRef.current(), 0);
+        return previousSeconds - 1;
       });
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, []);
+    }, ONE_SECOND_MS);
+    return function stopReplyCountdown() {
+      window.clearInterval(timerId);
+    };
+  }, [onCloseRef]);
 
   return (
-    <Modal title={`${name}님의 고백`} sub={`${Math.max(0, left)}초 안에 대답해 주세요`} icon={<HeartIcon size={40} className="a-beat" />} onClose={onClose}>
+    <Modal title={`${name}님의 고백`} sub={`${Math.max(0, remainingSeconds)}초 안에 대답해 주세요`} icon={<HeartIcon size={40} className="a-beat" />} onClose={onClose}>
       <div className="reply" style={{ background: "var(--rose-soft)", fontSize: 18 }}>
         &ldquo;{line}&rdquo;
       </div>
       <div className="chips">
-        {CONFESS_REPLIES.map((r) => (
-          <button key={r} type="button" className="chip line" onClick={() => onReply(r)}>
-            {r}
+        {CONFESS_REPLIES.map((reply) => (
+          <button key={reply} type="button" className="chip line" onClick={() => onReply(reply)}>
+            {reply}
           </button>
         ))}
       </div>

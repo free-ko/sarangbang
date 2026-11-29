@@ -1,1 +1,1 @@
-export { World } from "./world/index";
+export { World } from "./world";

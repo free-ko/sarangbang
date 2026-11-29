@@ -1,10 +1,13 @@
 import type { Ref } from "react";
 
-/**
- * 사랑방 마을 미니맵 (US-16). 내 위치(분홍 점)와 다른 참여자(흰 점)는 게임 루프가 left · top을 직접 바꿔요.
- * peerDotRef(sid)로 점 요소를 넘겨받아요.
- */
-export function Minimap({ meDotRef, peers, peerDotRef }: { meDotRef: Ref<HTMLSpanElement>; peers: string[]; peerDotRef: (sid: string) => Ref<HTMLSpanElement> }) {
+interface IMinimapProps {
+  meDotRef: Ref<HTMLSpanElement>;
+  peers: string[];
+  peerDotRef: (sid: string) => Ref<HTMLSpanElement>;
+}
+
+// [주의]: 점 위치는 게임 루프가 meDotRef · peerDotRef로 받은 요소의 left · top을 직접 바꿔요. 점에 React 상태로 위치를 주면 루프가 바꾼 값을 덮어써요.
+export function Minimap({ meDotRef, peers, peerDotRef }: IMinimapProps) {
   return (
     <div className="card" style={{ width: 260, boxSizing: "border-box", padding: 8, borderRadius: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "0 2px 6px", fontFamily: "var(--display)", fontSize: 13 }}>

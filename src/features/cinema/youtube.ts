@@ -1,9 +1,9 @@
-// YouTube IFrame Player API를 한 번만 불러와요. 필요한 만큼만 타입을 적었어요.
+const YOUTUBE_IFRAME_API_URL = "https://www.youtube.com/iframe_api";
 
 export interface IYouTubePlayer {
   playVideo(): void;
   pauseVideo(): void;
-  seekTo(sec: number, allowSeekAhead: boolean): void;
+  seekTo(seconds: number, allowSeekAhead: boolean): void;
   getCurrentTime(): number;
   getDuration(): number;
   getPlayerState(): number;
@@ -13,21 +13,24 @@ export interface IYouTubePlayer {
   destroy(): void;
 }
 
+interface IYouTubePlayerEvent {
+  data: number;
+}
+
+interface IYouTubePlayerOptions {
+  videoId: string;
+  width?: string | number;
+  height?: string | number;
+  playerVars?: Record<string, number | string>;
+  events?: {
+    onReady?: () => void;
+    onError?: (event: IYouTubePlayerEvent) => void;
+    onStateChange?: (event: IYouTubePlayerEvent) => void;
+  };
+}
+
 interface IYouTubeNamespace {
-  Player: new (
-    el: HTMLElement,
-    opts: {
-      videoId: string;
-      width?: string | number;
-      height?: string | number;
-      playerVars?: Record<string, number | string>;
-      events?: {
-        onReady?: () => void;
-        onError?: (e: { data: number }) => void;
-        onStateChange?: (e: { data: number }) => void;
-      };
-    },
-  ) => IYouTubePlayer;
+  Player: new (element: HTMLElement, options: IYouTubePlayerOptions) => IYouTubePlayer;
   PlayerState: { PLAYING: number; PAUSED: number; BUFFERING: number; ENDED: number; CUED: number };
 }
 
@@ -38,24 +41,24 @@ declare global {
   }
 }
 
-let loading: Promise<IYouTubeNamespace> | null = null;
+let youTubeApiPromise: Promise<IYouTubeNamespace> | null = null;
 
 export function loadYouTube(): Promise<IYouTubeNamespace> {
   if (window.YT?.Player) return Promise.resolve(window.YT);
-  loading ??= new Promise((resolve, reject) => {
-    const prev = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => {
-      prev?.();
+  youTubeApiPromise ??= new Promise((resolve, reject) => {
+    const previousReadyHandler = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = function handleYouTubeApiReady() {
+      previousReadyHandler?.();
       if (window.YT) resolve(window.YT);
     };
-    const s = document.createElement("script");
-    s.src = "https://www.youtube.com/iframe_api";
-    s.async = true;
-    s.onerror = () => {
-      loading = null;
+    const script = document.createElement("script");
+    script.src = YOUTUBE_IFRAME_API_URL;
+    script.async = true;
+    script.onerror = function handleYouTubeApiLoadError() {
+      youTubeApiPromise = null;
       reject(new Error("youtube_api"));
     };
-    document.head.appendChild(s);
+    document.head.appendChild(script);
   });
-  return loading;
+  return youTubeApiPromise;
 }

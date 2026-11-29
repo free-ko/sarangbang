@@ -1,47 +1,56 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { HeartIcon, Modal } from "@/shared/ui";
 import { SPOTS, type TSpotId } from "@/entities/scene";
 import { CONFESS_COMMON, CONFESS_SUBWAY, OUTINGS, type TOutingKind } from "./lines";
 
+type TConfessLineGroup = [label: string, lines: string[]];
+
+const SUBWAY_LINE_GROUP: TConfessLineGroup = ["지하철에서", CONFESS_SUBWAY];
+const COMMON_LINE_GROUP: TConfessLineGroup = ["언제든", CONFESS_COMMON];
+const OWN_LINE_MAX_LENGTH = 30;
+const REPORT_REASON_MAX_LENGTH = 100;
+
 interface IConfessModalProps {
   name: string;
   inSubway: boolean;
-  /** 이미 약속이 있으면 그 상대 이름 */
   promiseWith: string | null;
-  /** 이미 같이 나가는 중이면 그 상대 이름 */
   outingWith: string | null;
   onConfess: (line: string) => void;
   onPromise: (spot: TSpotId) => void;
   onOuting: (kind: TOutingKind) => void;
-  /** 카페에서 음악 같이 듣자고 하기 */
   onMusic: () => void;
-  /** 이 사람 안 보기 · 신고 */
   onMute: () => void;
   onReport: (reason: string) => void;
   onClose: () => void;
 }
 
-/** 고백 창 (US-19). 맨 위에 카페 약속 잡기(US-23), 그 아래 같이 가자고 하기(US-28 · 29) */
 export function ConfessModal({ name, inSubway, promiseWith, outingWith, onConfess, onPromise, onOuting, onMusic, onMute, onReport, onClose }: IConfessModalProps) {
-  const [own, setOwn] = useState("");
-  const [reporting, setReporting] = useState(false);
-  const [reason, setReason] = useState("");
-  const [err, setErr] = useState(false);
-  const groups: [string, string[]][] = inSubway
-    ? [
-        ["지하철에서", CONFESS_SUBWAY],
-        ["언제든", CONFESS_COMMON],
-      ]
-    : [
-        ["언제든", CONFESS_COMMON],
-        ["지하철에서", CONFESS_SUBWAY],
-      ];
-  const sendOwn = () => {
-    const t = own.trim();
-    if (!t) return setErr(true);
-    onConfess(t);
+  const [ownLine, setOwnLine] = useState<string>("");
+  const [isReporting, setIsReporting] = useState<boolean>(false);
+  const [reportReason, setReportReason] = useState<string>("");
+  const [hasEmptyLineError, setHasEmptyLineError] = useState<boolean>(false);
+  const confessLineGroups = inSubway ? [SUBWAY_LINE_GROUP, COMMON_LINE_GROUP] : [COMMON_LINE_GROUP, SUBWAY_LINE_GROUP];
+
+  const handleOwnLineSend = () => {
+    const trimmedLine = ownLine.trim();
+    if (!trimmedLine) {
+      setHasEmptyLineError(true);
+      return;
+    }
+    onConfess(trimmedLine);
+  };
+
+  const handleOwnLineChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setOwnLine(event.target.value);
+    setHasEmptyLineError(false);
+  };
+
+  const handleOwnLineKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    handleOwnLineSend();
   };
 
   return (
@@ -51,9 +60,9 @@ export function ConfessModal({ name, inSubway, promiseWith, outingWith, onConfes
           <b>카페 약속 잡기</b> · 둘만 이야기할 수 있는 조용한 자리로 불러요. 상대가 수락하면 2분 안에 만나야 해요.
         </span>
         <div className="chips">
-          {(Object.keys(SPOTS) as TSpotId[]).map((k) => (
-            <button key={k} type="button" className="chip line" disabled={!!promiseWith} onClick={() => onPromise(k)}>
-              {SPOTS[k].name}로 와 주세요
+          {(Object.keys(SPOTS) as TSpotId[]).map((spotId) => (
+            <button key={spotId} type="button" className="chip line" disabled={!!promiseWith} onClick={() => onPromise(spotId)}>
+              {SPOTS[spotId].name}로 와 주세요
             </button>
           ))}
         </div>
@@ -62,9 +71,9 @@ export function ConfessModal({ name, inSubway, promiseWith, outingWith, onConfes
       <div className="field">
         <div className="flabel">같이 가자고 하기</div>
         <div className="chips">
-          {(Object.keys(OUTINGS) as TOutingKind[]).map((k) => (
-            <button key={k} type="button" className="chip line" disabled={!!outingWith} onClick={() => onOuting(k)}>
-              {OUTINGS[k].ask}
+          {(Object.keys(OUTINGS) as TOutingKind[]).map((outingKind) => (
+            <button key={outingKind} type="button" className="chip line" disabled={!!outingWith} onClick={() => onOuting(outingKind)}>
+              {OUTINGS[outingKind].ask}
             </button>
           ))}
           <button type="button" className="chip line" onClick={onMusic}>
@@ -73,13 +82,13 @@ export function ConfessModal({ name, inSubway, promiseWith, outingWith, onConfes
         </div>
         {outingWith && <span className="small">지금은 {outingWith}님과 함께 있어요</span>}
       </div>
-      {groups.map(([t, list]) => (
-        <div key={t} className="field">
-          <div className="flabel">{t}</div>
+      {confessLineGroups.map(([groupLabel, lines]) => (
+        <div key={groupLabel} className="field">
+          <div className="flabel">{groupLabel}</div>
           <div className="chips">
-            {list.map((l) => (
-              <button key={l} type="button" className="chip line" onClick={() => onConfess(l)}>
-                {l}
+            {lines.map((line) => (
+              <button key={line} type="button" className="chip line" onClick={() => onConfess(line)}>
+                {line}
               </button>
             ))}
           </div>
@@ -95,26 +104,18 @@ export function ConfessModal({ name, inSubway, promiseWith, outingWith, onConfes
             className="fb-input"
             style={{ flex: 1, minWidth: 180 }}
             type="text"
-            maxLength={30}
+            maxLength={OWN_LINE_MAX_LENGTH}
             autoComplete="off"
             placeholder="30자 안에서 마음을 적어요"
-            value={own}
-            onChange={(e) => {
-              setOwn(e.target.value);
-              setErr(false);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                sendOwn();
-              }
-            }}
+            value={ownLine}
+            onChange={handleOwnLineChange}
+            onKeyDown={handleOwnLineKeyDown}
           />
-          <button type="button" className="btn primary" onClick={sendOwn}>
+          <button type="button" className="btn primary" onClick={handleOwnLineSend}>
             전하기
           </button>
         </div>
-        {err && <p className="err">한 글자 이상 적어 주세요.</p>}
+        {hasEmptyLineError && <p className="err">한 글자 이상 적어 주세요.</p>}
       </div>
       <div className="field" style={{ borderTop: "2px dashed #D5D2DA", paddingTop: 12 }}>
         <div className="row-between" style={{ gap: 8, flexWrap: "wrap" }}>
@@ -123,22 +124,22 @@ export function ConfessModal({ name, inSubway, promiseWith, outingWith, onConfes
             <button type="button" className="btn small" onClick={onMute}>
               이 사람 안 보기
             </button>
-            <button type="button" className="btn small" onClick={() => setReporting((r) => !r)}>
+            <button type="button" className="btn small" onClick={() => setIsReporting((previousIsReporting) => !previousIsReporting)}>
               신고하기
             </button>
           </span>
         </div>
-        {reporting && (
+        {isReporting && (
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <input
               className="fb-input"
               style={{ flex: 1, minWidth: 180 }}
-              maxLength={100}
+              maxLength={REPORT_REASON_MAX_LENGTH}
               placeholder="어떤 점이 불편했는지 적어 주세요 (선택, 100자)"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
+              value={reportReason}
+              onChange={(event) => setReportReason(event.target.value)}
             />
-            <button type="button" className="btn small primary" onClick={() => onReport(reason.trim())}>
+            <button type="button" className="btn small primary" onClick={() => onReport(reportReason.trim())}>
               신고 보내기
             </button>
           </div>

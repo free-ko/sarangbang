@@ -1,15 +1,15 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
-import { getSupabaseEnv } from "./env";
+import { MISSING_SUPABASE_ENV_MESSAGE, getSupabaseEnv } from "./env";
 
 export async function createClient() {
   const env = getSupabaseEnv();
   if (!env) {
-    throw new Error("NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY 가 설정되지 않았어요. .env.local을 확인해 주세요.");
+    throw new Error(MISSING_SUPABASE_ENV_MESSAGE);
   }
 
-  // Supabase 클라이언트는 내부에서 Date.now()를 써요. 요청 시점에만 만들도록 프리렌더를 여기서 멈춰요.
+  // [라이브러리]: Supabase 클라이언트가 안에서 Date.now()를 불러서, 요청 시점에만 만들도록 여기서 프리렌더를 멈춰요.
   await connection();
   const cookieStore = await cookies();
 
@@ -22,7 +22,7 @@ export async function createClient() {
         try {
           cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
         } catch {
-          // Server Component에서는 쿠키를 쓸 수 없어요. 세션 갱신은 proxy에서 처리해요(T2).
+          // [라이브러리]: Server Component에서는 쿠키를 쓸 수 없어서 예외가 나요. 세션 갱신은 proxy에서 해요.
         }
       },
     },

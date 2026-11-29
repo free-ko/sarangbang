@@ -1,5 +1,6 @@
-/** 테이블 위 커피잔 위치 (잔 가운데 x, 잔 윗면 y, z-index) */
-const CUPS: [number, number, number][] = [
+type TCupPosition = [x: number, y: number, zIndex: number];
+
+const CUPS: TCupPosition[] = [
   [497, 402, 431],
   [523, 402, 431],
   [237, 492, 521],
@@ -7,12 +8,20 @@ const CUPS: [number, number, number][] = [
   [807, 492, 521],
   [833, 492, 521],
 ];
+const STEAM_DELAY_STEP_SECONDS = 0.35;
 
-function CupSteam({ x, y, z, delay }: { x: number; y: number; z: number; delay: number }) {
+interface ICupSteamProps {
+  x: number;
+  y: number;
+  zIndex: number;
+  delaySeconds: number;
+}
+
+function CupSteam({ x, y, zIndex, delaySeconds }: ICupSteamProps) {
   return (
-    <svg className="abs cup-steam" style={{ left: x - 12, top: y - 40, zIndex: z }} width="24" height="40" viewBox="0 0 24 40" aria-hidden="true">
-      <path className="wisp" style={{ animationDelay: `${delay}s` }} d="M9 38 C3 30 15 24 9 16 C5 10 11 6 9 2" />
-      <path className="wisp" style={{ animationDelay: `${delay + 1.1}s` }} d="M15 38 C21 30 9 24 15 16 C19 10 13 6 15 2" />
+    <svg className="abs cup-steam" style={{ left: x - 12, top: y - 40, zIndex }} width="24" height="40" viewBox="0 0 24 40" aria-hidden="true">
+      <path className="wisp" style={{ animationDelay: `${delaySeconds}s` }} d="M9 38 C3 30 15 24 9 16 C5 10 11 6 9 2" />
+      <path className="wisp" style={{ animationDelay: `${delaySeconds + 1.1}s` }} d="M15 38 C21 30 9 24 15 16 C19 10 13 6 15 2" />
     </svg>
   );
 }
@@ -389,10 +398,9 @@ export function CafeArt() {
       >
         나가는 문
       </div>
-      {/* 커피잔 김: 잔마다 하얀 김 두 줄기가 천천히 피어올라요 */}
-        {CUPS.map(([x, y, z], i) => (
-          <CupSteam key={i} x={x} y={y} z={z} delay={i * 0.35} />
-        ))}
-      </div>
+      {CUPS.map(([x, y, zIndex], index) => (
+        <CupSteam key={index} x={x} y={y} zIndex={zIndex} delaySeconds={index * STEAM_DELAY_STEP_SECONDS} />
+      ))}
+    </div>
   );
 }

@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { Modal } from "@/shared/ui";
-import { PlaybackControls, cinemaError, youtubeId } from "@/features/cinema";
+import { INVALID_YOUTUBE_LINK_MESSAGE, PlaybackControls, cinemaError, youtubeId } from "@/features/cinema";
 import { MOODS, SONGS } from "@/features/jukebox";
-import { setMusic, type TMusicAction, type TMusicResponse, type TMusicState } from "./music";
+import { setMusic, type ISetMusicOptions, type TMusicAction, type TMusicResponse, type TMusicState } from "./music";
+
+const ELAPSED_REFRESH_MS = 1000;
 
 const NoteIcon = () => (
   <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#2B2A33" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -19,45 +21,67 @@ interface IMusicModalProps {
   offset: number;
   duration: number;
   people: number;
-  onChanged: (res: TMusicResponse, action: TMusicAction) => void;
+  onChanged: (response: TMusicResponse, action: TMusicAction) => void;
   onClose: () => void;
 }
 
-/** 카페 음악 창: 카페에 있는 모두가 같은 곡을 같은 위치로 들어요 */
 export function MusicModal({ state, offset, duration, people, onChanged, onClose }: IMusicModalProps) {
-  const [url, setUrl] = useState("");
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  const has = !!state.video_id;
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    if (!has) return;
-    const id = window.setInterval(() => setTick((n) => n + 1), 1000);
-    return () => window.clearInterval(id);
-  }, [has]);
+  const [url, setUrl] = useState<string>("");
+  const [errorMessage, setErrorMessage] = useState<string>("");
+  const [isBusy, setIsBusy] = useState<boolean>(false);
+  const [, setElapsedTick] = useState<number>(0);
+  const hasSong = !!state.video_id;
 
-  const run = async (action: TMusicAction, opts: { videoId?: string; title?: string; sec?: number } = {}) => {
-    setBusy(true);
-    setErr("");
+  const requestMusicAction = async (action: TMusicAction, options: ISetMusicOptions = {}) => {
+    setIsBusy(true);
+    setErrorMessage("");
     try {
-      onChanged(await setMusic(action, opts), action);
+      onChanged(await setMusic(action, options), action);
       if (action === "play_new") setUrl("");
-    } catch (e) {
-      setErr(cinemaError(e).replace("영화관", "카페"));
+    } catch (error) {
+      setErrorMessage(cinemaError(error).replace("영화관", "카페"));
     } finally {
-      setBusy(false);
+      setIsBusy(false);
     }
   };
-  const playLink = () => {
-    const id = youtubeId(url);
-    if (!id) return setErr("유튜브 영상 링크가 아니에요. youtube.com/watch?v=… 이나 youtu.be/… 링크를 붙여 넣어 주세요.");
-    void run("play_new", { videoId: id });
+
+  const handlePlayLinkClick = () => {
+    const videoId = youtubeId(url);
+    if (!videoId) {
+      setErrorMessage(INVALID_YOUTUBE_LINK_MESSAGE);
+      return;
+    }
+    void requestMusicAction("play_new", { videoId });
   };
+
+  const handleUrlChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setUrl(event.target.value);
+    setErrorMessage("");
+  };
+
+  const handleUrlKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    handlePlayLinkClick();
+  };
+
+  useEffect(
+    function refreshElapsedTimeEverySecond() {
+      if (!hasSong) return;
+      const intervalId = window.setInterval(function tickElapsedTime() {
+        setElapsedTick((previousTick) => previousTick + 1);
+      }, ELAPSED_REFRESH_MS);
+      return function stopRefreshingElapsedTime() {
+        window.clearInterval(intervalId);
+      };
+    },
+    [hasSong],
+  );
 
   return (
     <Modal title="카페에서 같이 음악 듣기" sub={`손님 ${people}명이 같은 곡을 같은 시간으로 들어요`} icon={<NoteIcon />} soft onClose={onClose}>
-      <div className="reward" style={{ background: has ? "var(--lemon)" : "var(--white)" }}>
-        {has ? (
+      <div className="reward" style={{ background: hasSong ? "var(--lemon)" : "var(--white)" }}>
+        {hasSong ? (
           <span style={{ flex: 1 }}>
             <b>{state.paused_at !== null ? "일시정지" : "지금 나오는 곡"}</b> · {state.title ?? "유튜브 링크로 올린 곡"}
           </span>
@@ -65,33 +89,33 @@ export function MusicModal({ state, offset, duration, people, onChanged, onClose
           <span>아직 나오는 곡이 없어요. 아래에서 곡을 고르면 카페에 있는 모두에게 들려요.</span>
         )}
       </div>
-      {has && (
+      {hasSong && (
         <PlaybackControls
           state={state}
           offset={offset}
           duration={duration}
-          busy={busy}
-          onAction={(a, sec) => void run(a, { sec })}
+          busy={isBusy}
+          onAction={(action, seconds) => void requestMusicAction(action, { seconds })}
         />
       )}
-      {err && (
+      {errorMessage && (
         <p className="small" role="alert" style={{ margin: 0, color: "var(--rose-dark)" }}>
-          {err}
+          {errorMessage}
         </p>
       )}
-      {MOODS.map((m) => (
-        <div key={m} className="field">
-          <div className="flabel">{m}</div>
+      {MOODS.map((mood) => (
+        <div key={mood} className="field">
+          <div className="flabel">{mood}</div>
           <div className="chips">
-            {SONGS.filter((s) => s.mood === m && s.videoId).map((s) => (
+            {SONGS.filter((song) => song.mood === mood && song.videoId).map((song) => (
               <button
-                key={s.videoId}
+                key={song.videoId}
                 type="button"
-                className={`chip line${state.video_id === s.videoId ? " on" : ""}`}
-                disabled={busy}
-                onClick={() => void run("play_new", { videoId: s.videoId, title: `${s.title} · ${s.artist}` })}
+                className={`chip line${state.video_id === song.videoId ? " on" : ""}`}
+                disabled={isBusy}
+                onClick={() => void requestMusicAction("play_new", { videoId: song.videoId, title: `${song.title} · ${song.artist}` })}
               >
-                {s.title} · {s.artist}
+                {song.title} · {song.artist}
               </button>
             ))}
           </div>
@@ -110,18 +134,10 @@ export function MusicModal({ state, offset, duration, people, onChanged, onClose
           autoComplete="off"
           placeholder="https://youtu.be/..."
           value={url}
-          onChange={(e) => {
-            setUrl(e.target.value);
-            setErr("");
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              playLink();
-            }
-          }}
+          onChange={handleUrlChange}
+          onKeyDown={handleUrlKeyDown}
         />
-        <button type="button" className="btn primary" disabled={busy} onClick={playLink}>
+        <button type="button" className="btn primary" disabled={isBusy} onClick={handlePlayLinkClick}>
           틀기
         </button>
       </div>

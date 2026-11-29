@@ -1,48 +1,60 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ChangeEvent } from "react";
 import { cinemaSec, mmss, type ICinemaState } from "./cinema";
+
+const SKIP_SECONDS = 10;
 
 export type TPlaybackAction = "pause" | "resume" | "restart" | "seek";
 
 interface IPlaybackControlsProps {
   state: ICinemaState;
   offset: number;
-  /** 영상 길이(초). 모르면 0 */
   duration: number;
   busy: boolean;
-  onAction: (action: TPlaybackAction, sec?: number) => void;
+  onAction: (action: TPlaybackAction, seconds?: number) => void;
 }
 
-/** 진행 막대 · 10초 뒤로 · 일시정지/재생 · 10초 앞으로 · 처음부터 (영화관 · 카페 음악) */
 export function PlaybackControls({ state, offset, duration, busy, onAction }: IPlaybackControlsProps) {
-  const pos = cinemaSec(state, offset);
-  const paused = state.paused_at !== null;
-  /** 진행 막대를 끄는 동안 보여 줄 위치 (손을 떼면 그 위치로 옮겨요) */
-  const [drag, setDrag] = useState<number | null>(null);
-  const seekTo = (sec: number) => onAction("seek", Math.max(0, duration ? Math.min(duration - 1, sec) : sec));
-  const release = () => {
-    if (drag !== null) seekTo(drag);
-    setDrag(null);
+  const [draggingSec, setDraggingSec] = useState<number | null>(null);
+  const positionSec = cinemaSec(state, offset);
+  const isPaused = state.paused_at !== null;
+
+  const seekToPosition = (targetSec: number) => {
+    const clampedToEnd = duration ? Math.min(duration - 1, targetSec) : targetSec;
+    onAction("seek", Math.max(0, clampedToEnd));
+  };
+
+  const handleSeekDrag = (event: ChangeEvent<HTMLInputElement>) => {
+    setDraggingSec(Number(event.target.value));
+  };
+
+  const handleSeekRelease = () => {
+    if (draggingSec !== null) seekToPosition(draggingSec);
+    setDraggingSec(null);
+  };
+
+  const handleTogglePauseClick = () => {
+    onAction(isPaused ? "resume" : "pause");
   };
 
   return (
     <>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <span className="small" style={{ minWidth: 42, textAlign: "right" }}>
-          {mmss(drag ?? pos)}
+          {mmss(draggingSec ?? positionSec)}
         </span>
         <input
           type="range"
           aria-label="재생 위치"
           min={0}
-          max={Math.max(1, Math.floor(duration || pos + 1))}
+          max={Math.max(1, Math.floor(duration || positionSec + 1))}
           step={1}
-          value={Math.floor(drag ?? pos)}
+          value={Math.floor(draggingSec ?? positionSec)}
           disabled={!duration || busy}
-          onChange={(e) => setDrag(Number(e.target.value))}
-          onPointerUp={release}
-          onKeyUp={release}
+          onChange={handleSeekDrag}
+          onPointerUp={handleSeekRelease}
+          onKeyUp={handleSeekRelease}
           style={{ flex: 1, accentColor: "var(--rose)" }}
         />
         <span className="small" style={{ minWidth: 42 }}>
@@ -50,13 +62,13 @@ export function PlaybackControls({ state, offset, duration, busy, onAction }: IP
         </span>
       </div>
       <div className="chips">
-        <button type="button" className="btn small" disabled={busy} aria-label="10초 뒤로" onClick={() => seekTo(pos - 10)}>
+        <button type="button" className="btn small" disabled={busy} aria-label="10초 뒤로" onClick={() => seekToPosition(positionSec - SKIP_SECONDS)}>
           ⏪ 10초
         </button>
-        <button type="button" className="btn small primary" disabled={busy} onClick={() => onAction(paused ? "resume" : "pause")}>
-          {paused ? "▶ 다시 재생" : "⏸ 일시정지"}
+        <button type="button" className="btn small primary" disabled={busy} onClick={handleTogglePauseClick}>
+          {isPaused ? "▶ 다시 재생" : "⏸ 일시정지"}
         </button>
-        <button type="button" className="btn small" disabled={busy} aria-label="10초 앞으로" onClick={() => seekTo(pos + 10)}>
+        <button type="button" className="btn small" disabled={busy} aria-label="10초 앞으로" onClick={() => seekToPosition(positionSec + SKIP_SECONDS)}>
           10초 ⏩
         </button>
         <button type="button" className="btn small" disabled={busy} onClick={() => onAction("restart")}>

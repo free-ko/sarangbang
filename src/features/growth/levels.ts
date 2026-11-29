@@ -1,4 +1,4 @@
-// PRD R-11 · 8. 사랑 포인트와 레벨
+// [정책]: 레벨별 이름 · 필요한 사랑 수 · 아이템은 PRD 8. 사랑 포인트와 레벨을 따라요. (R-11)
 export const LEVELS = [
   { lv: 1, name: "사랑 알", need: 0, item: "알 속에서 두근두근" },
   { lv: 2, name: "아기", need: 10, item: "알껍데기 모자" },
@@ -9,5 +9,7 @@ export const LEVELS = [
 
 export type TLevel = (typeof LEVELS)[number];
 
-export const levelOf = (love: number): TLevel => LEVELS.reduce<TLevel>((a, l) => (love >= l.need ? l : a), LEVELS[0]);
-export const nextOf = (l: TLevel): TLevel | null => (LEVELS as readonly TLevel[])[l.lv] ?? null;
+export const levelOf = (love: number): TLevel =>
+  LEVELS.reduce<TLevel>((reachedLevel, level) => (love >= level.need ? level : reachedLevel), LEVELS[0]);
+
+export const nextOf = (level: TLevel): TLevel | null => (LEVELS as readonly TLevel[])[level.lv] ?? null;

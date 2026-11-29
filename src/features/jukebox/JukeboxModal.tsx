@@ -5,8 +5,17 @@ import { Modal } from "@/shared/ui";
 import { MOOD_LINE, MOODS, SONGS, searchUrl, todaySong, type TMood, type ISong } from "./songs";
 import { SongPlayer } from "./SongPlayer";
 
-const Record = ({ size, spin = true }: { size: number; spin?: boolean }) => (
-  <svg className={spin ? "a-spin" : undefined} width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
+const MOOD_OPTIONS: (TMood | null)[] = [null, ...MOODS];
+const TODAY_MOOD_LABEL = "오늘의 노래";
+const YOUTUBE_WATCH_URL = "https://www.youtube.com/watch?v=";
+
+interface IVinylRecordProps {
+  size: number;
+  isSpinning?: boolean;
+}
+
+const VinylRecord = ({ size, isSpinning = true }: IVinylRecordProps) => (
+  <svg className={isSpinning ? "a-spin" : undefined} width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
     <circle cx="24" cy="24" r="22" fill="#2B2A33" />
     <circle cx="24" cy="24" r="16" fill="none" stroke="#55535E" strokeWidth="1.5" />
     <circle cx="24" cy="24" r="12" fill="none" stroke="#55535E" strokeWidth="1" />
@@ -15,69 +24,65 @@ const Record = ({ size, spin = true }: { size: number; spin?: boolean }) => (
   </svg>
 );
 
+const QuestRewardTag = () => <span className="plus">퀘스트 ♥+1</span>;
+
 interface IJukeboxModalProps {
   questDone: boolean;
-  /** 재생 버튼을 누르면 불려요. 퀘스트 · 말풍선 · 채팅 알림을 처리해요 */
   onListen: (song: ISong) => void;
   onClose: () => void;
 }
 
-/** 사랑 노래 주크박스 (US-14). 영상 ID가 있으면 창 안에서, 없으면 유튜브 검색 결과를 새 창으로 열어요 */
 export function JukeboxModal({ questDone, onListen, onClose }: IJukeboxModalProps) {
   const [mood, setMood] = useState<TMood | null>(null);
-  const [idx, setIdx] = useState(0);
-  const [playing, setPlaying] = useState<string | null>(null);
-  const list = mood ? SONGS.filter((s) => s.mood === mood) : null;
-  const song = list ? list[idx % list.length] : todaySong();
+  const [songIndex, setSongIndex] = useState<number>(0);
+  const [playingVideoId, setPlayingVideoId] = useState<string | null>(null);
+  const moodSongs = mood ? SONGS.filter((song) => song.mood === mood) : null;
+  const song = moodSongs ? moodSongs[songIndex % moodSongs.length] : todaySong();
 
-  const pickMood = (m: TMood | null) => {
-    setMood(m);
-    setIdx(0);
-    setPlaying(null);
+  const handleMoodPick = (pickedMood: TMood | null) => {
+    setMood(pickedMood);
+    setSongIndex(0);
+    setPlayingVideoId(null);
+  };
+
+  const handleListenClick = () => {
+    setPlayingVideoId(song.videoId);
+    onListen(song);
+  };
+
+  const handleNextSongClick = () => {
+    setSongIndex((previousIndex) => previousIndex + 1);
+    setPlayingVideoId(null);
   };
 
   return (
     <Modal
       title="사랑 노래 주크박스"
       sub={mood ? `${MOOD_LINE[mood]} 들어 보세요` : "오늘의 사랑 노래를 골라 왔어요"}
-      icon={<Record size={46} />}
+      icon={<VinylRecord size={46} />}
       onClose={onClose}
     >
       <div className="song-card">
-        <Record size={96} spin={!!playing} />
+        <VinylRecord size={96} isSpinning={!!playingVideoId} />
         <div className="info">
-          <span className="tagpill">{mood ?? `오늘의 노래 · ${song.mood}`}</span>
+          <span className="tagpill">{mood ?? `${TODAY_MOOD_LABEL} · ${song.mood}`}</span>
           <span className="title">{song.title}</span>
           <span style={{ fontSize: 16, color: "var(--ink-soft)" }}>{song.artist}</span>
         </div>
       </div>
-      {playing === song.videoId && song.videoId && <SongPlayer key={song.videoId} videoId={song.videoId} fallbackUrl={`https://www.youtube.com/watch?v=${song.videoId}`} />}
+      {playingVideoId === song.videoId && song.videoId && <SongPlayer key={song.videoId} videoId={song.videoId} fallbackUrl={`${YOUTUBE_WATCH_URL}${song.videoId}`} />}
       <div className="actions">
         {song.videoId ? (
-          <button
-            type="button"
-            className="btn primary"
-            onClick={() => {
-              setPlaying(song.videoId);
-              onListen(song);
-            }}
-          >
-            ▶ 바로 듣기{!questDone && <span className="plus">퀘스트 ♥+1</span>}
+          <button type="button" className="btn primary" onClick={handleListenClick}>
+            ▶ 바로 듣기{!questDone && <QuestRewardTag />}
           </button>
         ) : (
           <a className="btn primary" href={searchUrl(song)} target="_blank" rel="noopener noreferrer" onClick={() => onListen(song)}>
-            유튜브에서 듣기{!questDone && <span className="plus">퀘스트 ♥+1</span>}
+            유튜브에서 듣기{!questDone && <QuestRewardTag />}
           </a>
         )}
         {mood && (
-          <button
-            type="button"
-            className="btn"
-            onClick={() => {
-              setIdx((i) => i + 1);
-              setPlaying(null);
-            }}
-          >
+          <button type="button" className="btn" onClick={handleNextSongClick}>
             다른 곡 추천
           </button>
         )}
@@ -90,9 +95,15 @@ export function JukeboxModal({ questDone, onListen, onClose }: IJukeboxModalProp
       <div className="field">
         <div className="flabel">지금 마음은 어떤가요?</div>
         <div className="chips">
-          {([null, ...MOODS] as (TMood | null)[]).map((m) => (
-            <button key={m ?? "today"} type="button" className={`chip${m === mood ? " on" : ""}`} aria-pressed={m === mood} onClick={() => pickMood(m)}>
-              {m ?? "오늘의 노래"}
+          {MOOD_OPTIONS.map((moodOption) => (
+            <button
+              key={moodOption ?? "today"}
+              type="button"
+              className={`chip${moodOption === mood ? " on" : ""}`}
+              aria-pressed={moodOption === mood}
+              onClick={() => handleMoodPick(moodOption)}
+            >
+              {moodOption ?? TODAY_MOOD_LABEL}
             </button>
           ))}
         </div>

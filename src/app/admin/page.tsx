@@ -6,7 +6,7 @@ import { AdminBoard } from "@/features/admin";
 
 async function AdminGate() {
   const me = await getMe(await createClient());
-  // 운영자가 아니면 마을로 보내요 (US-09)
+  // [정책]: 운영자가 아니면 마을로 보내요. (US-09)
   if (!me?.is_admin) redirect("/");
   return <AdminBoard />;
 }

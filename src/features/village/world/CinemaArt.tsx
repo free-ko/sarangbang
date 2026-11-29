@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
 
-/** 스크린과 영사기 빛은 상영 상태에 따라 바뀌어요 */
-export function CinemaArt({ screen, beamOn }: { screen: ReactNode; beamOn: boolean }) {
+interface ICinemaArtProps {
+  screen: ReactNode;
+  beamOn: boolean;
+}
+
+export function CinemaArt({ screen, beamOn }: ICinemaArtProps) {
   return (
     <div className="scene">
       <div

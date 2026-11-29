@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
 import { HeartIcon, Modal } from "@/shared/ui";
 import type { ILoveResult } from "@/shared/supabase";
 import { sendLetter, errorText } from "./api";
@@ -8,38 +8,59 @@ import { drafts } from "./drafts";
 import { MailboxIcon } from "./icons";
 import { CATEGORIES, type TCategory } from "./types";
 
+const LETTER_MAX_LENGTH = 500;
+const EMPTY_LETTER_MESSAGE = "고민을 한 글자 이상 적어 주세요.";
+const LETTER_DAILY_LIMIT_MESSAGE = "오늘은 편지를 10통까지 보낼 수 있어요. 내일 또 써 주세요.";
+
 interface ILetterModalProps {
   nickname: string;
   onClose: () => void;
   onSent: (result: ILoveResult) => void;
 }
 
-/** 우체통에 고민 넣기 (US-03) */
+function isCategory(value: string | undefined): value is TCategory {
+  return (CATEGORIES as readonly string[]).includes(value ?? "");
+}
+
+function readSavedCategory(): TCategory {
+  const savedCategory = drafts.category();
+  if (isCategory(savedCategory)) return savedCategory;
+  return CATEGORIES[0];
+}
+
 export function LetterModal({ nickname, onClose, onSent }: ILetterModalProps) {
-  const [category, setCategory] = useState<TCategory>(() => {
-    const saved = drafts.category();
-    return (CATEGORIES as readonly string[]).includes(saved ?? "") ? (saved as TCategory) : CATEGORIES[0];
-  });
-  const [text, setText] = useState(() => drafts.letter());
-  const [restored] = useState(() => drafts.letter() !== "");
-  const [error, setError] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
+  const [category, setCategory] = useState<TCategory>(readSavedCategory);
+  const [text, setText] = useState<string>(() => drafts.letter());
+  const [isRestored] = useState<boolean>(() => drafts.letter() !== "");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSending, setIsSending] = useState<boolean>(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
 
-  const send = async () => {
+  const handleCategoryClick = (nextCategory: TCategory) => {
+    setCategory(nextCategory);
+    drafts.setCategory(nextCategory);
+  };
+
+  const handleTextChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
+    setText(event.target.value);
+    setErrorMessage(null);
+    drafts.setLetter(event.target.value);
+  };
+
+  const handleSendClick = async () => {
     if (!text.trim()) {
-      setError("고민을 한 글자 이상 적어 주세요.");
+      setErrorMessage(EMPTY_LETTER_MESSAGE);
       textRef.current?.focus();
       return;
     }
-    setSending(true);
+    setIsSending(true);
     try {
       const result = await sendLetter(category, text);
       drafts.clearLetter();
       onSent(result);
-    } catch (e) {
-      setError(errorText(e, "오늘은 편지를 10통까지 보낼 수 있어요. 내일 또 써 주세요."));
-      setSending(false);
+    } catch (error) {
+      setErrorMessage(errorText(error, LETTER_DAILY_LIMIT_MESSAGE));
+      setIsSending(false);
     }
   };
 
@@ -54,18 +75,15 @@ export function LetterModal({ nickname, onClose, onSent }: ILetterModalProps) {
       <div className="field">
         <div className="flabel">어떤 고민인가요?</div>
         <div className="chips">
-          {CATEGORIES.map((c) => (
+          {CATEGORIES.map((categoryOption) => (
             <button
-              key={c}
+              key={categoryOption}
               type="button"
-              className={`chip${c === category ? " on" : ""}`}
-              aria-pressed={c === category}
-              onClick={() => {
-                setCategory(c);
-                drafts.setCategory(c);
-              }}
+              className={`chip${categoryOption === category ? " on" : ""}`}
+              aria-pressed={categoryOption === category}
+              onClick={() => handleCategoryClick(categoryOption)}
             >
-              {c}
+              {categoryOption}
             </button>
           ))}
         </div>
@@ -79,27 +97,25 @@ export function LetterModal({ nickname, onClose, onSent }: ILetterModalProps) {
           id="letterText"
           className="lined"
           rows={6}
-          maxLength={500}
+          maxLength={LETTER_MAX_LENGTH}
           placeholder="요즘 마음에 걸리는 사랑 고민을 적어 주세요"
           value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            setError(null);
-            drafts.setLetter(e.target.value);
-          }}
+          onChange={handleTextChange}
         />
         <div className="row-between small">
           <span>From. {nickname}</span>
-          <span>{text.length} / 500자</span>
+          <span>
+            {text.length} / {LETTER_MAX_LENGTH}자
+          </span>
         </div>
-        {restored && (
+        {isRestored && (
           <p className="small" style={{ margin: 0 }}>
             쓰던 내용을 불러왔어요.
           </p>
         )}
-        {error && (
+        {errorMessage && (
           <p className="err" role="alert">
-            {error}
+            {errorMessage}
           </p>
         )}
       </div>
@@ -113,8 +129,8 @@ export function LetterModal({ nickname, onClose, onSent }: ILetterModalProps) {
         <button type="button" className="btn" onClick={onClose}>
           다음에 쓸게요
         </button>
-        <button type="button" className="btn primary" onClick={send} disabled={sending}>
-          {sending ? "넣는 중…" : "우체통에 넣기"} <span className="plus">+3 사랑</span>
+        <button type="button" className="btn primary" onClick={handleSendClick} disabled={isSending}>
+          {isSending ? "넣는 중…" : "우체통에 넣기"} <span className="plus">+3 사랑</span>
         </button>
       </div>
     </Modal>

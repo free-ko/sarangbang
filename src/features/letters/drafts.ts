@@ -1,46 +1,50 @@
-// 쓰던 편지 · 답장은 이 브라우저에만 임시로 저장해요 (US-11). 저장소를 못 쓰면 조용히 넘어가요.
-const KEY = "sarangbang:drafts";
+// [정책]: 쓰던 편지 · 답장은 이 브라우저에만 임시로 저장해요. (US-11)
+const DRAFTS_STORAGE_KEY = "sarangbang:drafts";
 
-interface IDrafts { letter?: string; category?: string; replies?: Record<string, string> }
+interface IDrafts {
+  letter?: string;
+  category?: string;
+  replies?: Record<string, string>;
+}
 
-function read(): IDrafts {
+function readDrafts(): IDrafts {
   try {
-    return JSON.parse(window.localStorage.getItem(KEY) ?? "{}") as IDrafts;
+    return JSON.parse(window.localStorage.getItem(DRAFTS_STORAGE_KEY) ?? "{}") as IDrafts;
   } catch {
     return {};
   }
 }
 
-function write(d: IDrafts) {
+function writeDrafts(nextDrafts: IDrafts) {
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(d));
+    window.localStorage.setItem(DRAFTS_STORAGE_KEY, JSON.stringify(nextDrafts));
   } catch {
-    // 저장하지 못해도 쓰는 데는 문제없어요
+    // [라이브러리]: 저장소를 막은 브라우저에서는 localStorage가 예외를 던져요. 저장하지 못해도 쓰는 데는 문제없어서 그냥 넘어가요.
   }
 }
 
 export const drafts = {
-  letter: () => read().letter ?? "",
-  category: () => read().category,
-  reply: (letterId: string) => read().replies?.[letterId] ?? "",
+  letter: () => readDrafts().letter ?? "",
+  category: () => readDrafts().category,
+  reply: (letterId: string) => readDrafts().replies?.[letterId] ?? "",
   setLetter(letter: string, category?: string) {
-    write({ ...read(), letter, ...(category ? { category } : {}) });
+    writeDrafts({ ...readDrafts(), letter, ...(category ? { category } : {}) });
   },
   setCategory(category: string) {
-    write({ ...read(), category });
+    writeDrafts({ ...readDrafts(), category });
   },
   setReply(letterId: string, text: string) {
-    const d = read();
-    write({ ...d, replies: { ...d.replies, [letterId]: text } });
+    const savedDrafts = readDrafts();
+    writeDrafts({ ...savedDrafts, replies: { ...savedDrafts.replies, [letterId]: text } });
   },
   clearLetter() {
-    const d = read();
-    write({ ...d, letter: "", category: undefined });
+    const savedDrafts = readDrafts();
+    writeDrafts({ ...savedDrafts, letter: "", category: undefined });
   },
   clearReply(letterId: string) {
-    const d = read();
-    const replies = { ...d.replies };
+    const savedDrafts = readDrafts();
+    const replies = { ...savedDrafts.replies };
     delete replies[letterId];
-    write({ ...d, replies });
+    writeDrafts({ ...savedDrafts, replies });
   },
 };

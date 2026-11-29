@@ -2,7 +2,11 @@ import { Suspense } from "react";
 import { CharacterSvg } from "@/shared/character";
 import { LoginButton } from "./LoginButton";
 
-async function CallbackError({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
+interface ICallbackErrorProps {
+  searchParams: PageProps<"/login">["searchParams"];
+}
+
+async function CallbackError({ searchParams }: ICallbackErrorProps) {
   const { error } = await searchParams;
   if (!error) return null;
   return (

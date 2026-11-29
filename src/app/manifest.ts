@@ -1,6 +1,5 @@
 import type { MetadataRoute } from "next";
 
-// 휴대폰에서 "홈 화면에 추가"하면 앱처럼 열려요
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "사랑방",

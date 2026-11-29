@@ -1,6 +1,11 @@
 "use client";
 
-export default function Error({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+interface IErrorPageProps {
+  error: Error & { digest?: string };
+  reset: () => void;
+}
+
+export default function ErrorPage({ reset }: IErrorPageProps) {
   return (
     <main className="flex min-h-dvh items-center justify-center p-4">
       <section role="alert" className="panel items-center text-center" style={{ width: "min(420px, 100%)" }}>

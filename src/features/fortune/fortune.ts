@@ -1,4 +1,4 @@
-// 사랑 운세 (PRD 8. 사랑 운세 계산). 모두 브라우저에서 계산하고 서버로 보내는 값은 없어요 (R-06).
+// [정책]: 사랑 운세는 모두 브라우저에서 계산하고 서버로 보내는 값이 없어요. (R-06)
 
 export const WEATHERS = [
   { id: "맑음", bonus: 4, line: "햇살처럼 솔직하게 마음을 말하기 좋은 날이에요." },
@@ -8,6 +8,8 @@ export const WEATHERS = [
   { id: "바람", bonus: 3, line: "새로운 사람과 이야기가 술술 풀리는 날이에요." },
 ] as const;
 export type TWeatherId = (typeof WEATHERS)[number]["id"];
+
+const CLOUDY_WEATHER = WEATHERS[1];
 
 const MESSAGES = [
   "먼저 건넨 짧은 인사가 오늘의 분위기를 바꿔요.",
@@ -39,8 +41,9 @@ const PLACES: [TLuckyPlace, string][] = [
   ["beach", "유리병 바닷가"],
   ["song", "주크박스"],
 ];
-const TTI = ["쥐", "소", "호랑이", "토끼", "용", "뱀", "말", "양", "원숭이", "닭", "개", "돼지"];
-const ZODIAC: [number, number, string][] = [
+const TTI_ANIMALS = ["쥐", "소", "호랑이", "토끼", "용", "뱀", "말", "양", "원숭이", "닭", "개", "돼지"];
+const RAT_YEAR_OFFSET = 4;
+const ZODIAC_END_DATES: [number, number, string][] = [
   [1, 19, "염소자리"],
   [2, 18, "물병자리"],
   [3, 20, "물고기자리"],
@@ -55,69 +58,95 @@ const ZODIAC: [number, number, string][] = [
   [12, 21, "사수자리"],
   [12, 31, "염소자리"],
 ];
+const FALLBACK_ZODIAC = "염소자리";
 
-/** FNV-1a 32bit */
-export function hashStr(str: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
+const BASE_SCORE = 55;
+const SCORE_SPREAD = 41;
+const MAX_SCORE = 99;
+const ITEM_SEED_SHIFT = 5;
+const COLOR_SEED_SHIFT = 9;
+const PLACE_SEED_SHIFT = 13;
+
+const FNV1A_OFFSET_BASIS = 2166136261;
+const FNV1A_PRIME = 16777619;
+
+export function hashStr(text: string): number {
+  let hash = FNV1A_OFFSET_BASIS;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, FNV1A_PRIME);
   }
-  return h >>> 0;
+  return hash >>> 0;
 }
 
-export function zodiac(m: number, d: number) {
-  for (const [mm, dd, n] of ZODIAC) if (m < mm || (m === mm && d <= dd)) return n;
-  return "염소자리";
+export function zodiac(month: number, day: number) {
+  for (const [endMonth, endDay, signName] of ZODIAC_END_DATES) {
+    if (month < endMonth || (month === endMonth && day <= endDay)) return signName;
+  }
+  return FALLBACK_ZODIAC;
 }
 
-export const todayStr = (d = new Date()) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const toTwoDigits = (value: number) => String(value).padStart(2, "0");
+
+export const todayStr = (date = new Date()) => `${date.getFullYear()}-${toTwoDigits(date.getMonth() + 1)}-${toTwoDigits(date.getDate())}`;
+
+const toTti = (birthYear: number) => {
+  const animalCount = TTI_ANIMALS.length;
+  return TTI_ANIMALS[(((birthYear - RAT_YEAR_OFFSET) % animalCount) + animalCount) % animalCount];
+};
 
 export interface IFortune {
   star: string;
   tti: string;
   score: number;
   weather: (typeof WEATHERS)[number];
-  msg: string;
+  message: string;
   item: string;
   color: [string, string];
   place: [TLuckyPlace, string];
 }
 
-/** 같은 날 같은 생년월일 · 날씨면 결과가 같아요 */
-export function readFortune(birth: string, weatherId: TWeatherId, day: string): IFortune {
-  const [y, m, d] = birth.split("-").map(Number);
-  const weather = WEATHERS.find((w) => w.id === weatherId) ?? WEATHERS[1];
+interface IReadFortuneParams {
+  birth: string;
+  weatherId: TWeatherId;
+  day: string;
+}
+
+// [정책]: 같은 날 같은 생년월일과 날씨면 결과가 같아요.
+export function readFortune({ birth, weatherId, day }: IReadFortuneParams): IFortune {
+  const [birthYear, birthMonth, birthDay] = birth.split("-").map(Number);
+  const weather = WEATHERS.find((weatherOption) => weatherOption.id === weatherId) ?? CLOUDY_WEATHER;
   const seed = hashStr(`${birth}|${day}|${weatherId}`);
   return {
-    star: zodiac(m, d),
-    tti: TTI[(((y - 4) % 12) + 12) % 12],
-    score: Math.min(99, 55 + (seed % 41) + weather.bonus),
+    star: zodiac(birthMonth, birthDay),
+    tti: toTti(birthYear),
+    score: Math.min(MAX_SCORE, BASE_SCORE + (seed % SCORE_SPREAD) + weather.bonus),
     weather,
-    msg: MESSAGES[seed % MESSAGES.length],
-    item: ITEMS[(seed >>> 5) % ITEMS.length],
-    color: COLORS[(seed >>> 9) % COLORS.length],
-    place: PLACES[(seed >>> 13) % PLACES.length],
+    message: MESSAGES[seed % MESSAGES.length],
+    item: ITEMS[(seed >>> ITEM_SEED_SHIFT) % ITEMS.length],
+    color: COLORS[(seed >>> COLOR_SEED_SHIFT) % COLORS.length],
+    place: PLACES[(seed >>> PLACE_SEED_SHIFT) % PLACES.length],
   };
 }
 
-const KEY = "sarangbang:fortune";
+const FORTUNE_STORAGE_KEY = "sarangbang:fortune";
 export interface ISavedFortune { birth: string; weather: TWeatherId; date: string }
 
-/** 생년월일은 이 브라우저(localStorage)에만 저장해요 (D-03) */
+// [정책]: 생년월일은 이 브라우저(localStorage)에만 저장해요. (D-03)
 export function loadFortune(): ISavedFortune | null {
   try {
-    const v = JSON.parse(window.localStorage.getItem(KEY) ?? "null");
-    return v && typeof v.birth === "string" ? v : null;
+    const savedFortune = JSON.parse(window.localStorage.getItem(FORTUNE_STORAGE_KEY) ?? "null") as Partial<ISavedFortune> | null;
+    if (!savedFortune || typeof savedFortune.birth !== "string") return null;
+    return savedFortune as ISavedFortune;
   } catch {
     return null;
   }
 }
-export function saveFortune(f: ISavedFortune) {
+
+export function saveFortune(fortune: ISavedFortune) {
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(f));
+    window.localStorage.setItem(FORTUNE_STORAGE_KEY, JSON.stringify(fortune));
   } catch {
-    // 저장하지 못해도 이번 결과는 보여 줘요
+    // [정책]: 저장하지 못해도 이번 결과는 그대로 보여 줘요.
   }
 }

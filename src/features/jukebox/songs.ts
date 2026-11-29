@@ -1,7 +1,3 @@
-// 오늘의 노래 (PRD 8. 오늘의 노래, R-17)
-// videoId: 퍼가기가 허용된 유튜브 영상 ID(11자리). 가수 · 소속사 · 방송사 · 음원 배급사의 공식 채널 영상만 골랐어요 (2026-11-28 확인).
-// 영상이 내려가거나 퍼가기가 막히면 창에 "유튜브에서 듣기" 링크가 대신 보여요. 비워 두면 처음부터 유튜브 검색으로 열어요.
-
 export const MOODS = ["짝사랑", "썸", "연애 중", "이별", "위로"] as const;
 export type TMood = (typeof MOODS)[number];
 
@@ -15,6 +11,7 @@ export const MOOD_LINE: Record<TMood, string> = {
 
 export interface ISong { mood: TMood; title: string; artist: string; videoId: string }
 
+// [정책]: 가수, 소속사, 방송사, 음원 배급사의 공식 채널 영상 중 퍼가기가 허용된 것만 골라요. 영상이 내려가거나 퍼가기가 막히면 창에 유튜브 링크가 대신 보여요. (R-17)
 export const SONGS: ISong[] = [
   { mood: "짝사랑", title: "기다리다", artist: "윤하", videoId: "qDMa-jSouLU" },
   { mood: "짝사랑", title: "좋은 날", artist: "아이유", videoId: "jeqdYqsrsA0" },
@@ -35,10 +32,16 @@ export const SONGS: ISong[] = [
   { mood: "위로", title: "그건 아마 우리의 잘못은 아닐 거야", artist: "백예린", videoId: "IRNBtocmQ58" },
 ];
 
-/** key = 연 × 10000 + 월 × 100 + 일, SONGS[(key × 7) % SONGS.length] */
-export function todaySong(d = new Date()): ISong {
-  const key = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-  return SONGS[(key * 7) % SONGS.length];
+const YEAR_WEIGHT = 10000;
+const MONTH_WEIGHT = 100;
+const TODAY_SONG_MULTIPLIER = 7;
+const YOUTUBE_SEARCH_URL = "https://www.youtube.com/results?search_query=";
+
+const toDateNumber = (date: Date) => date.getFullYear() * YEAR_WEIGHT + (date.getMonth() + 1) * MONTH_WEIGHT + date.getDate();
+
+// [정책]: 같은 날에는 모두에게 같은 오늘의 노래를 골라 줘요.
+export function todaySong(date = new Date()): ISong {
+  return SONGS[(toDateNumber(date) * TODAY_SONG_MULTIPLIER) % SONGS.length];
 }
 
-export const searchUrl = (s: ISong) => `https://www.youtube.com/results?search_query=${encodeURIComponent(`${s.artist} ${s.title}`)}`;
+export const searchUrl = (song: ISong) => `${YOUTUBE_SEARCH_URL}${encodeURIComponent(`${song.artist} ${song.title}`)}`;

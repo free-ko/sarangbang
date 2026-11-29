@@ -1,52 +1,64 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Modal } from "@/shared/ui";
 import { LockIcon } from "./icons";
 import { OUTINGS, ROOM_QUICK, type TOutingKind } from "./lines";
 
-export interface IRoomMsg { id: number; me: boolean; text: string }
+const MESSAGE_MAX_LENGTH = 60;
+
+export interface IRoomMsg {
+  id: number;
+  me: boolean;
+  text: string;
+}
 
 interface IRoomChatModalProps {
   partner: string;
   spotName: string;
   log: IRoomMsg[];
-  /** 상대가 같이 나가자고 신청했으면 그 종류 */
   asked: TOutingKind | null;
-  /** 내가 이미 신청했거나 대답을 기다리는 중이면 true */
   outingLocked: boolean;
   onSend: (text: string) => void;
   onAskOuting: (kind: TOutingKind) => void;
-  onAnswerOuting: (accept: boolean) => void;
-  /** 자리에서 일어나기 · ESC. block이면 오늘 이 사람의 약속 신청을 받지 않아요 */
-  onLeave: (block: boolean) => void;
+  onAnswerOuting: (isAccepted: boolean) => void;
+  onLeave: (isBlocking: boolean) => void;
 }
 
-/** 둘만의 자리 대화창 (US-24). 대화는 비공개 채널로만 주고받고 저장하지 않아요 (R-30) */
 export function RoomChatModal({ partner, spotName, log, asked, outingLocked, onSend, onAskOuting, onAnswerOuting, onLeave }: IRoomChatModalProps) {
-  const [text, setText] = useState("");
-  const [block, setBlock] = useState(false);
-  const logRef = useRef<HTMLDivElement>(null);
+  const [draftText, setDraftText] = useState<string>("");
+  const [isBlockingPartner, setIsBlockingPartner] = useState<boolean>(false);
+  const messageLogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
-  }, [log]);
 
-  const send = (t: string) => {
-    const v = t.trim();
-    if (!v) return;
-    onSend(v.slice(0, 60));
-    setText("");
+  const handleMessageSend = (messageText: string) => {
+    const trimmedText = messageText.trim();
+    if (!trimmedText) return;
+    onSend(trimmedText.slice(0, MESSAGE_MAX_LENGTH));
+    setDraftText("");
     inputRef.current?.focus();
   };
 
+  const handleDraftKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    handleMessageSend(draftText);
+  };
+
+  useEffect(
+    function scrollToLatestMessage() {
+      messageLogRef.current?.scrollTo({ top: messageLogRef.current.scrollHeight });
+    },
+    [log],
+  );
+
   return (
-    <Modal title="둘만의 자리" sub={`${partner}님과 ${spotName} · 다른 사람은 이 대화를 볼 수 없어요`} icon={<LockIcon />} soft onClose={() => onLeave(block)}>
-      <div ref={logRef} style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 240, overflow: "auto", padding: 4 }} aria-live="polite">
+    <Modal title="둘만의 자리" sub={`${partner}님과 ${spotName} · 다른 사람은 이 대화를 볼 수 없어요`} icon={<LockIcon />} soft onClose={() => onLeave(isBlockingPartner)}>
+      <div ref={messageLogRef} style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 240, overflow: "auto", padding: 4 }} aria-live="polite">
         {log.length ? (
-          log.map((m) => (
-            <div key={m.id} className={`msg ${m.me ? "me" : "you"}`}>
-              {m.text}
+          log.map((message) => (
+            <div key={message.id} className={`msg ${message.me ? "me" : "you"}`}>
+              {message.text}
             </div>
           ))
         ) : (
@@ -56,9 +68,9 @@ export function RoomChatModal({ partner, spotName, log, asked, outingLocked, onS
         )}
       </div>
       <div className="chips">
-        {ROOM_QUICK.map((q) => (
-          <button key={q} type="button" className="chip line" onClick={() => send(q)}>
-            {q}
+        {ROOM_QUICK.map((quickLine) => (
+          <button key={quickLine} type="button" className="chip line" onClick={() => handleMessageSend(quickLine)}>
+            {quickLine}
           </button>
         ))}
       </div>
@@ -68,20 +80,15 @@ export function RoomChatModal({ partner, spotName, log, asked, outingLocked, onS
           className="fb-input"
           style={{ flex: 1, minWidth: 180 }}
           type="text"
-          maxLength={60}
+          maxLength={MESSAGE_MAX_LENGTH}
           autoComplete="off"
           placeholder="둘만 볼 수 있는 이야기를 적어요"
           aria-label="둘만의 대화 입력"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              send(text);
-            }
-          }}
+          value={draftText}
+          onChange={(event) => setDraftText(event.target.value)}
+          onKeyDown={handleDraftKeyDown}
         />
-        <button type="button" className="btn primary" onClick={() => send(text)}>
+        <button type="button" className="btn primary" onClick={() => handleMessageSend(draftText)}>
           보내기
         </button>
       </div>
@@ -101,19 +108,19 @@ export function RoomChatModal({ partner, spotName, log, asked, outingLocked, onS
       <div className="field">
         <div className="flabel">같이 나가자고 하기</div>
         <div className="chips">
-          {(Object.keys(OUTINGS) as TOutingKind[]).map((k) => (
-            <button key={k} type="button" className="chip line" disabled={outingLocked || !!asked} onClick={() => onAskOuting(k)}>
-              {OUTINGS[k].ask}
+          {(Object.keys(OUTINGS) as TOutingKind[]).map((outingKind) => (
+            <button key={outingKind} type="button" className="chip line" disabled={outingLocked || !!asked} onClick={() => onAskOuting(outingKind)}>
+              {OUTINGS[outingKind].ask}
             </button>
           ))}
         </div>
       </div>
       <label className="small" style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
-        <input type="checkbox" checked={block} onChange={(e) => setBlock(e.target.checked)} style={{ width: 20, height: 20, accentColor: "var(--rose)" }} />
+        <input type="checkbox" checked={isBlockingPartner} onChange={(event) => setIsBlockingPartner(event.target.checked)} style={{ width: 20, height: 20, accentColor: "var(--rose)" }} />
         일어날 때 오늘 이 사람의 약속 신청 받지 않기
       </label>
       <div className="actions">
-        <button type="button" className="btn" onClick={() => onLeave(block)}>
+        <button type="button" className="btn" onClick={() => onLeave(isBlockingPartner)}>
           자리에서 일어나기
         </button>
       </div>

@@ -1,19 +1,27 @@
-// PRD 7. 장면 상수. 값은 연습 버전과 같아요.
+// [정책]: 장면 상수는 PRD 7과 연습 버전의 값을 그대로 따라요.
+
+const WALK_SPEED_PX_PER_SECOND = 230;
+const HUD_BELOW_WORLD_MAX_WIDTH = 760;
 
 export const WORLD_W = 1280;
 export const WORLD_H = 800;
-/** 내 이동 속도 (px/s) */
-export const SPEED = 230;
-/** 마을 너비가 이보다 좁으면 HUD를 마을 아래로 옮겨요 */
-export const COMPACT_WIDTH = 760;
-/** 레벨별 캐릭터 가로 크기. 세로 = 가로 × 72 / 64 */
+export const SPEED = WALK_SPEED_PX_PER_SECOND;
+export const COMPACT_WIDTH = HUD_BELOW_WORLD_MAX_WIDTH;
 export const CHAR_SIZE: Record<number, number> = { 1: 46, 2: 52, 3: 60, 4: 68, 5: 78 };
 
 export type TSceneId = "village" | "subway" | "street" | "cafe" | "cinema";
 
-export interface IRect { x1: number; x2: number; y1: number; y2: number }
+export interface IRect {
+  x1: number;
+  x2: number;
+  y1: number;
+  y2: number;
+}
 
-export interface IPoint { x: number; y: number }
+export interface IPoint {
+  x: number;
+  y: number;
+}
 
 export type TFace = "left" | "right";
 
@@ -21,18 +29,25 @@ export interface IFacingPoint extends IPoint {
   face: TFace;
 }
 
-export const SCENES: Record<TSceneId, { bounds: IRect; obstacles: IRect[] }> = {
+interface ISceneLayout {
+  bounds: IRect;
+  obstacles: IRect[];
+}
+
+const VILLAGE_HOUSE: IRect = { x1: 540, x2: 745, y1: 150, y2: 288 };
+const VILLAGE_MAILBOX: IRect = { x1: 206, x2: 266, y1: 362, y2: 402 };
+const VILLAGE_BOARD: IRect = { x1: 832, x2: 968, y1: 330, y2: 398 };
+const VILLAGE_NPC: IRect = { x1: 470, x2: 516, y1: 250, y2: 296 };
+const VILLAGE_JUKEBOX: IRect = { x1: 84, x2: 150, y1: 506, y2: 550 };
+const VILLAGE_FORTUNE_HOUSE: IRect = { x1: 728, x2: 804, y1: 516, y2: 558 };
+const VILLAGE_STATION: IRect = { x1: 344, x2: 442, y1: 494, y2: 550 };
+const STREET_WISH_TREE_AND_GIFTS: IRect = { x1: 505, x2: 775, y1: 578, y2: 646 };
+const CAFE_DJ_BOOTH: IRect = { x1: 72, x2: 256, y1: 340, y2: 380 };
+
+export const SCENES: Record<TSceneId, ISceneLayout> = {
   village: {
     bounds: { x1: 30, x2: 1250, y1: 140, y2: 612 },
-    obstacles: [
-      { x1: 540, x2: 745, y1: 150, y2: 288 }, // 사랑방 집
-      { x1: 206, x2: 266, y1: 362, y2: 402 }, // 우체통
-      { x1: 832, x2: 968, y1: 330, y2: 398 }, // 게시판
-      { x1: 470, x2: 516, y1: 250, y2: 296 }, // 사랑방 주인
-      { x1: 84, x2: 150, y1: 506, y2: 550 }, // 주크박스
-      { x1: 728, x2: 804, y1: 516, y2: 558 }, // 사랑 점집
-      { x1: 344, x2: 442, y1: 494, y2: 550 }, // 지하철역
-    ],
+    obstacles: [VILLAGE_HOUSE, VILLAGE_MAILBOX, VILLAGE_BOARD, VILLAGE_NPC, VILLAGE_JUKEBOX, VILLAGE_FORTUNE_HOUSE, VILLAGE_STATION],
   },
   subway: {
     bounds: { x1: 90, x2: 1000, y1: 362, y2: 560 },
@@ -48,7 +63,7 @@ export const SCENES: Record<TSceneId, { bounds: IRect; obstacles: IRect[] }> = {
       { x1: 520, x2: 650, y1: 300, y2: 354 },
       { x1: 715, x2: 865, y1: 300, y2: 354 },
       { x1: 905, x2: 1015, y1: 300, y2: 354 },
-      { x1: 505, x2: 775, y1: 578, y2: 646 }, // 소원 트리 화분 · 선물 상자 (옛 분수 자리)
+      STREET_WISH_TREE_AND_GIFTS,
     ],
   },
   cafe: {
@@ -57,7 +72,7 @@ export const SCENES: Record<TSceneId, { bounds: IRect; obstacles: IRect[] }> = {
       { x1: 486, x2: 534, y1: 400, y2: 432 },
       { x1: 226, x2: 274, y1: 490, y2: 522 },
       { x1: 796, x2: 844, y1: 490, y2: 522 },
-      { x1: 72, x2: 256, y1: 340, y2: 380 }, // DJ 부스
+      CAFE_DJ_BOOTH,
     ],
   },
   cinema: {
@@ -66,7 +81,6 @@ export const SCENES: Record<TSceneId, { bounds: IRect; obstacles: IRect[] }> = {
   },
 };
 
-/** 장면에 들어올 때 서는 기본 위치 */
 export const SPAWN: Record<TSceneId, [number, number]> = {
   village: [393, 594],
   subway: [340, 440],
@@ -99,21 +113,25 @@ export type TZoneId =
   | "popcorn"
   | "cinemaExit";
 
-export interface IZone {
-  id: TZoneId;
-  scene: TSceneId;
-  label: string;
-  /** 원형 범위. test가 있으면 test를 써요 */
+interface IZoneCircle {
   x?: number;
   y?: number;
   r?: number;
-  test?: (x: number, y: number) => boolean;
-  /** 안내 말풍선 위치. 없으면 캐릭터 머리 위 */
+}
+
+interface IZoneHintPosition {
   px?: number;
   py?: number;
 }
 
-/** 장소 범위. 위에서부터 먼저 맞는 것을 써요 */
+export interface IZone extends IZoneCircle, IZoneHintPosition {
+  id: TZoneId;
+  scene: TSceneId;
+  label: string;
+  test?: (x: number, y: number) => boolean;
+}
+
+// [주의]: 위에서부터 먼저 맞는 장소를 써요. 순서를 바꾸면 범위가 겹치는 곳에서 다른 장소가 잡혀요.
 export const ZONES: IZone[] = [
   { id: "mail", scene: "village", x: 236, y: 420, r: 95, label: "편지 쓰기", px: 236, py: 214 },
   { id: "board", scene: "village", x: 900, y: 420, r: 105, label: "게시판 보기", px: 900, py: 180 },
@@ -148,38 +166,58 @@ export const SCENE_NAME: Record<TSceneId, string> = {
   cinema: "영화관",
 };
 
-/** 채팅 줄 앞에 붙는 장면 이름 */
 export const CHAT_TAG: Record<TSceneId, string> = { village: "마을", subway: "지하철", street: "번화가", cafe: "카페", cinema: "영화관" };
 
-export const peopleText = (scene: TSceneId, n: number) =>
+export const peopleText = (scene: TSceneId, count: number) =>
   ({
-    village: `마을 주민 ${n}명이 있어요`,
-    subway: `승객 ${n}명이 타고 있어요`,
-    street: `번화가에 ${n}명이 있어요`,
-    cafe: `손님 ${n}명이 있어요`,
-    cinema: `관객 ${n}명이 있어요`,
+    village: `마을 주민 ${count}명이 있어요`,
+    subway: `승객 ${count}명이 타고 있어요`,
+    street: `번화가에 ${count}명이 있어요`,
+    cafe: `손님 ${count}명이 있어요`,
+    cinema: `관객 ${count}명이 있어요`,
   })[scene];
 
 const STREET_SIDE: TSceneId[] = ["street", "cafe", "cinema"];
+const CAFE_DOOR_POSITION: [number, number] = [585, 400];
+const CINEMA_DOOR_POSITION: [number, number] = [790, 400];
 
-/** 장면에 들어올 때 서는 위치. 카페 · 영화관에서 나오면 그 가게 문 앞이에요 */
-export function arrivePos(next: TSceneId, prev: TSceneId): [number, number] {
-  if (next === "street") return prev === "cafe" ? [585, 400] : prev === "cinema" ? [790, 400] : [395, 400];
+function streetArrivalPosition(previousScene: TSceneId): [number, number] {
+  if (previousScene === "cafe") return [...CAFE_DOOR_POSITION];
+  if (previousScene === "cinema") return [...CINEMA_DOOR_POSITION];
+  return [...SPAWN.street];
+}
+
+export function arrivePos(next: TSceneId, previousScene: TSceneId): [number, number] {
+  if (next === "street") return streetArrivalPosition(previousScene);
   return SPAWN[next];
 }
 
-export function arriveMsg(next: TSceneId, prev: TSceneId): string {
-  const hop = prev !== "subway" && next !== "subway" && STREET_SIDE.includes(prev) !== STREET_SIDE.includes(next);
-  if (hop) return `지하철을 타고 ${SCENE_NAME[next]}에 왔어요`;
+function streetArrivalMessage(previousScene: TSceneId): string {
+  if (previousScene === "subway") return "번화가역에서 내렸어요";
+  if (previousScene === "cafe") return "카페에서 나왔어요";
+  if (previousScene === "cinema") return "영화관에서 나왔어요";
+  return "번화가에 왔어요";
+}
+
+export function arriveMsg(next: TSceneId, previousScene: TSceneId): string {
+  const isRideBetweenAreas =
+    previousScene !== "subway" && next !== "subway" && STREET_SIDE.includes(previousScene) !== STREET_SIDE.includes(next);
+  if (isRideBetweenAreas) return `지하철을 타고 ${SCENE_NAME[next]}에 왔어요`;
   if (next === "subway") return "지하철을 탔어요. 내릴 역의 문 앞에서 Space를 눌러요";
   if (next === "cafe") return "사랑방 카페에 들어왔어요";
   if (next === "cinema") return "사랑방 영화관에 들어왔어요";
-  if (next === "street") return prev === "subway" ? "번화가역에서 내렸어요" : prev === "cafe" ? "카페에서 나왔어요" : prev === "cinema" ? "영화관에서 나왔어요" : "번화가에 왔어요";
-  return prev === "subway" ? "사랑방 마을역에서 내렸어요" : "사랑방 마을로 돌아왔어요";
+  if (next === "street") return streetArrivalMessage(previousScene);
+  if (previousScene === "subway") return "사랑방 마을역에서 내렸어요";
+  return "사랑방 마을로 돌아왔어요";
 }
 
-/** 이동 메뉴 카드 (PRD 7. 이동 메뉴) */
-export const TRAVEL: { id: TSceneId; desc: string; bg: string }[] = [
+interface ITravelCard {
+  id: TSceneId;
+  desc: string;
+  bg: string;
+}
+
+export const TRAVEL: ITravelCard[] = [
   { id: "village", desc: "편지, 유리병, 게시판, 노래, 운세가 있어요", bg: "#D6F0E4" },
   { id: "street", desc: "카페 · 영화관, 가운데에 모두의 소원 트리가 있어요", bg: "#E4DCF0" },
   { id: "subway", desc: "사람과 부딪히면 고백할 수 있어요", bg: "#E9EEF3" },
@@ -189,25 +227,45 @@ export const TRAVEL: { id: TSceneId; desc: string; bg: string }[] = [
 
 export type TSpotId = "window" | "sofa" | "corner";
 
-/** 카페 약속 자리. a는 신청한 사람, b는 신청받은 사람 의자예요 */
-export const SPOTS: Record<TSpotId, { name: string; x: number; y: number; a: [number, number]; b: [number, number] }> = {
+type TRequesterSeat = [number, number];
+type TInviteeSeat = [number, number];
+
+interface ICafeSpot {
+  name: string;
+  x: number;
+  y: number;
+  a: TRequesterSeat;
+  b: TInviteeSeat;
+}
+
+export const SPOTS: Record<TSpotId, ICafeSpot> = {
   window: { name: "1층 창가 자리", x: 510, y: 430, a: [450, 444], b: [570, 444] },
   sofa: { name: "푹신한 소파 자리", x: 250, y: 520, a: [190, 534], b: [310, 534] },
   corner: { name: "구석 2인석", x: 820, y: 520, a: [760, 534], b: [880, 534] },
 };
 
-/** 영화관 커플석 */
-export const COUPLE = { x: 650, y: 510, a: [626, 516] as [number, number], b: [674, 516] as [number, number] };
+interface ICinemaCoupleSeat {
+  x: number;
+  y: number;
+  a: [number, number];
+  b: [number, number];
+}
 
-/** 부딪힘 · 고백 · 약속 거리 (PRD 7) */
+export const COUPLE: ICinemaCoupleSeat = { x: 650, y: 510, a: [626, 516], b: [674, 516] };
+
 export const BUMP_DIST = 34;
 export const CONFESS_DIST = 64;
 export const MEET_DIST = 85;
 export const ROOM_KEEP_OUT = 120;
 export const COUPLE_KEEP_OUT = 110;
 
-/** 단축키로 걸어갈 장소와 도착 지점 */
-export const HOTKEY_TARGETS: Record<string, { zone: TZoneId; place: string; target: (x: number) => [number, number] }> = {
+interface IHotkeyTarget {
+  zone: TZoneId;
+  place: string;
+  target: (x: number) => [number, number];
+}
+
+export const HOTKEY_TARGETS: Record<string, IHotkeyTarget> = {
   "1": { zone: "mail", place: "우체통", target: () => [236, 445] },
   "2": { zone: "beach", place: "유리병 바닷가", target: (x) => [Math.max(200, Math.min(1100, x)), 600] },
   "3": { zone: "board", place: "게시판", target: () => [900, 445] },
@@ -215,5 +273,4 @@ export const HOTKEY_TARGETS: Record<string, { zone: TZoneId; place: string; targ
   "6": { zone: "fortune", place: "사랑 점집", target: () => [765, 584] },
 };
 
-/** 내가 처음 서는 위치 (연습 버전 기준) */
 export const START_POS: [number, number] = [300, 470];

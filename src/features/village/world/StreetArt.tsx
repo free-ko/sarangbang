@@ -1,7 +1,6 @@
 export function StreetArt() {
   return (
     <div className="scene">
-      {/* 하늘: 시간대(stage의 data-time)에 따라 낮 · 저녁 · 밤 색이 바뀌어요 */}
       <div className="abs street-sky" style={{ left: "0", top: "0", width: "1280px", height: "340px" }}></div>
       <svg className="abs a-twinkle street-star" style={{ left: "470px", top: "110px" }} width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="#FFD27A" stroke="#2B2A33" strokeWidth="1.5" />

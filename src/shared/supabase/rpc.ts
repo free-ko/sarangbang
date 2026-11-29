@@ -1,21 +1,22 @@
 import { createClient } from "./client";
 
-/** RPC가 raise exception으로 돌려준 오류 코드 (예: empty_body, daily_limit) */
+const PERMISSION_DENIED_CODE = "42501";
+const NOT_SIGNED_IN_CODE = "not_signed_in";
+
 export class RpcError extends Error {
   constructor(public code: string) {
     super(code);
   }
 }
 
-/** 브라우저에서 Supabase RPC를 불러요. 실패하면 오류 코드를 담은 RpcError를 던져요 */
-export async function callRpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
-  const { data, error } = await createClient().rpc(fn, args);
-  // 42501(권한 없음)은 로그인이 풀려서 로그인 안 한 사용자로 요청이 간 경우예요
-  if (error) throw new RpcError(error.code === "42501" ? "not_signed_in" : error.message);
-  return data as T;
+export async function callRpc<TResult>(functionName: string, args?: Record<string, unknown>): Promise<TResult> {
+  const { data, error } = await createClient().rpc(functionName, args);
+  if (!error) return data as TResult;
+  // [백엔드]: 로그인이 풀리면 로그인하지 않은 사용자로 요청이 가서 42501(권한 없음)이 와요.
+  if (error.code === PERMISSION_DENIED_CODE) throw new RpcError(NOT_SIGNED_IN_CODE);
+  throw new RpcError(error.message);
 }
 
-/** 공통 반환값 LoveResult (PRD 10. RPC) */
 export interface ILoveResult {
   love_gained: number;
   love_total: number;
