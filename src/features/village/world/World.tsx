@@ -557,6 +557,11 @@ export function World({ me, isRealtime = true }: IWorldProps) {
     });
   };
 
+  const togglePlayback = (toggle: () => Promise<void>) => {
+    if (isGuest) return requestLogin("모두가 보는 화면을 멈추려면");
+    void toggle();
+  };
+
   const toggleSound = () => {
     mutedStore.set(!isMuted);
     if (isMuted) window.setTimeout(() => sound("chime"), 0);
@@ -702,8 +707,8 @@ export function World({ me, isRealtime = true }: IWorldProps) {
             weather={weather}
             festive={festive}
             wishBoard={wishes.data.board}
-            music={{ state: music.data.music, offset: music.data.offset, onDuration: music.actions.setDuration, onTogglePause: () => void music.actions.togglePause() }}
-            cinema={{ state: cinema.data.cinema, offset: cinema.data.offset, onDuration: cinema.actions.setDuration, onTogglePause: () => void cinema.actions.togglePause() }}
+            music={{ state: music.data.music, offset: music.data.offset, onDuration: music.actions.setDuration, onTogglePause: () => togglePlayback(music.actions.togglePause) }}
+            cinema={{ state: cinema.data.cinema, offset: cinema.data.offset, onDuration: cinema.actions.setDuration, onTogglePause: () => togglePlayback(cinema.actions.togglePause) }}
           />
           {roomSpot && <RoomShade spot={roomSpot} />}
 
