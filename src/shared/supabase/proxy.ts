@@ -5,6 +5,8 @@ import { getSupabaseEnv } from "./env";
 const LOGIN_PATH = "/login";
 const BASE_PUBLIC_PATHS = [LOGIN_PATH, "/auth"];
 const DEV_PREVIEW_PATH = "/dev";
+// [정책]: 첫 화면(/)은 로그인 없이 구경할 수 있어요. 운영자 화면 같은 나머지 경로는 그대로 로그인이 필요해요.
+const GUEST_PATHS = ["/"];
 // [정책]: /dev 미리보기는 개발 서버에서만 로그인 없이 열어요.
 const PUBLIC_PATHS = process.env.NODE_ENV === "development" ? [...BASE_PUBLIC_PATHS, DEV_PREVIEW_PATH] : BASE_PUBLIC_PATHS;
 
@@ -32,7 +34,7 @@ export async function updateSession(request: NextRequest) {
   const isSignedIn = Boolean(data?.claims);
 
   const { pathname } = request.nextUrl;
-  const isPublic = PUBLIC_PATHS.some((publicPath) => pathname === publicPath || pathname.startsWith(`${publicPath}/`));
+  const isPublic = GUEST_PATHS.includes(pathname) || PUBLIC_PATHS.some((publicPath) => pathname === publicPath || pathname.startsWith(`${publicPath}/`));
 
   if (isSignedIn || isPublic) return response;
 

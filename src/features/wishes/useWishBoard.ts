@@ -25,15 +25,16 @@ function previewBoard(): IWishBoard {
 interface IUseWishBoardParams {
   isOnStreet: boolean;
   isRealtime: boolean;
+  isGuest: boolean;
 }
 
-export function useWishBoard({ isOnStreet, isRealtime }: IUseWishBoardParams) {
+export function useWishBoard({ isOnStreet, isRealtime, isGuest }: IUseWishBoardParams) {
   const [board, setBoard] = useState<IWishBoard>(EMPTY_BOARD);
   const isOnStreetRef = useLatestRef(isOnStreet);
 
   const reload = async () => {
     try {
-      const nextBoard = await getWishes();
+      const nextBoard = await getWishes(isGuest);
       if (isOnStreetRef.current) setBoard(nextBoard);
     } catch {
       // [정책]: 불러오지 못하면 다음 주기에 다시 불러와요.

@@ -105,11 +105,12 @@ interface IUseVillageChannelParams {
   scene: TSceneId;
   me: Omit<IPeerMeta, "sid">;
   isEnabled: boolean;
+  isTracking: boolean;
   handlers: IVillageChannelHandlers;
 }
 
 // [주의]: 접속 목록(presence)만 React 상태로 두고 위치는 ref에 둬요. 위치를 상태로 바꾸면 프레임마다 마을 전체가 다시 그려져요.
-export function useVillageChannel({ scene, me, isEnabled, handlers }: IUseVillageChannelParams) {
+export function useVillageChannel({ scene, me, isEnabled, isTracking, handlers }: IUseVillageChannelParams) {
   const [peers, setPeers] = useState<IPeerMeta[]>([]);
   const [status, setStatus] = useState<TChannelStatus>(isEnabled ? "connecting" : "online");
   const sidRef = useRef<string>("");
@@ -124,7 +125,7 @@ export function useVillageChannel({ scene, me, isEnabled, handlers }: IUseVillag
       const channel = channelRef.current;
       const sendState = sendStateRef.current;
       const now = performance.now();
-      if (channel && status === "online") {
+      if (channel && status === "online" && isTracking) {
         const signal = sendState.isHidden ? { dx: 0, dy: 0 } : direction;
         const isChanged = signal.dx !== sendState.dx || signal.dy !== sendState.dy;
         const isResyncDue = !!(signal.dx || signal.dy) && now - sendState.sentAt >= RESYNC_MS;
@@ -141,12 +142,13 @@ export function useVillageChannel({ scene, me, isEnabled, handlers }: IUseVillag
       // [정책]: 다른 참여자는 받은 방향으로 같은 속도와 같은 충돌 규칙을 써서 이 화면에서 직접 움직여요.
       for (const peer of statesRef.current.values()) stepPeer({ scene, peer, deltaSec });
     },
-    [scene, status],
+    [scene, status, isTracking],
   );
 
   const send = useCallback((event: string, payload: Record<string, unknown>) => {
+    if (!isTracking) return;
     void channelRef.current?.send({ type: "broadcast", event, payload: { sid: sidRef.current, ...payload } });
-  }, []);
+  }, [isTracking]);
 
   useEffect(
     function joinSceneChannel() {
@@ -185,6 +187,8 @@ export function useVillageChannel({ scene, me, isEnabled, handlers }: IUseVillag
       };
 
       const enter = async (channel: RealtimeChannel) => {
+        // [정책]: 구경 중인 손님은 듣기만 하고 접속 목록에 올라가지 않아서 다른 사람 화면에 보이지 않아요.
+        if (!isTracking) return setStatus("online");
         // [정책]: 가득 찼으면 들어가지 않아요 (D-11).
         if (Object.keys(channel.presenceState()).length >= MAX_PEOPLE) {
           setStatus("full");
@@ -248,16 +252,16 @@ export function useVillageChannel({ scene, me, isEnabled, handlers }: IUseVillag
         setPeers([]);
       };
     },
-    [scene, isEnabled, handlersRef, meRef],
+    [scene, isEnabled, isTracking, handlersRef, meRef],
   );
 
   useEffect(
     function retrackMyPresence() {
       const channel = channelRef.current;
-      if (!channel || status !== "online") return;
+      if (!channel || status !== "online" || !isTracking) return;
       void channel.track({ sid: sidRef.current, ...meRef.current });
     },
-    [me.level, me.nickname, me.color, me.seat, me.with, status, meRef],
+    [me.level, me.nickname, me.color, me.seat, me.with, status, isTracking, meRef],
   );
 
   return {

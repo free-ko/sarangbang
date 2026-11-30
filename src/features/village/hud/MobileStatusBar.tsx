@@ -1,6 +1,9 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { CharacterSvg } from "@/shared/character";
+
+const ACTION_PILL_STYLE: CSSProperties = { position: "relative", height: 34, padding: "0 12px", background: "var(--rose)", color: "var(--white)", fontSize: 13, cursor: "pointer" };
 
 interface IMobileStatusBarProps {
   level: number;
@@ -9,11 +12,13 @@ interface IMobileStatusBarProps {
   color: string;
   peopleText: string;
   unread: number;
+  isGuest: boolean;
   onOpenGrowth: () => void;
   onOpenInbox: () => void;
+  onLogin: () => void;
 }
 
-export function MobileStatusBar({ level, levelName, levelPercent, color, peopleText, unread, onOpenGrowth, onOpenInbox }: IMobileStatusBarProps) {
+export function MobileStatusBar({ level, levelName, levelPercent, color, peopleText, unread, isGuest, onOpenGrowth, onOpenInbox, onLogin }: IMobileStatusBarProps) {
   return (
     <div className="mtop" aria-label="지금 상태">
       <button type="button" className="m-lv" onClick={onOpenGrowth} aria-label={`Lv.${level} ${levelName}. 성장 단계 보기`}>
@@ -27,16 +32,16 @@ export function MobileStatusBar({ level, levelName, levelPercent, color, peopleT
         <span className="a-pulse" style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--leaf)" }} />
         {peopleText}
       </span>
-      <button
-        type="button"
-        className="pill"
-        style={{ position: "relative", height: 34, padding: "0 12px", background: "var(--rose)", color: "var(--white)", fontSize: 13, cursor: "pointer" }}
-        onClick={onOpenInbox}
-        aria-label={`내 편지함${unread ? `, 새 답장 ${unread}개` : ""}`}
-      >
-        📮 편지함
-        {unread > 0 && <span className="badge">{unread}</span>}
-      </button>
+      {isGuest ? (
+        <button type="button" className="pill" style={ACTION_PILL_STYLE} onClick={onLogin} aria-label="구경 중이에요. 구글로 로그인하기">
+          로그인
+        </button>
+      ) : (
+        <button type="button" className="pill" style={ACTION_PILL_STYLE} onClick={onOpenInbox} aria-label={`내 편지함${unread ? `, 새 답장 ${unread}개` : ""}`}>
+          📮 편지함
+          {unread > 0 && <span className="badge">{unread}</span>}
+        </button>
+      )}
     </div>
   );
 }

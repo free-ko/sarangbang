@@ -25,11 +25,12 @@ function inferMusicAction(next: TMusicState, previous: TMusicState): TMusicActio
 
 interface IUseCafeMusicParams {
   isListening: boolean;
+  isGuest: boolean;
   onBroadcast: () => void;
   onNowPlaying: (title: string) => void;
 }
 
-export function useCafeMusic({ isListening, onBroadcast, onNowPlaying }: IUseCafeMusicParams) {
+export function useCafeMusic({ isListening, isGuest, onBroadcast, onNowPlaying }: IUseCafeMusicParams) {
   const [music, setMusicState] = useState<TMusicState>(EMPTY_MUSIC);
   const [offset, setOffset] = useState<number>(0);
   const [duration, setDuration] = useState<number>(0);
@@ -66,7 +67,7 @@ export function useCafeMusic({ isListening, onBroadcast, onNowPlaying }: IUseCaf
 
   const sync = async (shouldAnnounce: boolean) => {
     try {
-      const response = await getMusic();
+      const response = await getMusic(isGuest);
       if (!isListeningRef.current) return;
       const { previous, next } = applyResponse(response);
       if (shouldAnnounce && !isSameMusic(previous, next)) announce(inferMusicAction(next, previous), next);

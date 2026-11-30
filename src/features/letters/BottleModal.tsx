@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useSession } from "@/shared/session";
 import { HeartIcon, Modal, toast } from "@/shared/ui";
 import type { ILoveResult } from "@/shared/supabase";
 import { letterErrorText, getLetter, getRandomLetter, hideLetter, likeLetter, reportLetter, sendReply } from "./api";
@@ -31,12 +32,13 @@ export function BottleModal(props: TBottleModalProps & IBottleModalCallbacks) {
   const [isSending, setIsSending] = useState<boolean>(false);
   const [isReported, setIsReported] = useState<boolean>(false);
   const replyRef = useRef<HTMLTextAreaElement>(null);
+  const { isGuest, requestLogin } = useSession();
 
   const loadLetter = useCallback(
     async (excludeId?: string) => {
       setLoadError(null);
       try {
-        const loadedLetter = from === "board" ? await getLetter(props.letterId) : await getRandomLetter(excludeId);
+        const loadedLetter = from === "board" ? await getLetter(props.letterId, isGuest) : await getRandomLetter(excludeId);
         setLetter(loadedLetter);
         setReply(loadedLetter ? drafts.reply(loadedLetter.id) : "");
         setReplyError(null);
@@ -46,11 +48,12 @@ export function BottleModal(props: TBottleModalProps & IBottleModalCallbacks) {
         setLetter(null);
       }
     },
-    [from, props.letterId],
+    [from, props.letterId, isGuest],
   );
 
   const handleLikeClick = async () => {
     if (!letter || letter.is_liked || letter.is_mine) return;
+    if (isGuest) return requestLogin("공감하려면");
     try {
       const likeResult = await likeLetter(letter.id);
       setLetter({ ...letter, is_liked: true, hearts: likeResult.hearts });
@@ -69,6 +72,7 @@ export function BottleModal(props: TBottleModalProps & IBottleModalCallbacks) {
 
   const handleSendClick = async () => {
     if (!letter) return;
+    if (isGuest) return requestLogin("답장을 보내려면");
     if (!reply.trim()) {
       setReplyError(EMPTY_REPLY_MESSAGE);
       replyRef.current?.focus();
@@ -91,6 +95,7 @@ export function BottleModal(props: TBottleModalProps & IBottleModalCallbacks) {
 
   const handleHideClick = async () => {
     if (!letter) return;
+    if (isGuest) return requestLogin("글을 숨기려면");
     try {
       await hideLetter(letter.id);
       toast("이 글을 숨겼어요");
@@ -106,6 +111,7 @@ export function BottleModal(props: TBottleModalProps & IBottleModalCallbacks) {
 
   const handleReportClick = async () => {
     if (!letter || isReported) return;
+    if (isGuest) return requestLogin("신고하려면");
     try {
       await reportLetter(letter.id);
       setIsReported(true);

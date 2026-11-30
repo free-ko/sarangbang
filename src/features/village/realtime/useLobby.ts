@@ -12,12 +12,13 @@ export type TLobbyCounts = Partial<Record<TSceneId, number>>;
 
 interface IUseLobbyParams {
   isEnabled: boolean;
+  isTracking: boolean;
   sid: string;
   scene: TSceneId;
 }
 
 // [정책]: 공개 채널 lobby에는 내가 있는 장면만 올려요. 닉네임과 사용자 id는 싣지 않아요.
-export function useLobby({ isEnabled, sid, scene }: IUseLobbyParams) {
+export function useLobby({ isEnabled, isTracking, sid, scene }: IUseLobbyParams) {
   const [counts, setCounts] = useState<TLobbyCounts>({});
   const channelRef = useRef<RealtimeChannel | null>(null);
   const sceneRef = useLatestRef(scene);
@@ -44,7 +45,7 @@ export function useLobby({ isEnabled, sid, scene }: IUseLobbyParams) {
           setCounts(nextCounts);
         });
         channel.subscribe((status) => {
-          if (status === "SUBSCRIBED") void channel.track({ scene: sceneRef.current });
+          if (status === "SUBSCRIBED" && isTracking) void channel.track({ scene: sceneRef.current });
         });
       };
       void join();
@@ -54,14 +55,14 @@ export function useLobby({ isEnabled, sid, scene }: IUseLobbyParams) {
         channelRef.current = null;
       };
     },
-    [isEnabled, sid, sceneRef],
+    [isEnabled, isTracking, sid, sceneRef],
   );
 
   useEffect(
     function announceScene() {
-      void channelRef.current?.track({ scene });
+      if (isTracking) void channelRef.current?.track({ scene });
     },
-    [scene],
+    [scene, isTracking],
   );
 
   return { data: { counts } };

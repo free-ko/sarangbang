@@ -32,11 +32,12 @@ const toCinemaState = (response: TCinemaResponse): ICinemaState => ({ video_id: 
 
 interface IUseCinemaSyncParams {
   isWatching: boolean;
+  isGuest: boolean;
   onBroadcast: () => void;
   onNotice: (text: string) => void;
 }
 
-export function useCinemaSync({ isWatching, onBroadcast, onNotice }: IUseCinemaSyncParams) {
+export function useCinemaSync({ isWatching, isGuest, onBroadcast, onNotice }: IUseCinemaSyncParams) {
   const [cinema, setCinemaState] = useState<ICinemaState>(EMPTY_CINEMA);
   const [offset, setOffset] = useState<number>(0);
   const [duration, setDuration] = useState<number>(0);
@@ -66,7 +67,7 @@ export function useCinemaSync({ isWatching, onBroadcast, onNotice }: IUseCinemaS
 
   const sync = async (shouldAnnounce: boolean) => {
     try {
-      const response = await getCinema();
+      const response = await getCinema(isGuest);
       if (!isWatchingRef.current) return;
       const next = toCinemaState(response);
       const previous = cinemaRef.current;

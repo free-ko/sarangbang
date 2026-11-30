@@ -701,3 +701,14 @@ body.compact .dev-note {
     padding: 1px 6px;
   }
 }
+
+/* 구경 모드 안내 띠: 넓은 화면은 마을 위에 띠로, 좁은 화면은 위 상태 줄의 로그인 버튼으로 보여요 */
+.guest-bar {
+  position: relative;
+  justify-content: center;
+  margin: 0 auto 8px;
+  max-width: 1280px;
+}
+body.compact .guest-bar {
+  display: none !important;
+}

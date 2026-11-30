@@ -9,7 +9,7 @@ export const WISH_COLORS = ["#E8607A", "#6C8FD9", "#7DBB6A", "#F2B640", "#A77BD9
 export const DAILY_WISHES = 3;
 export const MAX_WISH_LENGTH = 60;
 
-export const getWishes = () => callRpc<IWishBoard>("get_wishes");
+export const getWishes = (isGuest = false) => callRpc<IWishBoard>(isGuest ? "guest_wishes" : "get_wishes");
 export const hangWish = (body: string, color: string) => callRpc<THangWishResult>("hang_wish", { p_body: body, p_color: color });
 export const reportWish = (wishId: string) => callRpc<IOkResult>("report_wish", { p_wish_id: wishId });
 export const adminDeleteWish = (wishId: string) => callRpc<IOkResult>("admin_delete_wish", { p_wish_id: wishId });

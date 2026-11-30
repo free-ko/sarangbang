@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { CharacterSvg } from "@/shared/character";
 import { LoginButton } from "./LoginButton";
@@ -31,6 +32,9 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           <CallbackError searchParams={searchParams} />
         </Suspense>
         <LoginButton />
+        <Link href="/" className="btn w-full">
+          로그인 없이 먼저 구경하기
+        </Link>
       </section>
     </main>
   );

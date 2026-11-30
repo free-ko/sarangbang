@@ -39,7 +39,7 @@ export const mutedSids = (sids: string[]) => callRpc<{ sids: string[]; count: nu
 export const reportSid = (sid: string, reason: string) => callRpc<{ ok: true }>("report_sid", { p_sid: sid, p_reason: reason });
 export const adminUserReports = (limit = ADMIN_REPORT_LIMIT) =>
   callRpc<{ id: number; nickname: string; reason: string | null; total: number }[]>("admin_user_reports", { p_limit: limit });
-export const getChat = (scene: TSceneId) => callRpc<IChatRecord[]>("get_chat", { p_scene: scene });
+export const getChat = (scene: TSceneId, isGuest = false) => callRpc<IChatRecord[]>(isGuest ? "guest_chat" : "get_chat", { p_scene: scene });
 
 export const adminListChat = (limit = ADMIN_CHAT_LIMIT) =>
   callRpc<{ id: number; scene: TSceneId; nickname: string; body: string; is_deleted: boolean }[]>("admin_list_chat", { p_limit: limit });

@@ -1,9 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { createClient } from "@/shared/supabase";
-
-const AUTH_CALLBACK_PATH = "/auth/callback";
+import { signInWithGoogle } from "@/shared/supabase";
 
 export function LoginButton() {
   const [isPending, setIsPending] = useState<boolean>(false);
@@ -12,12 +10,8 @@ export function LoginButton() {
   const handleSignInClick = async () => {
     setIsPending(true);
     setHasError(false);
-    const { error } = await createClient().auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}${AUTH_CALLBACK_PATH}` },
-    });
-    // [라이브러리]: signInWithOAuth가 성공하면 구글로 페이지를 옮겨서, 여기서는 실패한 경우만 다뤄요.
-    if (!error) return;
+    const { isFailed } = await signInWithGoogle();
+    if (!isFailed) return;
     setIsPending(false);
     setHasError(true);
   };

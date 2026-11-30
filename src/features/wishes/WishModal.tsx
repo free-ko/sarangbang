@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ChangeEvent } from "react";
+import { useSession } from "@/shared/session";
 import { Modal, toast } from "@/shared/ui";
 import type { ILoveResult } from "@/shared/supabase";
 import {
@@ -39,6 +40,7 @@ export function WishModal({ board, isAdmin, onHung, onChanged, onClose }: IWishM
   const [color, setColor] = useState<string>(WISH_COLORS[0]);
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [isBusy, setIsBusy] = useState<boolean>(false);
+  const { isGuest, requestLogin } = useSession();
   const stage = treeStage(board.total);
   const remainingToday = Math.max(0, DAILY_WISHES - board.today_mine);
   const recentWishes = [...board.wishes].reverse();
@@ -50,6 +52,7 @@ export function WishModal({ board, isAdmin, onHung, onChanged, onClose }: IWishM
   };
 
   const handleHangClick = async () => {
+    if (isGuest) return requestLogin("소원을 걸려면");
     const trimmedBody = body.trim();
     if (!trimmedBody) {
       setErrorMessage(EMPTY_WISH_MESSAGE);
@@ -69,6 +72,7 @@ export function WishModal({ board, isAdmin, onHung, onChanged, onClose }: IWishM
   };
 
   const runWishAction = async (request: () => Promise<unknown>, successMessage: string) => {
+    if (isGuest) return requestLogin("신고하려면");
     try {
       await request();
       toast(successMessage);

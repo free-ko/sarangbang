@@ -22,17 +22,18 @@ export const sendLetter = (category: TCategory, body: string) =>
 export const getRandomLetter = (excludeId?: string) =>
   callRpc<ILetterView | null>("get_random_letter", { p_exclude_id: excludeId ?? null });
 
-export const getLetter = (letterId: string) => callRpc<ILetterView>("get_letter", { p_letter_id: letterId });
+export const getLetter = (letterId: string, isGuest = false) => callRpc<ILetterView>(isGuest ? "guest_letter" : "get_letter", { p_letter_id: letterId });
 
 interface IGetFeedParams {
   category: TCategory | null;
   sort: TFeedSort;
   offset: number;
+  isGuest?: boolean;
   limit?: number;
 }
 
-export const getFeed = ({ category, sort, offset, limit = FEED_PAGE_SIZE }: IGetFeedParams) =>
-  callRpc<ILetterView[]>("get_feed", { p_category: category, p_sort: sort, p_limit: limit, p_offset: offset });
+export const getFeed = ({ category, sort, offset, isGuest = false, limit = FEED_PAGE_SIZE }: IGetFeedParams) =>
+  callRpc<ILetterView[]>(isGuest ? "guest_feed" : "get_feed", { p_category: category, p_sort: sort, p_limit: limit, p_offset: offset });
 
 export const sendReply = (letterId: string, body: string) =>
   callRpc<ILoveResult & { reply_id: string }>("send_reply", { p_letter_id: letterId, p_body: body });

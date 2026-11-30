@@ -1,6 +1,7 @@
 export { ChatBox, ChatInput, ChatLines } from "./Chat";
 export type { IChatLine } from "./Chat";
 export { ConnectionNotice } from "./ConnectionNotice";
+export { GuestBanner } from "./GuestBanner";
 export { Hotbar } from "./Hotbar";
 export type { THotbarKey } from "./Hotbar";
 export { HudDock } from "./HudDock";

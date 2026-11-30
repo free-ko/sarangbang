@@ -5,7 +5,7 @@ export interface ICinemaState { video_id: string | null; started_at: number | nu
 export type TCinemaResponse = ICinemaState & { server_now: number };
 export type TCinemaAction = "play_new" | "pause" | "resume" | "restart" | "seek";
 
-export const getCinema = () => callRpc<TCinemaResponse>("get_cinema");
+export const getCinema = (isGuest = false) => callRpc<TCinemaResponse>(isGuest ? "guest_cinema" : "get_cinema");
 export const setCinema = (action: TCinemaAction, videoId?: string) =>
   callRpc<TCinemaResponse>("set_cinema", { p_action: action, p_video_id: videoId ?? null });
 export const seekCinema = (seconds: number) => callRpc<TCinemaResponse>("seek_cinema", { p_sec: seconds });

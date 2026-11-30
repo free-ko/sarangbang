@@ -16,13 +16,14 @@ import { tourDone } from "@/features/tour";
 import { useDayPhase, useWeather } from "@/features/weather";
 import { useWishBoard } from "@/features/wishes";
 import { useLatestRef } from "@/shared/hooks";
+import { useSession } from "@/shared/session";
 import { notifyStore } from "@/shared/notify";
 import { usePrivateChannel } from "@/shared/realtime";
 import { mutedStore, sound } from "@/shared/sound";
 import { callRpc, type ILoveResult } from "@/shared/supabase";
 import { perfMs, random } from "@/shared/time";
 import { heartHtml, toast } from "@/shared/ui";
-import { ChatBox, ConnectionNotice, Hotbar, HudDock, LevelChip, Minimap, MobileQuickBar, MobileStatusBar, PromiseBar, TopBar, type IChatLine, type TDockPanel, type THotbarKey } from "../hud";
+import { ChatBox, ConnectionNotice, GuestBanner, Hotbar, HudDock, LevelChip, Minimap, MobileQuickBar, MobileStatusBar, PromiseBar, TopBar, type IChatLine, type TDockPanel, type THotbarKey } from "../hud";
 import { useLobby, useVillageChannel, type IPeerState } from "../realtime";
 import { Character } from "./Character";
 import { bigHeart, burstHearts, floaty, say, type IFloaty, type ISpeech } from "./effects";
@@ -73,6 +74,20 @@ const LEVEL_SPEECH_MS = 3000;
 const ATTENDANCE_LIFT_PX = 70;
 const NOTIFY_ON_TEXT = "답장이 오면 다른 탭을 보고 있어도 알려 드릴게요";
 
+// [정책]: 구경 중인 손님은 읽기만 해요. 쓰기 위주의 창은 열기 전에 로그인을 안내해요.
+const GUEST_LOCKED_MODALS: Partial<Record<NonNullable<TModalKind>["kind"], string>> = {
+  letter: "고민 편지를 쓰려면",
+  bottle: "유리병을 주우려면",
+  inbox: "내 편지함을 보려면",
+  feedback: "의견 게시판을 쓰려면",
+  profile: "닉네임과 옷 색을 바꾸려면",
+  music: "카페 음악을 틀려면",
+  cinema: "영화관에 영상을 올리려면",
+  confess: "말을 걸려면",
+};
+const GUEST_BANNER_FEATURE = "편지 · 채팅 · 고백을 하려면";
+const GUEST_WELCOME_TEXT = "사랑방을 구경하러 왔어요. 둘러보고 마음에 들면 로그인해 주세요";
+
 const noopSubscribe = () => () => {};
 let chatSeq = 0;
 
@@ -103,12 +118,20 @@ export function World({ me, isRealtime = true }: IWorldProps) {
   const lastBumpRef = useRef<Map<string, number>>(new Map());
   const lastRoomDotsRef = useRef<number>(0);
 
+  const { isGuest, requestLogin } = useSession();
   const [modal, setModal] = useState<TModalKind>(null);
   const [scene, setScene] = useState<TSceneId>("village");
   const [isLonely, setIsLonely] = useState<boolean>(false);
   const [dock, setDock] = useState<TDockPanel | null>(null);
-  const [chat, setChat] = useState<IChatLine[]>(() => [{ id: chatSeq++, kind: "알림", text: `${me.nickname}님이 사랑방에 들어왔어요` }]);
+  const [chat, setChat] = useState<IChatLine[]>(() => [{ id: chatSeq++, kind: "알림", text: isGuest ? GUEST_WELCOME_TEXT : `${me.nickname}님이 사랑방에 들어왔어요` }]);
   const modalRef = useLatestRef(modal);
+  const isMember = isRealtime && !isGuest;
+
+  const openModal = (nextModal: TModalKind) => {
+    const lockedFeature = nextModal && isGuest ? GUEST_LOCKED_MODALS[nextModal.kind] : undefined;
+    if (lockedFeature) return requestLogin(lockedFeature);
+    setModal(nextModal);
+  };
 
   const weather = useWeather();
   const isMuted = useSyncExternalStore(mutedStore.subscribe, mutedStore.get, () => false);
@@ -116,7 +139,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
   const isNotifyOn = useSyncExternalStore(notifyStore.subscribe, notifyStore.get, () => false);
   const festive = useSyncExternalStore(noopSubscribe, () => festiveMode(), () => "none" as const);
   const { data: dayPhaseData } = useDayPhase();
-  const myStatus = useMyStatus({ me, isRealtime });
+  const myStatus = useMyStatus({ me, isRealtime: isMember });
   const { love, quests, unread } = myStatus.data;
   const levelInfo = getLevelInfo(love);
   const level = levelInfo.level;
@@ -185,7 +208,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
     floatyMe: ({ html, className }) => floatyAt({ ...aboveMyHead(FLOATY_LIFT_PX), html, className }),
     addChat,
     applyLove: (result, reason) => applyLove(result, reason),
-    openCinema: () => setModal({ kind: "cinema" }),
+    openCinema: () => openModal({ kind: "cinema" }),
     setLonely: setIsLonely,
   });
   const meetupRef = useLatestRef(meetup);
@@ -193,6 +216,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
   const channel = useVillageChannel({
     scene,
     isEnabled: isRealtime,
+    isTracking: !isGuest,
     me: { nickname: me.nickname, color: me.color, level, seat: meetup.data.seat, with: meetup.data.partnerSid },
     handlers: {
       onEmote: (sid) => {
@@ -206,13 +230,13 @@ export function World({ me, isRealtime = true }: IWorldProps) {
     },
   });
 
-  const mutedPeers = useMutedPeers({ peerSids: channel.data.peers.map((peer) => peer.sid), isRealtime });
+  const mutedPeers = useMutedPeers({ peerSids: channel.data.peers.map((peer) => peer.sid), isRealtime: isMember });
   const isMutedPeer = (sid: string) => mutedPeers.data.mutedPeersRef.current.has(sid);
 
   const broadcast = (event: string) => sendToScene(event, {});
-  const cinema = useCinemaSync({ isWatching: scene === "cinema" && isRealtime, onBroadcast: () => broadcast("cinema_sync"), onNotice: addNotice });
-  const music = useCafeMusic({ isListening: scene === "cafe" && isRealtime, onBroadcast: () => broadcast("music_sync"), onNowPlaying: (title) => addChat("카페", `지금 나오는 곡: ${title}`) });
-  const wishes = useWishBoard({ isOnStreet: scene === "street", isRealtime });
+  const cinema = useCinemaSync({ isWatching: scene === "cinema" && isRealtime, isGuest, onBroadcast: () => broadcast("cinema_sync"), onNotice: addNotice });
+  const music = useCafeMusic({ isListening: scene === "cafe" && isRealtime, isGuest, onBroadcast: () => broadcast("music_sync"), onNowPlaying: (title) => addChat("카페", `지금 나오는 곡: ${title}`) });
+  const wishes = useWishBoard({ isOnStreet: scene === "street", isRealtime, isGuest });
 
   usePrivateChannel({
     topic: isRealtime && channel.actions.mySid() ? `srv:${scene}` : null,
@@ -220,7 +244,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
     events: SERVER_EVENTS,
     handlers: { onMessage: (event, payload) => social.actions.handleServerEvent(event, payload) },
   });
-  const lobby = useLobby({ isEnabled: isRealtime, sid: channel.actions.mySid(), scene });
+  const lobby = useLobby({ isEnabled: isRealtime, isTracking: !isGuest, sid: channel.actions.mySid(), scene });
 
   const isBlocked = () => modalRef.current !== null || meetupRef.current.state.isBlocking();
   const isFree = () => !isBlocked() && !isTransitingRef.current;
@@ -338,6 +362,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
   }
 
   const recordQuest = (questId: "song" | "fortune") => {
+    if (isGuest) return;
     if ((quests[questId] ?? 0) >= 1) return;
     callRpc<ILoveResult>("record_quest", { p_quest_id: questId })
       .then((result) => applyLove(result, ""))
@@ -439,19 +464,19 @@ export function World({ me, isRealtime = true }: IWorldProps) {
     engine.actions.clearKeys();
     switch (zoneId) {
       case "npc":
-        setModal({ kind: "npc" });
+        openModal({ kind: "npc" });
         if (!hasMetNpc) npcMetStore.set();
         return;
       case "mail":
-        return setModal({ kind: "letter" });
+        return openModal({ kind: "letter" });
       case "beach":
-        return setModal({ kind: "bottle" });
+        return openModal({ kind: "bottle" });
       case "board":
-        return setModal({ kind: "board" });
+        return openModal({ kind: "board" });
       case "song":
-        return setModal({ kind: "jukebox" });
+        return openModal({ kind: "jukebox" });
       case "fortune":
-        return setModal({ kind: "fortune" });
+        return openModal({ kind: "fortune" });
       case "station":
       case "tStation":
         return sayAndGo("subway", { text: "지하철 타러 가요!" });
@@ -475,15 +500,15 @@ export function World({ me, isRealtime = true }: IWorldProps) {
         return toast("약속한 사람과 둘이 앉는 자리예요. 사람 옆에서 Space를 눌러 약속을 잡아 보세요");
       }
       case "cafeMusic":
-        return setModal({ kind: "music" });
+        return openModal({ kind: "music" });
       case "wishTree":
         void wishes.actions.reload();
-        return setModal({ kind: "wish" });
+        return openModal({ kind: "wish" });
       case "cafeExit":
       case "cinemaExit":
         return goScene("street");
       case "cineScreen":
-        return setModal({ kind: "cinema" });
+        return openModal({ kind: "cinema" });
       case "popcorn":
         sayMe({ text: "팝콘 하나 주세요!", durationMs: 1800 });
         sound("pop");
@@ -496,7 +521,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
     const nearPeer = nearPeerRef.current;
     if (nearPeer) {
       engine.actions.clearKeys();
-      return setModal({ kind: "confess", sid: nearPeer.sid, name: nearPeer.name });
+      return openModal({ kind: "confess", sid: nearPeer.sid, name: nearPeer.name });
     }
     const zone = engine.actions.currentZone();
     if (zone) return openZone(zone.id);
@@ -504,6 +529,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
   };
 
   const emote = () => {
+    if (isGuest) return requestLogin("하트를 보내려면");
     sayMe({ text: "♥", durationMs: EMOTE_MS });
     channel.actions.sendEmote();
     burstAt(aboveMyHead(0));
@@ -511,7 +537,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
 
   function hotbar(key: THotbarKey) {
     if (key === "4") return emote();
-    if (key === "7") return setModal({ kind: "travel" });
+    if (key === "7") return openModal({ kind: "travel" });
     if (sceneRef.current !== "village") return openZone(HOTKEY_ZONE[key]);
     const target = HOTKEY_TARGETS[key];
     if (engine.actions.currentZone()?.id === target.zone) return openZone(target.zone);
@@ -521,6 +547,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
   }
 
   const sendChat = (text: string) => {
+    if (isGuest) return requestLogin("채팅을 보내려면");
     addChat(sceneTag(), `${me.nickname}: ${text}`);
     sayMe({ text, durationMs: SPEECH_MS });
     if (!isRealtime) return;
@@ -536,6 +563,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
   };
 
   const toggleNotify = async () => {
+    if (isGuest) return requestLogin("답장 알림을 받으려면");
     const isOn = await notifyStore.set(!isNotifyOn);
     if (isOn) return toast(NOTIFY_ON_TEXT);
     toast(isNotifyOn ? "답장 알림을 껐어요" : "브라우저에서 알림이 허용되지 않았어요");
@@ -556,7 +584,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
     onInteract: interact,
     onHotbar: hotbar,
     onOpenChat: () => {
-      if (stageFit.data.isCompact) return setModal({ kind: "mchat" });
+      if (stageFit.data.isCompact) return openModal({ kind: "mchat" });
       chatInputRef.current?.focus();
     },
     onBlur: engine.actions.clearKeys,
@@ -599,7 +627,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
   useEffect(
     function welcomeOnFirstVisit() {
       const timerId = window.setTimeout(function showWelcome() {
-        if (!tourDone() && !modalRef.current) setModal({ kind: "tour" });
+        if (!tourDone() && !modalRef.current) openModal({ kind: "tour" });
         const attendance = me.attendance;
         if (!attendance) return;
         const message =
@@ -622,7 +650,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
     function loadSceneChat() {
       if (!isRealtime) return;
       let isCancelled = false;
-      getChat(scene)
+      getChat(scene, isGuest)
         .then(function applySceneChat(rows) {
           if (isCancelled) return;
           const history = rows.map((row) => ({ id: chatSeq++, kind: CHAT_TAG[scene], text: `${row.nickname}: ${row.body}` }));
@@ -633,7 +661,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
         isCancelled = true;
       };
     },
-    [scene, isRealtime],
+    [scene, isRealtime, isGuest],
   );
 
   useEffect(
@@ -645,6 +673,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
 
   return (
     <div className="wrap">
+      {isGuest && <GuestBanner onLogin={() => requestLogin(GUEST_BANNER_FEATURE)} />}
       <MobileStatusBar
         level={level}
         levelName={levelInfo.name}
@@ -652,8 +681,10 @@ export function World({ me, isRealtime = true }: IWorldProps) {
         color={me.color}
         peopleText={currentPeopleText}
         unread={unread}
-        onOpenGrowth={() => setModal({ kind: "npc" })}
-        onOpenInbox={() => setModal({ kind: "inbox" })}
+        isGuest={isGuest}
+        onLogin={() => requestLogin(GUEST_BANNER_FEATURE)}
+        onOpenGrowth={() => openModal({ kind: "npc" })}
+        onOpenInbox={() => openModal({ kind: "inbox" })}
       />
       <div
         ref={stageRef}
@@ -686,8 +717,8 @@ export function World({ me, isRealtime = true }: IWorldProps) {
             <span ref={promptTextRef} />
           </div>
 
-          <LevelChip love={love} color={me.color} onOpen={() => setModal({ kind: "npc" })} />
-          <TopBar peopleText={currentPeopleText} unread={unread} onInbox={() => setModal({ kind: "inbox" })} />
+          <LevelChip love={love} color={me.color} onOpen={() => openModal({ kind: "npc" })} />
+          <TopBar peopleText={currentPeopleText} unread={unread} onInbox={() => openModal({ kind: "inbox" })} />
           <HudDock
             open={dock === "map" && scene !== "village" ? null : dock}
             onToggle={(panel) => setDock((openPanel) => (openPanel === panel ? null : panel))}
@@ -696,8 +727,8 @@ export function World({ me, isRealtime = true }: IWorldProps) {
             weatherText={weather ? `서울 ${weather.label} ${weather.temp}°` : null}
             isMuted={isMuted}
             onToggleSound={toggleSound}
-            onFeedback={() => setModal({ kind: "feedback" })}
-            onTour={() => setModal({ kind: "tour" })}
+            onFeedback={() => openModal({ kind: "feedback" })}
+            onTour={() => openModal({ kind: "tour" })}
             isNotifyOn={isNotifyOn}
             onToggleNotify={toggleNotify}
             mutedCount={mutedPeers.data.mutedCount}
@@ -709,7 +740,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
         <div ref={joystickRef} className="joy" hidden>
           <div ref={knobRef} className="joy-knob" />
         </div>
-        {stageFit.data.isCompact && <MobileQuickBar lines={chat} onOpenChat={() => setModal({ kind: "mchat" })} onOpenMenu={() => setModal({ kind: "mmenu" })} />}
+        {stageFit.data.isCompact && <MobileQuickBar lines={chat} onOpenChat={() => openModal({ kind: "mchat" })} onOpenMenu={() => openModal({ kind: "mmenu" })} />}
         <div ref={fadeRef} className="fade" />
         <div className="rain" aria-hidden="true" />
         {meetup.data.barText && <PromiseBar text={meetup.data.barText} />}
@@ -719,11 +750,13 @@ export function World({ me, isRealtime = true }: IWorldProps) {
 
       <div className="below">
         <p className="note">사랑방에서는 무작위 닉네임으로만 보여요. 편지와 답장에는 쓴 순간의 닉네임이 남아요.</p>
-        <form action="/auth/signout" method="post">
-          <button type="submit" className="btn small">
-            나가기
-          </button>
-        </form>
+        {!isGuest && (
+          <form action="/auth/signout" method="post">
+            <button type="submit" className="btn small">
+              나가기
+            </button>
+          </form>
+        )}
       </div>
 
       <WorldModals
@@ -751,7 +784,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
           isNotifyOn,
         }}
         actions={{
-          openModal: setModal,
+          openModal,
           closeModal,
           sendLetter: (result) => {
             // [주의]: 사랑을 먼저 반영해야 closeModal이 레벨업 창을 이어서 띄울 수 있어요.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ChangeEvent } from "react";
+import { useSession } from "@/shared/session";
 import { HeartIcon, Modal, toast } from "@/shared/ui";
 import { letterErrorText, getFeed, unhideAll } from "./api";
 import { CARD_BG, CATEGORIES, type TCategory, type TFeedSort, type ILetterView } from "./types";
@@ -29,23 +30,25 @@ export function BoardModal({ onClose, onOpen }: IBoardModalProps) {
   const [letters, setLetters] = useState<ILetterView[] | null>(null);
   const [hasMore, setHasMore] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const { isGuest, requestLogin } = useSession();
 
   const loadFeed = useCallback(async ({ category, sort: nextSort, offset }: ILoadFeedParams) => {
     try {
-      const page = await getFeed({ category, sort: nextSort, offset, limit: BOARD_PAGE_SIZE });
+      const page = await getFeed({ category, sort: nextSort, offset, isGuest, limit: BOARD_PAGE_SIZE });
       setLetters((previousLetters) => (offset === 0 ? page : [...(previousLetters ?? []), ...page]));
       setHasMore(page.length === BOARD_PAGE_SIZE);
       setErrorMessage(null);
     } catch (error) {
       setErrorMessage(letterErrorText(error));
     }
-  }, []);
+  }, [isGuest]);
 
   const handleSortChange = (event: ChangeEvent<HTMLSelectElement>) => {
     setSort(event.target.value as TFeedSort);
   };
 
   const handleUnhideAllClick = async () => {
+    if (isGuest) return requestLogin("숨긴 글을 다시 보려면");
     try {
       await unhideAll();
       toast("숨긴 글을 다시 보여 줄게요");
