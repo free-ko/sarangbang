@@ -2,6 +2,7 @@
 
 import type { ComponentProps, RefObject } from "react";
 import type { TSceneId, TSpotId } from "@/entities/scene";
+import { BingoModal } from "@/features/bingo";
 import { CinemaModal, type ICinemaState, type TCinemaAction, type TCinemaResponse } from "@/features/cinema";
 import { FeedbackModal } from "@/features/feedback";
 import { FortuneModal, type TLuckyPlace } from "@/features/fortune";
@@ -176,6 +177,8 @@ export function WorldModals({ modal, data, actions }: IWorldModalsProps) {
           onAnswer={(isAccepted) => actions.answerMusic({ sid: modal.sid, name: modal.name }, isAccepted)}
         />
       );
+    case "bingo":
+      return <BingoModal onClose={closeModal} />;
     case "tour":
       return <TourModal color={me.color} onClose={closeModal} />;
     case "mmenu":

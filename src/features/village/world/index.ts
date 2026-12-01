@@ -1,3 +1,4 @@
+export { BoardGameArt } from "./BoardGameArt";
 export { CafeArt } from "./CafeArt";
 export { Character } from "./Character";
 export { CinemaArt } from "./CinemaArt";

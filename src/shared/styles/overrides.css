@@ -712,3 +712,266 @@ body.compact .dev-note {
 body.compact .guest-bar {
   display: none !important;
 }
+
+/* 데이트 빙고 (보드게임방) */
+.bingo-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.bingo-cell {
+  position: relative;
+  min-height: 78px;
+  padding: 6px 4px;
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--white);
+  box-shadow: 0 3px 0 var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.2s ease;
+}
+.bingo-cell:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.bingo-cell:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+.bingo-cell.done {
+  background: var(--rose-soft);
+}
+.bingo-cell.line {
+  background: var(--honey);
+  animation: bingo-line-glow 1.2s ease-in-out infinite alternate;
+}
+.bingo-cell.selected {
+  outline: 3px dashed var(--rose);
+  outline-offset: 2px;
+}
+.bingo-no {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.bingo-heart {
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  color: var(--heart);
+  font-size: 14px;
+}
+.bingo-label {
+  font-size: 12px;
+  line-height: 1.35;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.bingo-rules,
+.bingo-start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.bingo-join {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  min-width: 240px;
+}
+.bingo-join input {
+  flex: 1;
+  min-width: 0;
+}
+.bingo-rooms {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bingo-invite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  text-align: center;
+}
+.bingo-code {
+  padding: 10px 22px;
+  border: 2.5px dashed var(--ink);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 40px;
+  letter-spacing: 8px;
+  cursor: pointer;
+}
+.bingo-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  max-height: 42vh;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.bingo-items li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bingo-items input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  font-size: 14px;
+}
+.bingo-waiting,
+.bingo-result {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bingo-result {
+  padding: 12px 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper);
+}
+.bingo-waiting-title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 20px;
+  word-break: keep-all;
+}
+.bingo-track {
+  height: 10px;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 20px;
+  background: var(--white);
+}
+.bingo-track > div {
+  height: 100%;
+  background: var(--heart);
+  transition: width 0.3s ease;
+}
+.bingo-celebration {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: grid;
+  place-items: center;
+  background: rgba(43, 42, 51, 0.35);
+  animation: bingo-fade 0.2s ease-out;
+}
+.bingo-celebration-card {
+  padding: 20px 28px;
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  background: var(--white);
+  box-shadow: 0 6px 0 var(--ink);
+  text-align: center;
+  animation: bingo-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.bingo-celebration-eyebrow {
+  color: var(--rose);
+  font-family: var(--display);
+  letter-spacing: 3px;
+}
+.bingo-celebration-title {
+  margin: 4px 0;
+  font-family: var(--display);
+  font-size: 30px;
+}
+.bingo-burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+.bingo-burst span {
+  position: absolute;
+  top: -11px;
+  left: -11px;
+  animation: bingo-heart-fly 1.3s ease-out forwards;
+}
+@keyframes bingo-heart-fly {
+  from {
+    opacity: 1;
+    transform: rotate(var(--turn)) translateY(0) scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(var(--turn)) translateY(-190px) scale(1.2);
+  }
+}
+@keyframes bingo-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes bingo-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes bingo-line-glow {
+  from {
+    box-shadow: 0 3px 0 var(--ink);
+  }
+  to {
+    box-shadow: 0 3px 0 var(--ink), 0 0 0 4px rgba(255, 210, 122, 0.6);
+  }
+}
+@media (max-width: 600px) {
+  .bingo-grid {
+    gap: 4px;
+  }
+  .bingo-cell {
+    min-height: 62px;
+    padding: 12px 1px 4px;
+    border-width: 2px;
+    box-shadow: 0 2px 0 var(--ink);
+  }
+  .bingo-label {
+    font-size: 10px;
+    letter-spacing: -0.4px;
+  }
+  .bingo-heart {
+    top: 1px;
+    right: 3px;
+    font-size: 11px;
+  }
+  .bingo-items {
+    grid-template-columns: 1fr;
+  }
+  .bingo-code {
+    font-size: 30px;
+    letter-spacing: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bingo-cell.line,
+  .bingo-burst span,
+  .bingo-celebration-card {
+    animation: none;
+  }
+}

@@ -84,6 +84,7 @@ const GUEST_LOCKED_MODALS: Partial<Record<NonNullable<TModalKind>["kind"], strin
   music: "카페 음악을 틀려면",
   cinema: "영화관에 영상을 올리려면",
   confess: "말을 걸려면",
+  bingo: "데이트 빙고를 하려면",
 };
 const GUEST_BANNER_FEATURE = "편지 · 채팅 · 고백을 하려면";
 const GUEST_WELCOME_TEXT = "사랑방을 구경하러 왔어요. 둘러보고 마음에 들면 로그인해 주세요";
@@ -488,9 +489,13 @@ export function World({ me, isRealtime = true }: IWorldProps) {
         return sayAndGo("cafe", { text: "커피 한 잔 하러 가요" });
       case "cinema":
         return sayAndGo("cinema", { text: "영화 보러 가요" });
-      case "lot":
-        sayMe({ text: "여긴 뭐가 생길까?", durationMs: 2000 });
-        return toast("아직 빈 가게예요. 생겼으면 하는 곳이 있으면 의견 게시판에 남겨 주세요");
+      case "boardgame":
+        return sayAndGo("boardgame", { text: "보드게임 하러 가요" });
+      case "bingoTable":
+        return openModal({ kind: "bingo" });
+      case "gameShelf":
+        sayMe({ text: "어떤 게임이 있나?", durationMs: 2000 });
+        return toast("지금은 데이트 빙고를 할 수 있어요. 다른 게임도 곧 들어와요");
       case "spot_window":
       case "spot_sofa":
       case "spot_corner": {
@@ -506,6 +511,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
         return openModal({ kind: "wish" });
       case "cafeExit":
       case "cinemaExit":
+      case "boardgameExit":
         return goScene("street");
       case "cineScreen":
         return openModal({ kind: "cinema" });

@@ -9,7 +9,7 @@ export const SPEED = WALK_SPEED_PX_PER_SECOND;
 export const COMPACT_WIDTH = HUD_BELOW_WORLD_MAX_WIDTH;
 export const CHAR_SIZE: Record<number, number> = { 1: 46, 2: 52, 3: 60, 4: 68, 5: 78 };
 
-export type TSceneId = "village" | "subway" | "street" | "cafe" | "cinema";
+export type TSceneId = "village" | "subway" | "street" | "cafe" | "cinema" | "boardgame";
 
 export interface IRect {
   x1: number;
@@ -43,6 +43,8 @@ const VILLAGE_FORTUNE_HOUSE: IRect = { x1: 728, x2: 804, y1: 516, y2: 558 };
 const VILLAGE_STATION: IRect = { x1: 344, x2: 442, y1: 494, y2: 550 };
 const STREET_WISH_TREE_AND_GIFTS: IRect = { x1: 505, x2: 775, y1: 578, y2: 646 };
 const CAFE_DJ_BOOTH: IRect = { x1: 72, x2: 256, y1: 340, y2: 380 };
+const BOARDGAME_BINGO_TABLE: IRect = { x1: 436, x2: 684, y1: 440, y2: 506 };
+const BOARDGAME_SIDE_TABLE: IRect = { x1: 156, x2: 284, y1: 506, y2: 540 };
 
 export const SCENES: Record<TSceneId, ISceneLayout> = {
   village: {
@@ -79,6 +81,10 @@ export const SCENES: Record<TSceneId, ISceneLayout> = {
     bounds: { x1: 90, x2: 1000, y1: 380, y2: 600 },
     obstacles: [],
   },
+  boardgame: {
+    bounds: { x1: 90, x2: 1000, y1: 380, y2: 600 },
+    obstacles: [BOARDGAME_BINGO_TABLE, BOARDGAME_SIDE_TABLE],
+  },
 };
 
 export const SPAWN: Record<TSceneId, [number, number]> = {
@@ -87,6 +93,7 @@ export const SPAWN: Record<TSceneId, [number, number]> = {
   street: [395, 400],
   cafe: [560, 520],
   cinema: [560, 590],
+  boardgame: [560, 588],
 };
 
 export type TZoneId =
@@ -102,7 +109,7 @@ export type TZoneId =
   | "tStation"
   | "cafe"
   | "cinema"
-  | "lot"
+  | "boardgame"
   | "spot_window"
   | "spot_sofa"
   | "spot_corner"
@@ -111,7 +118,10 @@ export type TZoneId =
   | "wishTree"
   | "cineScreen"
   | "popcorn"
-  | "cinemaExit";
+  | "cinemaExit"
+  | "bingoTable"
+  | "gameShelf"
+  | "boardgameExit";
 
 interface IZoneCircle {
   x?: number;
@@ -146,7 +156,7 @@ export const ZONES: IZone[] = [
   { id: "cafe", scene: "street", x: 585, y: 372, radius: 60, label: "카페 들어가기", promptX: 585, promptY: 160 },
   { id: "cinema", scene: "street", x: 790, y: 372, radius: 65, label: "영화관 들어가기", promptX: 790, promptY: 150 },
   { id: "wishTree", scene: "street", x: 640, y: 560, radius: 160, label: "소원 트리에 소원 걸기 · 소원 보기" },
-  { id: "lot", scene: "street", x: 960, y: 372, radius: 55, label: "빈 가게 보기", promptX: 960, promptY: 210 },
+  { id: "boardgame", scene: "street", x: 960, y: 372, radius: 60, label: "보드게임방 들어가기", promptX: 960, promptY: 180 },
   { id: "spot_window", scene: "cafe", x: 510, y: 440, radius: 80, label: "1층 창가 자리" },
   { id: "spot_sofa", scene: "cafe", x: 250, y: 530, radius: 80, label: "푹신한 소파 자리" },
   { id: "spot_corner", scene: "cafe", x: 820, y: 530, radius: 80, label: "구석 2인석" },
@@ -156,6 +166,10 @@ export const ZONES: IZone[] = [
   { id: "cineScreen", scene: "cinema", x: 600, y: 410, radius: 120, label: "영화 같이 보기" },
   { id: "popcorn", scene: "cinema", x: 200, y: 400, radius: 80, label: "팝콘 사기" },
   { id: "cinemaExit", scene: "cinema", x: 560, y: 600, radius: 50, label: "영화관 나가기" },
+
+  { id: "bingoTable", scene: "boardgame", x: 560, y: 500, radius: 120, label: "데이트 빙고 하기", promptX: 560, promptY: 330 },
+  { id: "gameShelf", scene: "boardgame", x: 860, y: 400, radius: 90, label: "보드게임 선반 구경하기", promptX: 860, promptY: 250 },
+  { id: "boardgameExit", scene: "boardgame", x: 560, y: 600, radius: 50, label: "보드게임방 나가기" },
 ];
 
 export const SCENE_NAME: Record<TSceneId, string> = {
@@ -164,9 +178,10 @@ export const SCENE_NAME: Record<TSceneId, string> = {
   street: "번화가",
   cafe: "카페",
   cinema: "영화관",
+  boardgame: "보드게임방",
 };
 
-export const CHAT_TAG: Record<TSceneId, string> = { village: "마을", subway: "지하철", street: "번화가", cafe: "카페", cinema: "영화관" };
+export const CHAT_TAG: Record<TSceneId, string> = { village: "마을", subway: "지하철", street: "번화가", cafe: "카페", cinema: "영화관", boardgame: "보드게임방" };
 
 export const peopleText = (scene: TSceneId, count: number) =>
   ({
@@ -175,15 +190,18 @@ export const peopleText = (scene: TSceneId, count: number) =>
     street: `번화가에 ${count}명이 있어요`,
     cafe: `손님 ${count}명이 있어요`,
     cinema: `관객 ${count}명이 있어요`,
+    boardgame: `플레이어 ${count}명이 있어요`,
   })[scene];
 
-const STREET_SIDE: TSceneId[] = ["street", "cafe", "cinema"];
+const STREET_SIDE: TSceneId[] = ["street", "cafe", "cinema", "boardgame"];
 const CAFE_DOOR_POSITION: [number, number] = [585, 400];
 const CINEMA_DOOR_POSITION: [number, number] = [790, 400];
+const BOARDGAME_DOOR_POSITION: [number, number] = [960, 400];
 
 function streetArrivalPosition(previousScene: TSceneId): [number, number] {
   if (previousScene === "cafe") return [...CAFE_DOOR_POSITION];
   if (previousScene === "cinema") return [...CINEMA_DOOR_POSITION];
+  if (previousScene === "boardgame") return [...BOARDGAME_DOOR_POSITION];
   return [...SPAWN.street];
 }
 
@@ -196,6 +214,7 @@ function streetArrivalMessage(previousScene: TSceneId): string {
   if (previousScene === "subway") return "번화가역에서 내렸어요";
   if (previousScene === "cafe") return "카페에서 나왔어요";
   if (previousScene === "cinema") return "영화관에서 나왔어요";
+  if (previousScene === "boardgame") return "보드게임방에서 나왔어요";
   return "번화가에 왔어요";
 }
 
@@ -206,6 +225,7 @@ export function arriveMsg(next: TSceneId, previousScene: TSceneId): string {
   if (next === "subway") return "지하철을 탔어요. 내릴 역의 문 앞에서 Space를 눌러요";
   if (next === "cafe") return "사랑방 카페에 들어왔어요";
   if (next === "cinema") return "사랑방 영화관에 들어왔어요";
+  if (next === "boardgame") return "사랑방 보드게임방에 들어왔어요";
   if (next === "street") return streetArrivalMessage(previousScene);
   if (previousScene === "subway") return "사랑방 마을역에서 내렸어요";
   return "사랑방 마을로 돌아왔어요";
@@ -223,6 +243,7 @@ export const TRAVEL: ITravelCard[] = [
   { id: "subway", desc: "사람과 부딪히면 고백할 수 있어요", bg: "#E9EEF3" },
   { id: "cafe", desc: "약속한 사람과 둘만 이야기해요", bg: "#FFF1DC" },
   { id: "cinema", desc: "유튜브 영상을 같이 봐요", bg: "#F7CDD7" },
+  { id: "boardgame", desc: "둘이서 데이트 빙고를 해요", bg: "#DDF0F7" },
 ];
 
 export type TSpotId = "window" | "sofa" | "corner";

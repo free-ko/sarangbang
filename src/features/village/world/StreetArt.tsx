@@ -85,14 +85,22 @@ export function StreetArt() {
         <rect x="50" y="62" width="30" height="52" rx="3" fill="#C8405E" stroke="#2B2A33" strokeWidth="2.5" />
         <path d="M65 62 v52" stroke="#2B2A33" strokeWidth="2" />
       </svg>
-      <svg className="abs" style={{ left: "905px", top: "262px", zIndex: 340 }} width="110" height="80" viewBox="0 0 110 80" aria-hidden="true">
-        <rect x="4" y="30" width="102" height="46" rx="4" fill="none" stroke="#2B2A33" strokeWidth="2.5" strokeDasharray="6 5" />
-        <path d="M10 76 V44 M30 76 V44 M50 76 V44 M70 76 V44 M90 76 V44" stroke="#C9A06B" strokeWidth="5" />
-        <path d="M6 52 h98 M6 66 h98" stroke="#C9A06B" strokeWidth="4" />
-        <rect x="22" y="2" width="66" height="30" rx="4" fill="#FFF8EE" stroke="#2B2A33" strokeWidth="2.5" />
-        <text x="55" y="22" textAnchor="middle" fontFamily="Jua, sans-serif" fontSize="12" fill="#2B2A33">
-          곧 문 열어요
+      <svg className="abs" style={{ left: "900px", top: "200px", zIndex: 340 }} width="120" height="140" viewBox="0 0 120 140" aria-hidden="true">
+        <rect x="6" y="40" width="108" height="98" rx="6" fill="#DDF0F7" stroke="#2B2A33" strokeWidth="3" />
+        <path d="M2 46 L14 22 H106 L118 46 Z" fill="#6C8FD9" stroke="#2B2A33" strokeWidth="3" strokeLinejoin="round" />
+        <path d="M30 22 L26 46 M50 22 L48 46 M70 22 L72 46 M90 22 L94 46" stroke="#FFFFFF" strokeWidth="5" />
+        <rect x="14" y="0" width="92" height="22" rx="6" fill="#2B2A33" />
+        <text x="60" y="15" textAnchor="middle" fontFamily="Jua, sans-serif" fontSize="12" fill="#FFD27A">
+          사랑방 보드게임방
         </text>
+        <rect x="14" y="58" width="26" height="26" rx="5" fill="#FFFFFF" stroke="#2B2A33" strokeWidth="2.5" transform="rotate(-8 27 71)" />
+        <circle cx="21" cy="65" r="2.4" fill="#E8607A" />
+        <circle cx="27" cy="71" r="2.4" fill="#E8607A" />
+        <circle cx="33" cy="77" r="2.4" fill="#E8607A" />
+        <rect x="80" y="58" width="26" height="26" rx="3" fill="#FFF8EE" stroke="#2B2A33" strokeWidth="2.5" />
+        <path d="M85 63h16M85 68h16M85 73h16M85 78h16M89 60v22M93 60v22M97 60v22" stroke="#F7CDD7" strokeWidth="1.6" />
+        <rect x="45" y="78" width="30" height="60" rx="3" fill="#9A6B45" stroke="#2B2A33" strokeWidth="2.5" />
+        <circle cx="69" cy="110" r="2.4" fill="#FFD27A" />
       </svg>
       <svg className="abs" style={{ left: "468px", top: "196px", zIndex: 346 }} width="28" height="152" viewBox="0 0 28 152" aria-hidden="true">
         <rect x="11" y="26" width="6" height="122" fill="#55535E" stroke="#2B2A33" strokeWidth="2" />

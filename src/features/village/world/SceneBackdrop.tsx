@@ -7,6 +7,7 @@ import { FestiveLayer, type festiveMode } from "@/features/festive";
 import { CafeMusicArt, type TMusicState } from "@/features/music";
 import { SkyBody, WeatherLayer, isDaytime, type useWeather } from "@/features/weather";
 import { WishTree, type IWishBoard } from "@/features/wishes";
+import { BoardGameArt } from "./BoardGameArt";
 import { CafeArt } from "./CafeArt";
 import { CinemaArt } from "./CinemaArt";
 import { StreetArt } from "./StreetArt";
@@ -46,6 +47,7 @@ export function SceneBackdrop({ scene, npcBubbleRef, hasMetNpc, weather, festive
         </div>
       )}
       {scene === "subway" && <SubwayArt />}
+      {scene === "boardgame" && <BoardGameArt />}
       {scene === "street" && <StreetArt />}
       {scene === "cafe" && (
         <>
