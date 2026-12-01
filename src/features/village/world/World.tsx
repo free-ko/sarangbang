@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Ref } from "react";
 import { CHAR_SIZE, CHAT_TAG, HOTKEY_TARGETS, SPOTS, WORLD_H, WORLD_W, arriveMsg, arrivePos, peopleText, type IPoint, type TSceneId, type TSpotId, type TZoneId } from "@/entities/scene";
+import { pendingInvite, takeInviteFromUrl } from "@/features/bingo";
 import { chatError, getChat, postChat, useMutedPeers } from "@/features/chat";
 import { useCinemaSync } from "@/features/cinema";
 import { festiveMode } from "@/features/festive";
@@ -10,6 +11,7 @@ import { getLevelInfo, getNextLevel } from "@/features/growth";
 import { MeetupModals, useMeetup, type TOutingKind } from "@/features/meetup";
 import { useCafeMusic } from "@/features/music";
 import { npcMetStore } from "@/features/npc";
+import { getMyOwnerLetters } from "@/features/ownerLetters";
 import { useMyStatus, type IMe } from "@/features/profile";
 import { QUESTS } from "@/features/quests";
 import { tourDone } from "@/features/tour";
@@ -36,7 +38,7 @@ import { useKeyboardControls } from "./useKeyboardControls";
 import { useStageFit } from "./useStageFit";
 import { useSocialActions } from "./useSocialActions";
 import { useTouchJoystick } from "./useTouchJoystick";
-import type { IWorldFx } from "./worldContext";
+import type { IChatMessage, IWorldFx } from "./worldContext";
 import { WorldModals } from "./WorldModals";
 
 // [정책]: 마을이 아닌 장면에서는 단축키 장소로 걸어가지 않고 창을 바로 열어요 (US-18).
@@ -85,6 +87,7 @@ const GUEST_LOCKED_MODALS: Partial<Record<NonNullable<TModalKind>["kind"], strin
   cinema: "영화관에 영상을 올리려면",
   confess: "말을 걸려면",
   bingo: "데이트 빙고를 하려면",
+  ownerLetter: "주인장에게 편지를 쓰려면",
 };
 const GUEST_BANNER_FEATURE = "편지 · 채팅 · 고백을 하려면";
 const GUEST_WELCOME_TEXT = "사랑방을 구경하러 왔어요. 둘러보고 마음에 들면 로그인해 주세요";
@@ -124,6 +127,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
   const [scene, setScene] = useState<TSceneId>("village");
   const [isLonely, setIsLonely] = useState<boolean>(false);
   const [dock, setDock] = useState<TDockPanel | null>(null);
+  const [hasNewOwnerReply, setHasNewOwnerReply] = useState<boolean>(false);
   const [chat, setChat] = useState<IChatLine[]>(() => [{ id: chatSeq++, kind: "알림", text: isGuest ? GUEST_WELCOME_TEXT : `${me.nickname}님이 사랑방에 들어왔어요` }]);
   const modalRef = useLatestRef(modal);
   const isMember = isRealtime && !isGuest;
@@ -131,6 +135,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
   const openModal = (nextModal: TModalKind) => {
     const lockedFeature = nextModal && isGuest ? GUEST_LOCKED_MODALS[nextModal.kind] : undefined;
     if (lockedFeature) return requestLogin(lockedFeature);
+    if (nextModal?.kind === "ownerLetter") setHasNewOwnerReply(false);
     setModal(nextModal);
   };
 
@@ -151,6 +156,9 @@ export function World({ me, isRealtime = true }: IWorldProps) {
     setChat((lines) => [...lines, { id: chatSeq++, kind, text }].slice(-CHAT_KEEP));
   }, []);
   const addNotice = (text: string) => addChat("알림", text);
+  const addMessage = ({ author, text, isMine = false }: IChatMessage) => {
+    setChat((lines) => [...lines, { id: chatSeq++, kind: CHAT_TAG[sceneRef.current], author, text, isMine }].slice(-CHAT_KEEP));
+  };
   const sceneTag = () => CHAT_TAG[sceneRef.current];
   const headOf = (characterLevel: number) => CHAR_SIZE[characterLevel] ?? DEFAULT_HEAD_PX;
   const drawOnWorld = (draw: (world: HTMLElement) => void) => {
@@ -428,7 +436,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
     isRealtime,
     fx,
     peers: { mySid, isMine, isMuted: isMutedPeer, positionOf, nameOf },
-    chat: { addChat, sceneTag, currentScene: () => sceneRef.current, sendToScene },
+    chat: { addChat, addMessage, sceneTag, currentScene: () => sceneRef.current, sendToScene },
     modal: { isOpen: () => modalRef.current !== null, open: setModal, close: closeModal },
     mute: mutedPeers.actions.mute,
     unmuteEveryone: mutedPeers.actions.unmuteEveryone,
@@ -554,7 +562,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
 
   const sendChat = (text: string) => {
     if (isGuest) return requestLogin("채팅을 보내려면");
-    addChat(sceneTag(), `${me.nickname}: ${text}`);
+    addMessage({ author: me.nickname, text, isMine: true });
     sayMe({ text, durationMs: SPEECH_MS });
     if (!isRealtime) return;
     postChat({ scene: sceneRef.current, body: text, sid: mySid() }).catch((error) => {
@@ -582,7 +590,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
 
   const brag = () => {
     closeModal();
-    addChat(sceneTag(), `${me.nickname}: Lv.${levelInfo.level} ${levelInfo.name}가 됐어요!`);
+    addMessage({ author: me.nickname, text: `Lv.${levelInfo.level} ${levelInfo.name}가 됐어요!`, isMine: true });
     sayMe({ text: `Lv.${levelInfo.level} 됐어요!`, durationMs: LEVEL_SPEECH_MS });
     burstAt({ x: engine.data.playerRef.current.x, y: engine.data.playerRef.current.y - headOf(levelInfo.level) });
   };
@@ -636,9 +644,44 @@ export function World({ me, isRealtime = true }: IWorldProps) {
   });
 
   useEffect(
+    function checkOwnerReplies() {
+      if (!isMember) return;
+      let isCancelled = false;
+      getMyOwnerLetters()
+        .then(function announceOwnerReply(letters) {
+          if (isCancelled || !letters.some((letter) => letter.is_new_reply)) return;
+          setHasNewOwnerReply(true);
+          toast("사랑방 주인이 편지에 답장했어요. 사랑방 주인에게 가 보세요 ✉️");
+        })
+        .catch(() => {});
+      return function cancelOwnerReplyCheck() {
+        isCancelled = true;
+      };
+    },
+    [isMember],
+  );
+
+  useEffect(
+    function acceptBingoInvite() {
+      takeInviteFromUrl();
+      if (!pendingInvite.get()) return;
+      const timerId = window.setTimeout(function openInvitedBingo() {
+        if (isGuest) return requestLogin("초대받은 데이트 빙고에 들어가려면");
+        hopToScene("boardgame", () => setModal({ kind: "bingo" }));
+      }, WELCOME_DELAY_MS);
+      return function cancelBingoInvite() {
+        window.clearTimeout(timerId);
+      };
+    },
+    // [주의]: 처음 들어왔을 때 한 번만 확인해야 해요. 의존성을 넣으면 장면을 옮길 때마다 빙고 창이 다시 열려요.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  useEffect(
     function welcomeOnFirstVisit() {
       const timerId = window.setTimeout(function showWelcome() {
-        if (!tourDone() && !modalRef.current) openModal({ kind: "tour" });
+        if (!tourDone() && !modalRef.current && !pendingInvite.get()) openModal({ kind: "tour" });
         const attendance = me.attendance;
         if (!attendance) return;
         const message =
@@ -664,7 +707,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
       getChat(scene, isGuest)
         .then(function applySceneChat(rows) {
           if (isCancelled) return;
-          const history = rows.map((row) => ({ id: chatSeq++, kind: CHAT_TAG[scene], text: `${row.nickname}: ${row.body}` }));
+          const history: IChatLine[] = rows.map((row) => ({ id: chatSeq++, kind: CHAT_TAG[scene], author: row.nickname, text: row.body, isMine: row.is_mine }));
           setChat((lines) => [...history, ...lines.filter((line) => line.kind === "알림").slice(-KEEP_NOTICE_LINES)].slice(-CHAT_KEEP));
         })
         .catch(() => {});
@@ -793,6 +836,7 @@ export function World({ me, isRealtime = true }: IWorldProps) {
           mobileChatInputRef,
           isMuted,
           isNotifyOn,
+          hasNewOwnerReply,
         }}
         actions={{
           openModal,

@@ -7,10 +7,12 @@ interface INpcModalProps {
   love: number;
   color: string;
   onEditProfile: () => void;
+  onWriteOwnerLetter: () => void;
+  hasNewOwnerReply: boolean;
   onClose: () => void;
 }
 
-export function NpcModal({ love, color, onEditProfile, onClose }: INpcModalProps) {
+export function NpcModal({ love, color, onEditProfile, onWriteOwnerLetter, hasNewOwnerReply, onClose }: INpcModalProps) {
   const currentLevel = getLevelInfo(love);
   return (
     <Modal title="사랑방 주인" sub="사랑방에 온 걸 환영해요" onClose={onClose}>
@@ -37,6 +39,13 @@ export function NpcModal({ love, color, onEditProfile, onClose }: INpcModalProps
         </div>
         <Ladder current={currentLevel.level} color={color} />
       </div>
+      <button type="button" className="reply npc-letter" onClick={onWriteOwnerLetter}>
+        <span>
+          ✉️ <b>주인장에게 편지 남기기</b>
+          {hasNewOwnerReply && <span className="npc-letter-badge">새 답장</span>}
+        </span>
+        <span className="small">바라는 점이나 고마운 마음을 사랑방 주인에게만 전해요</span>
+      </button>
       <div className="actions">
         <button type="button" className="btn" onClick={onEditProfile}>
           닉네임 · 옷 색 바꾸기

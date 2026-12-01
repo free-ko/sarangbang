@@ -1,4 +1,4 @@
-export { ChatBox, ChatInput, ChatLines } from "./Chat";
+export { ChatBox, ChatInput, ChatLines, NOTICE_KIND, authorColor, chatLineText } from "./Chat";
 export type { IChatLine } from "./Chat";
 export { ConnectionNotice } from "./ConnectionNotice";
 export { GuestBanner } from "./GuestBanner";

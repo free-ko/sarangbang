@@ -7,6 +7,7 @@ import { letterErrorText } from "@/features/letters";
 import { adminStopCinema } from "@/features/cinema";
 import { StatsPanel } from "./StatsPanel";
 import { ChatAdmin } from "./ChatAdmin";
+import { OwnerLettersAdmin } from "./OwnerLettersAdmin";
 import { ReportsAdmin } from "./ReportsAdmin";
 
 interface IAdminReply {
@@ -103,6 +104,7 @@ export function AdminBoard() {
         </Link>
       </div>
       <StatsPanel />
+      <OwnerLettersAdmin />
       <ChatAdmin />
       <ReportsAdmin />
       <div className="card row-between" style={{ padding: 16, gap: 12, flexWrap: "wrap" }}>

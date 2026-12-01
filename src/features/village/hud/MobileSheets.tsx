@@ -116,12 +116,12 @@ interface IMobileChatProps {
 export function MobileChat({ lines, inputRef, onSend, onClose }: IMobileChatProps) {
   return (
     <Modal title="채팅" sub="지금 같은 장소에 있는 사람들과 이야기해요 (24시간 보관)" isSoft onClose={onClose}>
-      <div className="chat m-chat">
-        <ChatLines lines={lines} />
+      <div className="m-chat">
+        <ChatLines lines={lines} variant="bubbles" />
       </div>
-      <label className="m-chat-input">
+      <div className="m-chat-input">
         <ChatInput inputRef={inputRef} onSend={onSend} onDone={() => {}} isMobile />
-      </label>
+      </div>
     </Modal>
   );
 }

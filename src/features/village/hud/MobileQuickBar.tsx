@@ -1,6 +1,6 @@
 "use client";
 
-import type { IChatLine } from "./Chat";
+import { chatLineText, type IChatLine } from "./Chat";
 
 const RECENT_LINE_COUNT = 2;
 
@@ -16,7 +16,7 @@ export function MobileQuickBar({ lines, onOpenChat, onOpenMenu }: IMobileQuickBa
       <div className="m-recent" aria-hidden="true">
         {lines.slice(-RECENT_LINE_COUNT).map((line) => (
           <div key={line.id}>
-            [{line.kind}] {line.text}
+            {chatLineText(line)}
           </div>
         ))}
       </div>

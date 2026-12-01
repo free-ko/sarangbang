@@ -8,6 +8,7 @@ import { CELL_COUNT, WIN_LINES, completedCells } from "./lines";
 import type { IBingoRoom } from "./types";
 
 const WISH_MAX_LENGTH = 100;
+const WISH_EXAMPLES = ["다음 데이트 코스 내가 정하기", "좋아하는 디저트 사 주기", "하루 동안 사진 기사 해 주기", "손편지 한 장 써 주기"] as const;
 
 type TBoardOwner = "me" | "partner";
 
@@ -32,15 +33,26 @@ interface IBingoPlayProps {
 export function BingoPlay({ room, isBusy, onRun }: IBingoPlayProps) {
   const [boardOwner, setBoardOwner] = useState<TBoardOwner>("me");
   const [wish, setWish] = useState<string>("");
+  const [pendingItemNo, setPendingItemNo] = useState<number | null>(null);
   const isPlaying = room.status === "playing";
   const isWinner = room.winner === "me" || room.winner === "both";
   const isMyBoard = boardOwner === "me";
   const layout = (isMyBoard ? room.my_layout : room.partner_layout) ?? [];
   const highlightedCells = completedCells(layout, room.checked);
 
+  const isPendingChecked = pendingItemNo !== null && room.checked.includes(pendingItemNo);
+
   const handleCellClick = (cellIndex: number) => {
     if (!isPlaying || !isMyBoard) return;
-    void onRun(() => toggleBingoItem(room.id, layout[cellIndex]));
+    setPendingItemNo(layout[cellIndex]);
+  };
+
+  const handleToggleConfirm = async () => {
+    if (pendingItemNo === null) return;
+    const itemNo = pendingItemNo;
+    setPendingItemNo(null);
+    const isDone = await onRun(() => toggleBingoItem(room.id, itemNo));
+    if (isDone && !isPendingChecked) toast(`${room.items[itemNo - 1]} 완료! 두 사람 판에 같이 체크했어요 ♥`);
   };
 
   const handleWishSubmit = async (event: FormEvent) => {
@@ -64,6 +76,15 @@ export function BingoPlay({ room, isBusy, onRun }: IBingoPlayProps) {
             <p className="small" style={{ margin: 0 }}>
               내 소원: <b>{room.my_wish}</b>
             </p>
+          )}
+          {isWinner && !room.my_wish && (
+            <div className="bingo-rules" aria-label="소원 예시">
+              {WISH_EXAMPLES.map((example) => (
+                <button key={example} type="button" className="chip" onClick={() => setWish(example)}>
+                  {example}
+                </button>
+              ))}
+            </div>
           )}
           {isWinner && !room.my_wish && (
             <form className="bingo-join" onSubmit={handleWishSubmit}>
@@ -95,9 +116,29 @@ export function BingoPlay({ room, isBusy, onRun }: IBingoPlayProps) {
 
       <BingoGrid layout={layout} items={room.items} checked={room.checked} highlightedCells={highlightedCells} isInteractive={isPlaying && isMyBoard && !isBusy} onCellClick={handleCellClick} />
 
+      {pendingItemNo !== null && (
+        <div className="bingo-confirm" role="alertdialog" aria-label="데이트 체크 확인">
+          <span>
+            <b>
+              {String(pendingItemNo).padStart(2, "0")} {room.items[pendingItemNo - 1]}
+            </b>
+            <br />
+            {isPendingChecked ? "체크를 취소할까요?" : "이 데이트 했어요?"}
+          </span>
+          <span style={{ display: "flex", gap: 8 }}>
+            <button type="button" className="btn small" onClick={() => setPendingItemNo(null)}>
+              {isPendingChecked ? "그대로 둘래요" : "아직이에요"}
+            </button>
+            <button type="button" className="btn small primary" onClick={handleToggleConfirm} disabled={isBusy}>
+              {isPendingChecked ? "체크 취소" : "했어요 ♥"}
+            </button>
+          </span>
+        </div>
+      )}
+
       <p className="small" style={{ margin: 0 }}>
         {isMyBoard ? linesText(room.my_lines) : linesText(room.partner_lines ?? 0)}
-        {isPlaying && isMyBoard && " · 데이트를 하고 나면 그 칸을 눌러 체크해요. 체크는 두 사람 판에 같이 반영돼요."}
+        {isPlaying && isMyBoard && " · 데이트를 하고 나면 그 칸을 눌러요. 체크는 두 사람 판에 같이 반영돼요."}
         {isPlaying && !isMyBoard && " · 상대 판은 보기만 할 수 있어요."}
       </p>
     </>

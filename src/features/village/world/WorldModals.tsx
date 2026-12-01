@@ -12,6 +12,7 @@ import { BoardModal, BottleModal, InboxModal, LetterModal } from "@/features/let
 import { ConfessModal, OfferModal, ReplyModal, type TOutingKind } from "@/features/meetup";
 import { MusicModal, type TMusicAction, type TMusicResponse, type TMusicState } from "@/features/music";
 import { NpcModal } from "@/features/npc";
+import { OwnerLetterModal } from "@/features/ownerLetters";
 import { ProfileModal, type IMe } from "@/features/profile";
 import type { TQuestProgress } from "@/features/quests";
 import { TourModal } from "@/features/tour";
@@ -49,6 +50,7 @@ export interface IWorldModalsData {
   mobileChatInputRef: RefObject<HTMLInputElement | null>;
   isMuted: boolean;
   isNotifyOn: boolean;
+  hasNewOwnerReply: boolean;
 }
 
 export interface IWorldModalsActions {
@@ -95,7 +97,18 @@ export function WorldModals({ modal, data, actions }: IWorldModalsProps) {
 
   switch (modal.kind) {
     case "npc":
-      return <NpcModal love={data.love} color={me.color} onEditProfile={() => openModal({ kind: "profile" })} onClose={closeModal} />;
+      return (
+        <NpcModal
+          love={data.love}
+          color={me.color}
+          hasNewOwnerReply={data.hasNewOwnerReply}
+          onEditProfile={() => openModal({ kind: "profile" })}
+          onWriteOwnerLetter={() => openModal({ kind: "ownerLetter" })}
+          onClose={closeModal}
+        />
+      );
+    case "ownerLetter":
+      return <OwnerLetterModal onBack={() => openModal({ kind: "npc" })} onClose={closeModal} />;
     case "profile":
       return <ProfileModal me={{ ...me, love: data.love, level: data.level }} onClose={closeModal} />;
     case "letter":

@@ -67,7 +67,7 @@ export function useSocialActions({ me, isRealtime, fx, peers, chat, modal, mute,
     }
     const fromName = fromNick ?? peers.nameOf(fromSid) ?? SOMEONE;
     const toName = toNick ?? peers.nameOf(toSid) ?? SOMEONE;
-    chat.addChat(chat.sceneTag(), `${fromName} → ${toName}: ${text}`);
+    chat.addMessage({ author: `${fromName} → ${toName}`, text, isMine: peers.isMine(fromSid) });
   }
 
   function confess(target: IPeerTarget, line: string) {
@@ -85,7 +85,7 @@ export function useSocialActions({ me, isRealtime, fx, peers, chat, modal, mute,
     if (isRealtime) replyConfessRpc({ scene: chat.currentScene(), fromSid: peers.mySid(), toSid, text: reply }).catch(() => {});
     fx.sayMe({ text: reply, durationMs: SPEECH_MS });
     if (GOOD_REPLIES.has(reply)) fx.burstAt(fx.aboveMyHead(0));
-    chat.addChat(chat.sceneTag(), `${me.nickname}: ${reply}`);
+    chat.addMessage({ author: me.nickname, text: reply, isMine: true });
   }
 
   function inviteMusic(target: IPeerTarget) {
@@ -95,7 +95,7 @@ export function useSocialActions({ me, isRealtime, fx, peers, chat, modal, mute,
     lastMusicInviteRef.current.set(target.sid, nowMs());
     chat.sendToScene("music_invite", { from: peers.mySid(), to: target.sid });
     fx.sayMe({ text: MUSIC_INVITE_TEXT, durationMs: INVITE_SPEECH_MS });
-    chat.addChat(chat.sceneTag(), `${me.nickname} → ${target.name}: ${MUSIC_INVITE_TEXT}`);
+    chat.addMessage({ author: `${me.nickname} → ${target.name}`, text: MUSIC_INVITE_TEXT, isMine: true });
   }
 
   function answerMusic(target: IPeerTarget, isAccepted: boolean) {
@@ -132,7 +132,7 @@ export function useSocialActions({ me, isRealtime, fx, peers, chat, modal, mute,
     const sid = textOf(payload.sid);
     if (!isFromOther(sid)) return;
     const text = textOf(payload.text).slice(0, CHAT_MAX_LENGTH);
-    chat.addChat(chat.sceneTag(), `${textOf(payload.nickname)}: ${text}`);
+    chat.addMessage({ author: textOf(payload.nickname), text });
     fx.sayPeer(sid, { text, durationMs: SPEECH_MS });
   }
 
@@ -155,7 +155,7 @@ export function useSocialActions({ me, isRealtime, fx, peers, chat, modal, mute,
     fx.sayPeer(fromSid, { text: reply, durationMs: SPEECH_MS });
     const fromPosition = peers.positionOf(fromSid);
     if (GOOD_REPLIES.has(reply) && fromPosition) fx.burstAt({ x: fromPosition.x, y: fromPosition.y - PEER_HEART_LIFT_PX });
-    chat.addChat(chat.sceneTag(), `${textOf(payload.from_nick) || SOMEONE}: ${reply}`);
+    chat.addMessage({ author: textOf(payload.from_nick) || SOMEONE, text: reply });
   }
 
   function handleServerEvent(event: string, payload: Record<string, unknown>) {

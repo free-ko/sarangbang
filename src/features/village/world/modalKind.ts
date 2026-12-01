@@ -17,6 +17,7 @@ export type TModalKind =
   | { kind: "music" }
   | { kind: "wish" }
   | { kind: "bingo" }
+  | { kind: "ownerLetter" }
   | { kind: "tour" }
   | { kind: "mmenu" }
   | { kind: "mchat" }

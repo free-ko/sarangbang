@@ -39,6 +39,11 @@ export function useBingoRoom(roomId: string) {
     if (partnerLines > previousPartnerLines && partnerText && nextRoom.partner_nickname) toast(`${nextRoom.partner_nickname}${partnerText}`);
     if (!previousRoom.is_partner_locked && nextRoom.is_partner_locked && nextRoom.partner_nickname) toast(`${nextRoom.partner_nickname}님이 빙고판을 잠갔어요`);
     if (!previousRoom.partner_nickname && nextRoom.partner_nickname) toast(`${nextRoom.partner_nickname}님이 빙고방에 들어왔어요`);
+    if (previousRoom.status === "setup" && nextRoom.status === "playing") {
+      sound("chime");
+      toast("두 사람 모두 잠갔어요! 서로의 빙고판이 공개됐어요 🎲");
+    }
+    if (previousRoom.status === "playing" && nextRoom.winner === "partner") toast(`${nextRoom.partner_nickname}님이 먼저 3빙고를 만들었어요`);
   };
   const applyRoomRef = useLatestRef(applyRoom);
 
