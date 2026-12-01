@@ -23,6 +23,7 @@ export function BingoSetup({ room, isBusy, onRun }: IBingoSetupProps) {
   const [step, setStep] = useState<TSetupStep>(room.partner_nickname ? "items" : "invite");
   const [items, setItems] = useState<string[]>(room.items);
   const [isItemsConfirmed, setIsItemsConfirmed] = useState<boolean>(false);
+  const [isEditingItems, setIsEditingItems] = useState<boolean>(false);
   const [layout, setLayout] = useState<number[]>(room.my_layout ?? orderedLayout());
   const [selectedCell, setSelectedCell] = useState<number | null>(null);
   const [isConfirmingLock, setIsConfirmingLock] = useState<boolean>(false);
@@ -46,6 +47,7 @@ export function BingoSetup({ room, isBusy, onRun }: IBingoSetupProps) {
     const isSaved = await saveItemsIfChanged();
     if (!isSaved) return;
     if (isItemsChanged) toast("데이트 목록을 저장했어요. 상대 화면에도 같이 보여요");
+    setIsEditingItems(false);
     setIsItemsConfirmed(true);
     setStep("board");
   };
@@ -73,9 +75,9 @@ export function BingoSetup({ room, isBusy, onRun }: IBingoSetupProps) {
           </p>
         )}
         <p className="small" style={{ margin: 0 }}>
-          내 빙고판은 잠겼어요. 두 사람 모두 잠그면 서로의 판이 공개되고 게임이 시작돼요.
+          둘 다 잠그면 서로의 판이 공개되고 게임이 시작돼요.
         </p>
-        <BingoGrid layout={room.my_layout ?? layout} items={room.items} checked={[]} />
+        <BingoGrid layout={room.my_layout ?? layout} items={room.items} checked={[]} isCompact />
       </div>
     );
   }
@@ -106,21 +108,37 @@ export function BingoSetup({ room, isBusy, onRun }: IBingoSetupProps) {
 
       {step === "items" && (
         <>
-          <p className="small" style={{ margin: 0 }}>
-            둘이 함께 쓰는 목록이에요. 번호가 같으면 같은 데이트예요. 하고 싶은 데이트로 자유롭게 바꿔 보세요.
-          </p>
-          <ol className="bingo-items">
+          <div className="row-between">
+            <span className="small">둘이 같이 쓰는 데이트 25개예요</span>
+            {!isEditingItems && (
+              <button type="button" className="btn small" onClick={() => setIsEditingItems(true)}>
+                ✏️ 고치기
+              </button>
+            )}
+          </div>
+          <ol className={`bingo-items${isEditingItems ? " editing" : ""}`}>
             {items.map((item, index) => (
               <li key={index}>
-                <span className="bingo-no">{String(index + 1).padStart(2, "0")}</span>
-                <input className="fb-input" aria-label={`${index + 1}번 데이트`} maxLength={ITEM_MAX_LENGTH} value={item} onChange={(event) => handleItemChange(index, event.target.value)} />
+                <span className="bingo-item-no">{index + 1}</span>
+                {isEditingItems ? (
+                  <input aria-label={`${index + 1}번 데이트`} maxLength={ITEM_MAX_LENGTH} value={item} onChange={(event) => handleItemChange(index, event.target.value)} />
+                ) : (
+                  <span className="bingo-item-text">{item}</span>
+                )}
               </li>
             ))}
           </ol>
           <div className="actions">
-            {isItemsChanged && (
-              <button type="button" className="btn" onClick={() => setItems(room.items)}>
-                되돌리기
+            {isEditingItems && (
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setItems(room.items);
+                  setIsEditingItems(false);
+                }}
+              >
+                취소
               </button>
             )}
             <button type="button" className="btn primary" onClick={handleConfirmItems} disabled={isBusy}>
@@ -133,7 +151,7 @@ export function BingoSetup({ room, isBusy, onRun }: IBingoSetupProps) {
       {step === "board" && (
         <>
           <p className="small" style={{ margin: 0 }}>
-            {selectedCell === null ? "바꾸고 싶은 칸 두 개를 차례로 눌러요. 내 배치는 상대에게 보이지 않아요." : "이제 바꿀 다른 칸을 눌러요. 같은 칸을 다시 누르면 취소돼요."}
+            {selectedCell === null ? "두 칸을 차례로 누르면 자리가 바뀌어요 · 내 배치는 비밀이에요" : "바꿀 칸을 하나 더 눌러요"}
           </p>
           <BingoGrid layout={layout} items={items} checked={[]} selectedCell={selectedCell} isInteractive onCellClick={handleCellClick} />
           {isConfirmingLock ? (

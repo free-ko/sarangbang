@@ -24,6 +24,20 @@ function resultTitle(room: IBingoRoom) {
   return `${room.partner_nickname}님이 먼저 3빙고를 만들었어요. 소원을 하나 들어줘요 💗`;
 }
 
+interface ILineDotsProps {
+  lines: number;
+}
+
+function LineDots({ lines }: ILineDotsProps) {
+  return (
+    <span className="bingo-dots-row" aria-label={`${lines}빙고`}>
+      {Array.from({ length: WIN_LINES }, (_, index) => (
+        <i key={index} className={index < lines ? "on" : ""} />
+      ))}
+    </span>
+  );
+}
+
 interface IBingoPlayProps {
   room: IBingoRoom;
   isBusy: boolean;
@@ -97,30 +111,32 @@ export function BingoPlay({ room, isBusy, onRun }: IBingoPlayProps) {
         </div>
       )}
 
-      <div className="row-between">
-        <div className="chips" role="tablist">
-          <button type="button" role="tab" className={`chip${isMyBoard ? " on" : ""}`} aria-selected={isMyBoard} onClick={() => setBoardOwner("me")}>
-            내 판 · {room.my_lines}빙고
-          </button>
-          <button type="button" role="tab" className={`chip${!isMyBoard ? " on" : ""}`} aria-selected={!isMyBoard} onClick={() => setBoardOwner("partner")}>
-            {room.partner_nickname} · {room.partner_lines ?? 0}빙고
-          </button>
+      <div className="bingo-tabs" role="tablist">
+        <button type="button" role="tab" className={isMyBoard ? "on" : ""} aria-selected={isMyBoard} onClick={() => setBoardOwner("me")}>
+          <span>내 판</span>
+          <LineDots lines={room.my_lines} />
+        </button>
+        <button type="button" role="tab" className={!isMyBoard ? "on" : ""} aria-selected={!isMyBoard} onClick={() => setBoardOwner("partner")}>
+          <span>{room.partner_nickname}</span>
+          <LineDots lines={room.partner_lines ?? 0} />
+        </button>
+      </div>
+      <div className="bingo-progress">
+        <div className="bingo-track" aria-hidden="true">
+          <div style={{ width: `${(room.checked.length / CELL_COUNT) * 100}%` }} />
         </div>
         <span className="small">
-          완료한 데이트 {room.checked.length} / {CELL_COUNT}
+          데이트 {room.checked.length}/{CELL_COUNT}
         </span>
-      </div>
-      <div className="bingo-track" aria-hidden="true">
-        <div style={{ width: `${(room.checked.length / CELL_COUNT) * 100}%` }} />
       </div>
 
       <BingoGrid layout={layout} items={room.items} checked={room.checked} highlightedCells={highlightedCells} isInteractive={isPlaying && isMyBoard && !isBusy} onCellClick={handleCellClick} />
 
       {pendingItemNo !== null && (
-        <div className="bingo-confirm" role="alertdialog" aria-label="데이트 체크 확인">
+        <div className="bingo-confirm floating" role="alertdialog" aria-label="데이트 체크 확인">
           <span>
             <b>
-              {String(pendingItemNo).padStart(2, "0")} {room.items[pendingItemNo - 1]}
+              {pendingItemNo}. {room.items[pendingItemNo - 1]}
             </b>
             <br />
             {isPendingChecked ? "체크를 취소할까요?" : "이 데이트 했어요?"}
@@ -136,11 +152,13 @@ export function BingoPlay({ room, isBusy, onRun }: IBingoPlayProps) {
         </div>
       )}
 
-      <p className="small" style={{ margin: 0 }}>
-        {isMyBoard ? linesText(room.my_lines) : linesText(room.partner_lines ?? 0)}
-        {isPlaying && isMyBoard && " · 데이트를 하고 나면 그 칸을 눌러요. 체크는 두 사람 판에 같이 반영돼요."}
-        {isPlaying && !isMyBoard && " · 상대 판은 보기만 할 수 있어요."}
-      </p>
+      {pendingItemNo === null && (
+        <p className="bingo-hint">
+          {isMyBoard ? linesText(room.my_lines) : linesText(room.partner_lines ?? 0)}
+          {isPlaying && isMyBoard && " · 데이트를 하면 그 칸을 눌러요"}
+          {isPlaying && !isMyBoard && " · 상대 판은 보기만 해요"}
+        </p>
+      )}
     </>
   );
 }

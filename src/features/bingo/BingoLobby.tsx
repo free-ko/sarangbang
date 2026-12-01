@@ -62,11 +62,7 @@ export function BingoLobby({ onEnter }: IBingoLobbyProps) {
 
   return (
     <>
-      <div className="bingo-rules">
-        <span className="tagpill">① 같은 데이트 25개</span>
-        <span className="tagpill">② 숫자 배치는 각자 비밀</span>
-        <span className="tagpill">③ 3빙고 먼저 하면 소원 하나!</span>
-      </div>
+      <p className="bingo-hint">같은 데이트 25개 · 숫자 배치는 각자 비밀 · 3빙고 먼저 하면 승리</p>
       <div className="bingo-start">
         <div className="bingo-start-card">
           <b>새로 시작하기</b>

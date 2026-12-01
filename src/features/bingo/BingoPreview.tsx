@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BingoCelebration } from "./BingoCelebration";
 import { BingoPlay } from "./BingoPlay";
+import { BingoRoomHeader } from "./BingoRoomHeader";
 import { BingoSetup } from "./BingoSetup";
 import { orderedLayout } from "./lines";
 import type { IBingoRoom } from "./types";
@@ -64,6 +65,7 @@ export function BingoPreview({ stage }: IBingoPreviewProps) {
 
   return (
     <div className="panel" style={{ maxWidth: 820, margin: "0 auto" }}>
+      <BingoRoomHeader room={room} onBack={() => {}} />
       {room.status === "setup" ? <BingoSetup room={room} isBusy={false} onRun={run} /> : <BingoPlay room={room} isBusy={false} onRun={run} />}
       {celebrationLines && <BingoCelebration lines={celebrationLines} onDone={() => setCelebrationLines(null)} />}
     </div>

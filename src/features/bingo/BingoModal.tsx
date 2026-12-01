@@ -6,6 +6,7 @@ import { bingoErrorText, closeBingoRoom, joinBingoRoom } from "./api";
 import { BingoCelebration } from "./BingoCelebration";
 import { BingoLobby } from "./BingoLobby";
 import { BingoPlay } from "./BingoPlay";
+import { BingoRoomHeader } from "./BingoRoomHeader";
 import { BingoSetup } from "./BingoSetup";
 import { lastRoom, pendingInvite } from "./bingoStorage";
 import { useBingoRoom } from "./useBingoRoom";
@@ -66,12 +67,7 @@ function BingoRoomView({ roomId, onBack }: IBingoRoomViewProps) {
 
   return (
     <>
-      <div className="row-between">
-        <span className="bingo-couple">{room.partner_nickname ? `${room.my_nickname} ♡ ${room.partner_nickname}` : `${room.my_nickname} · 상대를 기다리는 중`}</span>
-        <button type="button" className="btn small" onClick={onBack}>
-          ← 빙고방 목록
-        </button>
-      </div>
+      <BingoRoomHeader room={room} onBack={onBack} />
       {room.status === "setup" ? <BingoSetup room={room} isBusy={state.isBusy} onRun={actions.run} /> : <BingoPlay room={room} isBusy={state.isBusy} onRun={actions.run} />}
       {isConfirmingClose ? (
         <div className="bingo-confirm" role="alertdialog" aria-label="빙고방 정리 확인">
@@ -135,7 +131,7 @@ export function BingoModal({ onClose }: IBingoModalProps) {
   }, []);
 
   return (
-    <Modal title="우리의 데이트 빙고 ♡" sub="25개 데이트를 하나씩 채우고, 3빙고를 먼저 만들면 소원 하나!" icon={<DiceIcon />} isWide onClose={onClose}>
+    <Modal title="우리의 데이트 빙고 ♡" sub="데이트를 하나씩 채우고, 3빙고 먼저 하면 소원 하나!" icon={<DiceIcon />} isWide onClose={onClose}>
       {isOpening && <p className="small">빙고방을 여는 중이에요…</p>}
       {!isOpening && roomId && <BingoRoomView key={roomId} roomId={roomId} onBack={backToLobby} />}
       {!isOpening && !roomId && <BingoLobby onEnter={setRoomId} />}
